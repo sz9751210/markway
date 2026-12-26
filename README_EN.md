@@ -46,10 +46,12 @@ ditto build/Markway.app /Applications/Markway.app
 
 </details>
 
+The first launch starts with sample bookmarks and tags, such as Google and YouTube, and a five-step tutorial. Open it again from 說明 (Help) → 使用教學… (Tutorial).
+
 **Split work and personal bookmarks**
 
 1. Open 設定 (Settings) → 從已安裝的瀏覽器匯入… (Import from installed browser) and pick the mixed bookmarks
-2. Add a work workspace, right-click it → 連結開啟方式 (Open links with), and choose your work browser and profile
+2. Right-click the 公司 (Work) workspace → 連結開啟方式 (Open links with), and choose your work browser and profile
 3. Select the work bookmarks or folders, right-click → 移到 (Move to) → your work workspace
 
 **Update**

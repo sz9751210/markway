@@ -116,6 +116,27 @@ final class AppModel {
         return workspace.id
     }
 
+    /// Imports a browser profile into a new workspace that opens links in that same profile.
+    /// Returns the number of links; nothing is created when there are none.
+    func importBookmarks(from directory: URL, title: String, target: BrowserTarget) throws -> Int {
+        let nodes = try BrowserBookmarkImporter.load(profileDirectory: directory)
+        let count = Tags.links(in: nodes).count
+        if count > 0 {
+            createWorkspace(name: title, colorId: .ember, items: nodes,
+                            browserBundleId: target.bundleId, profile: target.profile)
+        }
+        return count
+    }
+
+    /// Fills an untouched installation with sample bookmarks. Does nothing once anything has been added.
+    func addSamplesIfUntouched() {
+        guard !store.didFailToLoad, state.workspaces.count == 1, let only = state.workspaces.first,
+              only.name == DataStore.defaultWorkspaceName, only.items.isEmpty, only.pinnedLinks.isEmpty,
+              only.browserBundleId == nil else { return }
+        state.workspaces = SampleBookmarks.workspaces()
+        selectWorkspace(id: state.workspaces[0].id)
+    }
+
     // MARK: - Tags
 
     func setLinkTags(id: UUID, tags: [String]) {

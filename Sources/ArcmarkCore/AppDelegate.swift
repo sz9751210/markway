@@ -14,6 +14,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
     private var alwaysOnTopMenuItem: NSMenuItem?
     private var noteServer: NoteServer?
     private var scheduler: SchedulerService?
+    private var tutorial: TutorialWindowController?
     private var agentEndpointFileURL: URL?
 
     // Attachment state
@@ -31,6 +32,11 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         setupMenus()
 
         let model = AppModel()
+        // Only once, so the samples do not come back after being deleted.
+        if !UserDefaults.standard.bool(forKey: UserDefaultsKeys.samplesOffered) {
+            model.addSamplesIfUntouched()
+            UserDefaults.standard.set(true, forKey: UserDefaultsKeys.samplesOffered)
+        }
         let mainViewController = MainViewController(model: model)
         mainViewController.updater = updater
         self.mainViewController = mainViewController
@@ -62,6 +68,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         // Restore saved frame AFTER content view controller is set
         let restoredFrame = applySavedWindowFrame(to: window)
         if !restoredFrame {
+            // Setting the content view controller shrinks the window to its minimum.
+            window.setContentSize(NSSize(width: 340, height: 680))
             window.center()
         }
         ensureWindowVisible(window)
@@ -77,6 +85,16 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         observeBrowserChanges()
         setupScheduler(model: model)
         NSApp.activate(ignoringOtherApps: true)
+        if TutorialWindowController.shouldShowAtLaunch {
+            showTutorial()
+        }
+    }
+
+    @objc private func showTutorial() {
+        guard let model = mainViewController?.model else { return }
+        let tutorial = tutorial ?? TutorialWindowController(model: model)
+        self.tutorial = tutorial
+        tutorial.show(beside: window)
     }
 
     private func setupScheduler(model: AppModel) {
@@ -264,6 +282,12 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         windowMenu.addItem(NSMenuItem.separator())
         windowMenu.addItem(withTitle: "縮到最小", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
         windowMenu.addItem(withTitle: "縮放", action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
+
+        let helpMenuItem = NSMenuItem()
+        mainMenu.addItem(helpMenuItem)
+        let helpMenu = NSMenu(title: "說明")
+        helpMenuItem.submenu = helpMenu
+        helpMenu.addItem(withTitle: "使用教學…", action: #selector(showTutorial), keyEquivalent: "")
 
         NSApplication.shared.mainMenu = mainMenu
     }

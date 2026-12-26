@@ -910,17 +910,13 @@ final class SettingsContentViewController: NSViewController {
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: browserImportButton.bounds.maxY), in: browserImportButton)
     }
 
-    /// Imports into a new workspace whose links open in the profile they came from.
     private func importBookmarks(from directory: URL, title: String, target: BrowserTarget) {
         do {
-            let nodes = try BrowserBookmarkImporter.load(profileDirectory: directory)
-            let count = Tags.links(in: nodes).count
+            let count = try appModel?.importBookmarks(from: directory, title: title, target: target) ?? 0
             guard count > 0 else {
                 showImportStatus("「\(title)」裡沒有書籤。", isError: true)
                 return
             }
-            appModel?.createWorkspace(name: title, colorId: .ember, items: nodes,
-                                      browserBundleId: target.bundleId, profile: target.profile)
             // Keep showing Settings, like the other imports, so the result is visible.
             reloadWorkspaces()
             showImportStatus("已匯入 \(count) 個連結到工作區「\(title)」。", isError: false)

@@ -66,6 +66,36 @@ final class MarkwayTests: XCTestCase {
         XCTAssertEqual(titles(NodeFiltering.filter(nodes: nodes, query: NodeQuery("", pickedTags: ["wor"]))), [])
     }
 
+    // MARK: - Samples
+
+    func testSamplesFillOnlyAnUntouchedInstallation() {
+        let (model, store) = makeModel()
+        model.addSamplesIfUntouched()
+        XCTAssertEqual(model.workspaces.map(\.name), ["個人", "公司"])
+        XCTAssertEqual(model.currentWorkspace.name, "個人")
+        XCTAssertEqual(store.load().workspaces, model.workspaces)
+        let links = Tags.links(in: model.workspaces.flatMap(\.items))
+        XCTAssertTrue(links.contains { $0.title == "Google" } && links.contains { $0.title == "YouTube" })
+        XCTAssertTrue(links.allSatisfy { !$0.tags.isEmpty && Tags.normalize($0.tags) == $0.tags && URL(string: $0.url)?.scheme == "https" })
+    }
+
+    func testSamplesLeaveExistingBookmarksAlone() {
+        let (model, _) = makeModel()
+        model.addLink(urlString: "https://example.com", title: "Mine", parentId: nil)
+        let before = model.workspaces
+        model.addSamplesIfUntouched()
+        XCTAssertEqual(model.workspaces, before)
+    }
+
+    func testSamplesDoNotReplaceAnUnreadableFile() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let file = directory.appendingPathComponent("data.json")
+        try Data("not json".utf8).write(to: file)
+        AppModel(store: DataStore(baseDirectory: directory)).addSamplesIfUntouched()
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "not json")
+    }
+
     // MARK: - Tag levels
 
     func testNormalizeTagLevels() {

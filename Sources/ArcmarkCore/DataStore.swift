@@ -7,6 +7,8 @@ final class DataStore {
     private let dataURL: URL
     private let logger = Logger(subsystem: "com.arcmark.app", category: "store")
     private var hasBackedUpThisSession = false
+    /// True when data.json exists but could not be read, so it must not be replaced without a user action.
+    private(set) var didFailToLoad = false
     private let backupKeepCount = 10
     private let backupTimestampFormatter: DateFormatter = {
         let formatter = DateFormatter()
@@ -54,6 +56,7 @@ final class DataStore {
             // recovered (e.g. by re-upgrading); it is only overwritten on the
             // first actual mutation, and the pre-decode backup exists by then.
             logger.error("Failed to decode data.json; leaving file untouched: \(error.localizedDescription, privacy: .public)")
+            didFailToLoad = true
             return Self.defaultState()
         }
     }
@@ -153,10 +156,12 @@ final class DataStore {
         }
     }
 
+    static let defaultWorkspaceName = "收件匣"
+
     static func defaultState() -> AppState {
         let workspace = Workspace(
             id: UUID(),
-            name: "收件匣",
+            name: defaultWorkspaceName,
             colorId: .defaultColor(),
             items: []
         )

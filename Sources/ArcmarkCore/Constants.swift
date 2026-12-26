@@ -17,6 +17,8 @@ enum UserDefaultsKeys {
     static let toggleSidebarShortcut = "toggleSidebarShortcut"
     static let tooltipsEnabled = "tooltipsEnabled"
     static let swipeToSwitchEnabled = "swipeToSwitchEnabled"
+    static let samplesOffered = "samplesOffered"
+    static let tutorialDismissed = "tutorialDismissed"
 }
 
 let nodePasteboardType = NSPasteboard.PasteboardType("com.arcmark.node")
