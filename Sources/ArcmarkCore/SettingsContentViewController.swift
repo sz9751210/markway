@@ -4,7 +4,7 @@
 //
 
 import AppKit
-@preconcurrency import Sparkle
+import UniformTypeIdentifiers
 
 final class SettingsContentViewController: NSViewController {
     // Layout constants
@@ -24,13 +24,13 @@ final class SettingsContentViewController: NSViewController {
     private var browsers: [BrowserInfo] = []
 
     // Window settings section - custom components
-    private let alwaysOnTopToggle = CustomToggle(title: "Always on Top")
-    private let attachSidebarToggle = CustomToggle(title: "Attach to Window as Sidebar")
+    private let alwaysOnTopToggle = CustomToggle(title: "視窗保持在最上層")
+    private let attachSidebarToggle = CustomToggle(title: "以側邊欄貼齊瀏覽器視窗")
     private let sidebarPositionSelector = SidebarPositionSelector()
 
     // Display section
-    private let tooltipsToggle = CustomToggle(title: "Show full URL tooltip on hover")
-    private let swipeToSwitchToggle = CustomToggle(title: "Swipe to switch workspaces")
+    private let tooltipsToggle = CustomToggle(title: "滑鼠停留時顯示完整網址")
+    private let swipeToSwitchToggle = CustomToggle(title: "滑動切換工作區")
 
     // Keyboard Shortcuts section
     private let shortcutRecorder = ShortcutRecorderView()
@@ -44,21 +44,20 @@ final class SettingsContentViewController: NSViewController {
 
     // Permissions section
     private let permissionStatusLabel = NSTextField(labelWithString: "")
-    private let openSettingsButton = SettingsActionButton(title: "Open System Settings")
-    private let refreshStatusButton = SettingsActionButton(title: "Refresh Status")
+    private let openSettingsButton = SettingsActionButton(title: "打開系統設定")
+    private let refreshStatusButton = SettingsActionButton(title: "重新整理狀態")
 
     // Import & Export section
-    private let importButton = SettingsActionButton(title: "Import from Arc Browser")
-    private let chromeImportButton = SettingsActionButton(title: "Import from Chrome, Safari, Firefox")
+    private let browserImportButton = SettingsActionButton(title: "從已安裝的瀏覽器匯入…")
+    private let importButton = SettingsActionButton(title: "從 Arc 瀏覽器匯入")
+    private let chromeImportButton = SettingsActionButton(title: "從匯出的 HTML 檔匯入…")
     private let chromeHelpContainer = NSView()
-    private let chromeHelpButton = CustomTextButton(title: "How to export bookmarks from your browser")
+    private let chromeHelpButton = CustomTextButton(title: "如何從瀏覽器匯出書籤（英文）")
     private let chromeHelpIcon = NSImageView()
     private let importStatusLabel = NSTextField(labelWithString: "")
 
     // App Version section
     private let versionLabel = NSTextField(labelWithString: "")
-    private let checkForUpdatesButton = SettingsActionButton(title: "Check for Updates")
-    var updater: SPUUpdater?
 
     // Reference to AppModel (will be set from MainViewController)
     weak var appModel: AppModel? {
@@ -209,7 +208,7 @@ final class SettingsContentViewController: NSViewController {
 
     private func setupUI() {
         // Window Settings Section
-        let windowSettingsHeader = createSectionHeader("Window Settings")
+        let windowSettingsHeader = createSectionHeader("視窗")
 
         alwaysOnTopToggle.target = self
         alwaysOnTopToggle.action = #selector(alwaysOnTopChanged)
@@ -228,7 +227,7 @@ final class SettingsContentViewController: NSViewController {
         let separator1 = createSeparator()
 
         // Keyboard Shortcuts Section
-        let shortcutsHeader = createSectionHeader("Keyboard Shortcuts")
+        let shortcutsHeader = createSectionHeader("鍵盤快捷鍵")
 
         shortcutRecorder.translatesAutoresizingMaskIntoConstraints = false
         shortcutRecorder.onShortcutChanged = { [weak self] shortcut in
@@ -238,7 +237,7 @@ final class SettingsContentViewController: NSViewController {
         let separatorKS = createSeparator()
 
         // Display Section
-        let displayHeader = createSectionHeader("Display")
+        let displayHeader = createSectionHeader("顯示")
 
         tooltipsToggle.target = self
         tooltipsToggle.action = #selector(tooltipsChanged)
@@ -251,12 +250,12 @@ final class SettingsContentViewController: NSViewController {
         let separatorDisplay = createSeparator()
 
         // Workspace Management Section
-        let workspaceHeader = createSectionHeader("Manage Workspaces")
+        let workspaceHeader = createSectionHeader("管理工作區")
 
         let separator2 = createSeparator()
 
         // Browser Section
-        let browserHeader = createSectionHeader("Browser")
+        let browserHeader = createSectionHeader("預設瀏覽器")
 
         // Browser popup container with styled background
         browserPopupContainer.translatesAutoresizingMaskIntoConstraints = false
@@ -279,7 +278,7 @@ final class SettingsContentViewController: NSViewController {
         let separator3 = createSeparator()
 
         // Permissions Section
-        let permissionsHeader = createSectionHeader("Permissions")
+        let permissionsHeader = createSectionHeader("權限")
 
         permissionStatusLabel.font = NSFont.systemFont(ofSize: 13, weight: .medium)
         permissionStatusLabel.translatesAutoresizingMaskIntoConstraints = false
@@ -295,7 +294,11 @@ final class SettingsContentViewController: NSViewController {
         let separator4 = createSeparator()
 
         // Import & Export Section
-        let importHeader = createSectionHeader("Import & Export")
+        let importHeader = createSectionHeader("匯入")
+
+        browserImportButton.target = self
+        browserImportButton.action = #selector(importFromInstalledBrowser)
+        browserImportButton.translatesAutoresizingMaskIntoConstraints = false
 
         importButton.target = self
         importButton.action = #selector(importFromArc)
@@ -309,7 +312,7 @@ final class SettingsContentViewController: NSViewController {
         chromeHelpContainer.translatesAutoresizingMaskIntoConstraints = false
 
         chromeHelpIcon.translatesAutoresizingMaskIntoConstraints = false
-        if let infoImage = NSImage(systemSymbolName: "info.circle", accessibilityDescription: "Info") {
+        if let infoImage = NSImage(systemSymbolName: "info.circle", accessibilityDescription: "說明") {
             chromeHelpIcon.image = infoImage
         }
         chromeHelpIcon.contentTintColor = sectionHeaderColor
@@ -344,15 +347,12 @@ final class SettingsContentViewController: NSViewController {
         importStatusLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
         // App Version Section
-        let versionString = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Unknown"
-        versionLabel.stringValue = "Version \(versionString)"
+        let versionString = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "未知"
+        versionLabel.stringValue = "版本 \(versionString)"
         versionLabel.font = NSFont.systemFont(ofSize: 13, weight: .medium)
         versionLabel.textColor = regularTextColor
         versionLabel.translatesAutoresizingMaskIntoConstraints = false
 
-        checkForUpdatesButton.target = self
-        checkForUpdatesButton.action = #selector(checkForUpdates)
-        checkForUpdatesButton.translatesAutoresizingMaskIntoConstraints = false
 
         // Add all subviews to contentView
         contentView.addSubview(windowSettingsHeader)
@@ -380,17 +380,17 @@ final class SettingsContentViewController: NSViewController {
         contentView.addSubview(refreshStatusButton)
         contentView.addSubview(separator4)
         contentView.addSubview(importHeader)
+        contentView.addSubview(browserImportButton)
         contentView.addSubview(importButton)
         contentView.addSubview(chromeImportButton)
         contentView.addSubview(chromeHelpContainer)
         contentView.addSubview(importStatusLabel)
 
         let separator5 = createSeparator()
-        let versionHeader = createSectionHeader("App Version")
+        let versionHeader = createSectionHeader("版本")
         contentView.addSubview(separator5)
         contentView.addSubview(versionHeader)
         contentView.addSubview(versionLabel)
-        contentView.addSubview(checkForUpdatesButton)
 
         // Layout constraints
         NSLayoutConstraint.activate([
@@ -526,7 +526,11 @@ final class SettingsContentViewController: NSViewController {
 
             // Import Button (below header)
             importButton.leadingAnchor.constraint(equalTo: importHeader.leadingAnchor),
-            importButton.topAnchor.constraint(equalTo: importHeader.bottomAnchor, constant: sectionHeaderSpacing),
+            importButton.topAnchor.constraint(equalTo: browserImportButton.bottomAnchor, constant: itemSpacing),
+            browserImportButton.leadingAnchor.constraint(equalTo: importHeader.leadingAnchor),
+            browserImportButton.topAnchor.constraint(equalTo: importHeader.bottomAnchor, constant: sectionHeaderSpacing),
+            browserImportButton.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -horizontalPadding),
+            browserImportButton.heightAnchor.constraint(equalToConstant: 36),
             importButton.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -horizontalPadding),
             importButton.heightAnchor.constraint(equalToConstant: 36),
 
@@ -560,14 +564,9 @@ final class SettingsContentViewController: NSViewController {
             versionLabel.leadingAnchor.constraint(equalTo: versionHeader.leadingAnchor),
             versionLabel.topAnchor.constraint(equalTo: versionHeader.bottomAnchor, constant: sectionHeaderSpacing),
 
-            // Check for Updates Button
-            checkForUpdatesButton.leadingAnchor.constraint(equalTo: versionLabel.leadingAnchor),
-            checkForUpdatesButton.topAnchor.constraint(equalTo: versionLabel.bottomAnchor, constant: itemSpacing),
-            checkForUpdatesButton.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -horizontalPadding),
-            checkForUpdatesButton.heightAnchor.constraint(equalToConstant: 36),
 
             // Bottom constraint to define content height - use greaterThanOrEqualTo to allow content to be anchored at top
-            contentView.bottomAnchor.constraint(greaterThanOrEqualTo: checkForUpdatesButton.bottomAnchor, constant: 24),
+            contentView.bottomAnchor.constraint(greaterThanOrEqualTo: versionLabel.bottomAnchor, constant: 24),
         ])
 
         // Setup dynamic constraints for separator1
@@ -678,7 +677,7 @@ final class SettingsContentViewController: NSViewController {
         let hasPermission = WindowAttachmentService.shared.checkAccessibilityPermissions()
 
         if hasPermission {
-            permissionStatusLabel.stringValue = "Accessibility Access: ✓ Granted"
+            permissionStatusLabel.stringValue = "輔助使用權限：✓ 已允許"
             // Use a darker green for better readability
             permissionStatusLabel.textColor = NSColor(calibratedRed: 0.13, green: 0.67, blue: 0.29, alpha: 1.0)
             openSettingsButton.isHidden = true
@@ -686,7 +685,7 @@ final class SettingsContentViewController: NSViewController {
             separator4ToOpenSettingsConstraint?.isActive = false
             separator4ToRefreshButtonConstraint?.isActive = true
         } else {
-            permissionStatusLabel.stringValue = "Accessibility Access: ✗ Not Granted"
+            permissionStatusLabel.stringValue = "輔助使用權限：✗ 未允許"
             // Use a darker red for better readability
             permissionStatusLabel.textColor = NSColor(calibratedRed: 0.85, green: 0.23, blue: 0.23, alpha: 1.0)
             openSettingsButton.isHidden = false
@@ -757,10 +756,10 @@ final class SettingsContentViewController: NSViewController {
         // Check permissions
         if enabled && !WindowAttachmentService.shared.checkAccessibilityPermissions() {
             let alert = NSAlert()
-            alert.messageText = "Accessibility Permissions Required"
-            alert.informativeText = "Arcmark needs Accessibility permissions to attach to windows. Please grant access in System Settings."
+            alert.messageText = "需要輔助使用權限"
+            alert.informativeText = "Navbar 需要輔助使用權限才能貼齊視窗，請在「系統設定」中允許。"
             alert.alertStyle = .warning
-            alert.addButton(withTitle: "OK")
+            alert.addButton(withTitle: "好")
             alert.runModal()
 
             attachSidebarToggle.isOn = false
@@ -853,10 +852,10 @@ final class SettingsContentViewController: NSViewController {
         WindowAttachmentService.shared.requestAccessibilityPermissions()
 
         let alert = NSAlert()
-        alert.messageText = "Grant Accessibility Access"
-        alert.informativeText = "Please grant Arcmark access in System Settings > Privacy & Security > Accessibility, then return to this window."
+        alert.messageText = "允許輔助使用權限"
+        alert.informativeText = "請到「系統設定」>「隱私權與安全性」>「輔助使用」允許 Navbar，再回到這個視窗。"
         alert.alertStyle = .informational
-        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: "好")
         alert.runModal()
     }
 
@@ -864,9 +863,6 @@ final class SettingsContentViewController: NSViewController {
         updatePermissionStatus()
     }
 
-    @objc private func checkForUpdates() {
-        updater?.checkForUpdates()
-    }
 
     @objc private func importFromArc() {
         // Guard against concurrent imports
@@ -880,13 +876,39 @@ final class SettingsContentViewController: NSViewController {
 
         // Check if file exists
         guard FileManager.default.fileExists(atPath: arcPath.path) else {
-            showImportStatus("Arc browser not found or no bookmarks available. Please ensure Arc is installed and has bookmarks.", isError: true)
+            showImportStatus("找不到 Arc 瀏覽器或書籤，請確認已安裝 Arc 並有書籤。", isError: true)
             return
         }
 
         // Import directly
         Task { @MainActor [weak self] in
             await self?.handleArcImport(fileURL: arcPath)
+        }
+    }
+
+    @objc private func importFromInstalledBrowser() {
+        let menu = BrowserMenu.importSources { [weak self] target, title, directory in
+            self?.importBookmarks(from: directory, title: title, target: target)
+        }
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: browserImportButton.bounds.maxY), in: browserImportButton)
+    }
+
+    /// Imports into a new workspace whose links open in the profile they came from.
+    private func importBookmarks(from directory: URL, title: String, target: BrowserTarget) {
+        do {
+            let nodes = try BrowserBookmarkImporter.load(profileDirectory: directory)
+            let count = Tags.links(in: nodes).count
+            guard count > 0 else {
+                showImportStatus("「\(title)」裡沒有書籤。", isError: true)
+                return
+            }
+            appModel?.createWorkspace(name: title, colorId: .ember, items: nodes,
+                                      browserBundleId: target.bundleId, profile: target.profile)
+            // Keep showing Settings, like the other imports, so the result is visible.
+            reloadWorkspaces()
+            showImportStatus("已匯入 \(count) 個連結到工作區「\(title)」。", isError: false)
+        } catch {
+            showImportStatus("無法讀取書籤：\(error.localizedDescription)", isError: true)
         }
     }
 
@@ -900,7 +922,7 @@ final class SettingsContentViewController: NSViewController {
         panel.allowedContentTypes = [.html]
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
-        panel.message = "Select your exported bookmarks HTML file"
+        panel.message = "選擇匯出的書籤 HTML 檔"
 
         panel.begin { [weak self] response in
             guard response == .OK, let fileURL = panel.url else { return }
@@ -913,7 +935,7 @@ final class SettingsContentViewController: NSViewController {
     private func handleChromeImport(fileURL: URL) async {
         // Show loading state
         chromeImportButton.setLoading(true)
-        showImportStatus("Importing bookmarks...", isError: false)
+        showImportStatus("正在匯入書籤…", isError: false)
 
         // Perform import
         let result = await ChromeImportService.shared.importFromChrome(fileURL: fileURL)
@@ -928,9 +950,9 @@ final class SettingsContentViewController: NSViewController {
 
             // Show success message
             let message = """
-            Successfully imported:
-            • \(importResult.linksImported) links
-            • \(importResult.foldersImported) folders
+            匯入完成：
+            • \(importResult.linksImported) 個連結
+            • \(importResult.foldersImported) 個資料夾
             """
             showImportStatus(message, isError: false)
 
@@ -971,7 +993,7 @@ final class SettingsContentViewController: NSViewController {
     private func handleArcImport(fileURL: URL) async {
         // Show loading state
         importButton.setLoading(true)
-        showImportStatus("Importing from Arc...", isError: false)
+        showImportStatus("正在從 Arc 匯入…", isError: false)
 
         // Perform import
         let result = await ArcImportService.shared.importFromArc(fileURL: fileURL)
@@ -986,10 +1008,10 @@ final class SettingsContentViewController: NSViewController {
 
             // Show success message
             let message = """
-            Successfully imported:
-            • \(importResult.workspacesCreated) workspaces
-            • \(importResult.linksImported) links
-            • \(importResult.foldersImported) folders
+            匯入完成：
+            • \(importResult.workspacesCreated) 個工作區
+            • \(importResult.linksImported) 個連結
+            • \(importResult.foldersImported) 個資料夾
             """
             showImportStatus(message, isError: false)
 
@@ -1086,11 +1108,11 @@ final class SettingsContentViewController: NSViewController {
 
         // Show confirmation alert
         let alert = NSAlert()
-        alert.messageText = "Delete Workspace?"
-        alert.informativeText = "Are you sure you want to delete this workspace? All links and folders will be permanently removed."
+        alert.messageText = "要刪除工作區嗎？"
+        alert.informativeText = "確定要刪除這個工作區嗎？裡面所有的連結和資料夾都會永久刪除。"
         alert.alertStyle = .informational
-        alert.addButton(withTitle: "Cancel")
-        alert.addButton(withTitle: "Delete")
+        alert.addButton(withTitle: "取消")
+        alert.addButton(withTitle: "刪除")
 
         // Make Delete button destructive
         if let deleteButton = alert.buttons.last {
@@ -1125,7 +1147,7 @@ final class SettingsContentViewController: NSViewController {
         let menu = NSMenu()
 
         // Rename option
-        let renameItem = NSMenuItem(title: "Rename Workspace...", action: #selector(beginInlineRenameForContextWorkspace), keyEquivalent: "")
+        let renameItem = NSMenuItem(title: "重新命名工作區…", action: #selector(beginInlineRenameForContextWorkspace), keyEquivalent: "")
         renameItem.target = self
         menu.addItem(renameItem)
 
@@ -1153,27 +1175,17 @@ final class SettingsContentViewController: NSViewController {
             colorSubmenu.addItem(item)
         }
 
-        let colorItem = NSMenuItem(title: "Change Color", action: nil, keyEquivalent: "")
+        let colorItem = NSMenuItem(title: "變更顏色", action: nil, keyEquivalent: "")
         colorItem.submenu = colorSubmenu
         menu.addItem(colorItem)
 
-        // Browser profile options
-        let currentBundleId = BrowserManager.resolveDefaultBrowserBundleId() ?? ""
-        let hasProfileForCurrentBrowser = !currentBundleId.isEmpty && workspace.browserProfiles[currentBundleId] != nil
-        let profileTitle = hasProfileForCurrentBrowser ? "Edit Browser Profile..." : "Set Browser Profile..."
-        let profileItem = NSMenuItem(title: profileTitle, action: #selector(setContextWorkspaceProfile), keyEquivalent: "")
-        profileItem.target = self
-        menu.addItem(profileItem)
-
-        if hasProfileForCurrentBrowser {
-            let clearProfileItem = NSMenuItem(title: "Clear Browser Profile", action: #selector(clearContextWorkspaceProfile), keyEquivalent: "")
-            clearProfileItem.target = self
-            menu.addItem(clearProfileItem)
-        }
+        let browserItem = NSMenuItem(title: "連結開啟方式", action: nil, keyEquivalent: "")
+        browserItem.submenu = browserMenu(for: workspace)
+        menu.addItem(browserItem)
 
         // Delete option
         menu.addItem(.separator())
-        let deleteItem = NSMenuItem(title: "Delete Workspace...", action: #selector(deleteContextWorkspace), keyEquivalent: "")
+        let deleteItem = NSMenuItem(title: "刪除工作區…", action: #selector(deleteContextWorkspace), keyEquivalent: "")
         deleteItem.target = self
         deleteItem.isEnabled = appModel.workspaces.count > 1
         menu.addItem(deleteItem)
@@ -1210,147 +1222,16 @@ final class SettingsContentViewController: NSViewController {
         handleWorkspaceDelete(id: workspaceId)
     }
 
-    @objc private func setContextWorkspaceProfile() {
-        guard let workspaceId = contextWorkspaceId else { return }
-        handleWorkspaceProfile(id: workspaceId)
-    }
-
-    @objc private func clearContextWorkspaceProfile() {
-        guard let workspaceId = contextWorkspaceId else { return }
-        guard let bundleId = BrowserManager.resolveDefaultBrowserBundleId() else { return }
-        appModel?.updateWorkspaceBrowserProfile(id: workspaceId, bundleId: bundleId, profile: nil)
-        reloadWorkspaces()
+    private func browserMenu(for workspace: Workspace) -> NSMenu {
+        BrowserMenu.forWorkspace(workspace) { [weak self] target in
+            self?.appModel?.setWorkspaceBrowser(id: workspace.id, bundleId: target?.bundleId, profile: target?.profile)
+            self?.reloadWorkspaces()
+        }
     }
 
     private func handleWorkspaceProfile(id: UUID) {
-        guard let appModel = appModel else { return }
-        guard let workspace = appModel.workspaces.first(where: { $0.id == id }) else { return }
-        guard let window = view.window else { return }
-
-        let bundleId = BrowserManager.resolveDefaultBrowserBundleId() ?? ""
-        let browserSupportsProfiles = BrowserManager.supportsProfiles(bundleId: bundleId)
-
-        let alert = NSAlert()
-        alert.messageText = "Browser Profile"
-        alert.alertStyle = .informational
-
-        if !browserSupportsProfiles {
-            alert.addButton(withTitle: "OK")
-            alert.informativeText = "The current browser does not support profile switching. Profile settings are supported for Chrome, Helium, and Firefox."
-            let warningLabel = NSTextField(labelWithString: "Links will open normally without a profile.")
-            warningLabel.font = NSFont.systemFont(ofSize: 11)
-            warningLabel.textColor = .secondaryLabelColor
-            alert.accessoryView = warningLabel
-            alert.beginSheetModal(for: window) { _ in }
-            return
-        }
-
-        alert.addButton(withTitle: "Save")
-        alert.addButton(withTitle: "Cancel")
-
-        let detectedProfiles = BrowserManager.detectProfiles()
-        let containerWidth: CGFloat = 260
-
-        if detectedProfiles.isEmpty {
-            // Fallback: manual text input
-            let container = NSView(frame: NSRect(x: 0, y: 0, width: containerWidth, height: 60))
-
-            let helpLabel = NSTextField(labelWithString: "Enter the browser profile identifier:")
-            helpLabel.font = NSFont.systemFont(ofSize: 11)
-            helpLabel.textColor = .secondaryLabelColor
-            helpLabel.translatesAutoresizingMaskIntoConstraints = false
-            container.addSubview(helpLabel)
-
-            let textField = NSTextField()
-            textField.placeholderString = "e.g., Profile 1"
-            textField.stringValue = workspace.browserProfiles[bundleId] ?? ""
-            textField.font = NSFont.systemFont(ofSize: 13)
-            textField.translatesAutoresizingMaskIntoConstraints = false
-            container.addSubview(textField)
-
-            NSLayoutConstraint.activate([
-                helpLabel.topAnchor.constraint(equalTo: container.topAnchor),
-                helpLabel.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-                helpLabel.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-
-                textField.topAnchor.constraint(equalTo: helpLabel.bottomAnchor, constant: 6),
-                textField.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-                textField.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            ])
-
-            alert.accessoryView = container
-            alert.informativeText = "No profiles were auto-detected. You can enter a profile identifier manually."
-
-            alert.beginSheetModal(for: window) { [weak self] response in
-                if response == .alertFirstButtonReturn {
-                    let value = textField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-                    let profile = value.isEmpty ? nil : value
-                    appModel.updateWorkspaceBrowserProfile(id: id, bundleId: bundleId, profile: profile)
-                    self?.reloadWorkspaces()
-                }
-            }
-        } else {
-            // Detected profiles: show popup button
-            let container = NSView(frame: NSRect(x: 0, y: 0, width: containerWidth, height: 56))
-
-            let popup = NSPopUpButton()
-            popup.translatesAutoresizingMaskIntoConstraints = false
-            popup.font = NSFont.systemFont(ofSize: 13)
-
-            // Add "Default (no profile)" option
-            popup.addItem(withTitle: "Default (no profile)")
-            popup.menu?.items.first?.representedObject = nil as String?
-
-            for profile in detectedProfiles {
-                popup.addItem(withTitle: profile.displayName)
-                popup.menu?.items.last?.representedObject = profile.id
-            }
-
-            // Pre-select current profile for this browser
-            if let currentProfile = workspace.browserProfiles[bundleId] {
-                for (index, profile) in detectedProfiles.enumerated() {
-                    if profile.id == currentProfile {
-                        popup.selectItem(at: index + 1) // +1 for "Default" item
-                        break
-                    }
-                }
-            }
-
-            container.addSubview(popup)
-
-            let helpLabel = NSTextField(labelWithString: "Select a browser profile for this workspace.")
-            helpLabel.font = NSFont.systemFont(ofSize: 11)
-            helpLabel.textColor = .secondaryLabelColor
-            helpLabel.translatesAutoresizingMaskIntoConstraints = false
-            container.addSubview(helpLabel)
-
-            NSLayoutConstraint.activate([
-                popup.topAnchor.constraint(equalTo: container.topAnchor),
-                popup.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-                popup.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-
-                helpLabel.topAnchor.constraint(equalTo: popup.bottomAnchor, constant: 6),
-                helpLabel.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-                helpLabel.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            ])
-
-            alert.accessoryView = container
-            alert.informativeText = "Links opened from this workspace will use the selected profile."
-
-            alert.beginSheetModal(for: window) { [weak self] response in
-                if response == .alertFirstButtonReturn {
-                    let selectedIndex = popup.indexOfSelectedItem
-                    if selectedIndex == 0 {
-                        // "Default (no profile)"
-                        appModel.updateWorkspaceBrowserProfile(id: id, bundleId: bundleId, profile: nil)
-                    } else {
-                        let profileId = detectedProfiles[selectedIndex - 1].id
-                        appModel.updateWorkspaceBrowserProfile(id: id, bundleId: bundleId, profile: profileId)
-                    }
-                    self?.reloadWorkspaces()
-                }
-            }
-        }
+        guard let workspace = appModel?.workspaces.first(where: { $0.id == id }) else { return }
+        browserMenu(for: workspace).popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
     }
 
     @objc private func handleWorkspaceScrollBoundsChanged() {

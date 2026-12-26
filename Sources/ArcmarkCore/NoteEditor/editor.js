@@ -50,21 +50,21 @@
 
   function refreshTitle() {
     const fromContent = extractTitleFromContent(getContent());
-    const resolved = fromContent || serverTitle || "Untitled";
+    const resolved = fromContent || serverTitle || "未命名";
     titleEl.textContent = resolved;
-    document.title = `${resolved} — Arcmark`;
+    document.title = `${resolved} — Navbar`;
   }
 
   function updateSavedTicker() {
     if (!lastSavedAt) return;
     const seconds = Math.max(0, Math.round((Date.now() - lastSavedAt) / 1000));
     if (seconds < 5) {
-      setStatus("saved");
+      setStatus("已儲存");
     } else if (seconds < 60) {
-      setStatus(`saved · ${seconds}s ago`);
+      setStatus(`已儲存 · ${seconds} 秒前`);
     } else {
       const minutes = Math.round(seconds / 60);
-      setStatus(`saved · ${minutes}m ago`);
+      setStatus(`已儲存 · ${minutes} 分鐘前`);
     }
   }
 
@@ -97,15 +97,15 @@
       const card = document.createElement("div");
       card.className = "empty-state";
       const heading = document.createElement("h2");
-      heading.textContent = "Note no longer available";
+      heading.textContent = "筆記已不存在";
       const blurb = document.createElement("p");
-      blurb.textContent = "This note was deleted in Arcmark. You can close this tab.";
+      blurb.textContent = "這則筆記已在 Navbar 中刪除，可以關閉這個分頁。";
       card.appendChild(heading);
       card.appendChild(blurb);
       main.appendChild(card);
     }
-    setStatus("deleted");
-    document.title = "Deleted note — Arcmark";
+    setStatus("已刪除");
+    document.title = "筆記已刪除 — Navbar";
   }
 
   function enterDisconnectedState() {
@@ -125,20 +125,20 @@
       const card = document.createElement("div");
       card.className = "empty-state";
       const heading = document.createElement("h2");
-      heading.textContent = "Editor disconnected";
+      heading.textContent = "編輯器已中斷連線";
       const blurb = document.createElement("p");
-      blurb.textContent = "Arcmark restarted, so this tab can no longer reach the editor. Reopen this note from Arcmark to continue editing.";
+      blurb.textContent = "Navbar 已重新啟動，這個分頁無法再連到編輯器。請從 Navbar 重新開啟這則筆記。";
       card.appendChild(heading);
       card.appendChild(blurb);
       main.appendChild(card);
     }
-    setStatus("disconnected");
-    document.title = "Disconnected — Arcmark";
+    setStatus("已中斷連線");
+    document.title = "已中斷連線 — Navbar";
   }
 
   async function loadNote() {
     if (!noteId) {
-      setStatus("missing note id");
+      setStatus("缺少筆記編號");
       return;
     }
     try {
@@ -150,7 +150,7 @@
         return;
       }
       if (!response.ok) {
-        setStatus(`load failed (${response.status})`);
+        setStatus(`載入失敗 (${response.status})`);
         return;
       }
       const data = await response.json();
@@ -158,7 +158,7 @@
       serverTitle = data.title || "";
       refreshTitle();
       lastSavedAt = Date.now();
-      setStatus("saved");
+      setStatus("已儲存");
       scheduleSavedTicker();
     } catch (err) {
       enterDisconnectedState();
@@ -167,7 +167,7 @@
 
   async function saveNote() {
     if (!noteId || noteDeleted || serverDisconnected) return;
-    setStatus("saving…");
+    setStatus("儲存中…");
     try {
       const response = await fetch(`/api/notes/${noteId}`, {
         method: "PUT",
@@ -181,11 +181,11 @@
       }
       if (!response.ok) {
         stopSavedTicker();
-        setStatus(`save failed (${response.status})`);
+        setStatus(`儲存失敗 (${response.status})`);
         return;
       }
       lastSavedAt = Date.now();
-      setStatus("saved");
+      setStatus("已儲存");
       scheduleSavedTicker();
     } catch (err) {
       enterDisconnectedState();
@@ -195,7 +195,7 @@
   function scheduleSave() {
     if (noteDeleted || serverDisconnected) return;
     if (saveTimer) clearTimeout(saveTimer);
-    setStatus("editing…");
+    setStatus("編輯中…");
     saveTimer = setTimeout(saveNote, 500);
   }
 

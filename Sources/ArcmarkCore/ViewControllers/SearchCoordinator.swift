@@ -31,29 +31,28 @@ final class SearchCoordinator {
         updateQuery("")
     }
 
-    /// Filters nodes based on the current query
-    /// - Parameters:
-    ///   - nodes: The nodes to filter
-    ///   - query: Optional query override. If nil, uses currentQuery
-    /// - Returns: Filtered nodes matching the query
-    func filter(nodes: [Node], query: String? = nil) -> [Node] {
-        let searchQuery = query ?? currentQuery
-        let trimmedQuery = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+    /// Tags picked in the tag bar; a link must have all of them.
+    private(set) var selectedTags: Set<String> = []
 
-        if trimmedQuery.isEmpty {
-            return nodes
-        }
+    func toggleTag(_ tag: String) {
+        let key = tag.lowercased()
+        if selectedTags.remove(key) == nil { selectedTags.insert(key) }
+        onQueryChanged?(currentQuery)
+    }
 
-        return NodeFiltering.filter(nodes: nodes, query: trimmedQuery)
+    /// Forgets picked tags that no longer exist, without notifying.
+    func keepOnlyTags(_ available: [String]) {
+        selectedTags.formIntersection(available.map { $0.lowercased() })
+    }
+
+    func filter(nodes: [Node]) -> [Node] {
+        NodeFiltering.filter(nodes: nodes, query: query)
     }
 
     /// Checks if search is currently active
-    var isSearchActive: Bool {
-        !currentQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
+    var isSearchActive: Bool { !query.isEmpty }
 
-    /// Gets the trimmed query string
-    var trimmedQuery: String {
-        currentQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+    private var query: NodeQuery {
+        NodeQuery(currentQuery, exactTags: selectedTags)
     }
 }

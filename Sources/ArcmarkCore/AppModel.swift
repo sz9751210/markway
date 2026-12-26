@@ -37,7 +37,7 @@ final class AppModel {
         if let first = state.workspaces.first {
             return first
         }
-        let fallback = Workspace(id: UUID(), name: "Inbox", colorId: .defaultColor(), items: [], pinnedLinks: [])
+        let fallback = Workspace(id: UUID(), name: "收件匣", colorId: .defaultColor(), items: [], pinnedLinks: [])
         state.workspaces = [fallback]
         state.selectedWorkspaceId = fallback.id
         persist()
@@ -90,6 +90,54 @@ final class AppModel {
                 workspace.browserProfiles.removeValue(forKey: bundleId)
             }
         }
+    }
+
+    /// Sets which browser and profile open this workspace's links. A `nil` browser follows the app default.
+    func setWorkspaceBrowser(id: UUID, bundleId: String?, profile: String?) {
+        updateWorkspace(id: id) { workspace in
+            workspace.browserBundleId = bundleId
+            if let bundleId {
+                workspace.browserProfiles[bundleId] = profile
+            } else {
+                workspace.browserProfiles = [:]
+            }
+        }
+    }
+
+    /// Creates and selects a workspace that already has its bookmarks, saving once.
+    @discardableResult
+    func createWorkspace(name: String, colorId: WorkspaceColorId, items: [Node], browserBundleId: String?, profile: String?) -> UUID {
+        var workspace = Workspace(id: UUID(), name: name, colorId: colorId, items: items, browserBundleId: browserBundleId)
+        if let browserBundleId { workspace.browserProfiles[browserBundleId] = profile }
+        state.workspaces.append(workspace)
+        state.selectedWorkspaceId = workspace.id
+        UserDefaults.standard.set(workspace.id.uuidString, forKey: UserDefaultsKeys.lastSelectedWorkspaceId)
+        persist()
+        return workspace.id
+    }
+
+    // MARK: - Tags
+
+    func setLinkTags(id: UUID, tags: [String]) {
+        updateNode(id: id) { node in
+            guard case .link(var link) = node else { return }
+            link.tags = Tags.normalize(tags)
+            node = .link(link)
+        }
+    }
+
+    /// Adds tags to links; folders pass them on to every link inside.
+    func addTags(_ tags: [String], toNodeIds ids: [UUID]) {
+        let tags = Tags.normalize(tags)
+        guard !tags.isEmpty, !ids.isEmpty else { return }
+        updateWorkspace(id: currentWorkspace.id) { workspace in
+            workspace.items = Tags.adding(tags, to: Set(ids), in: workspace.items)
+        }
+    }
+
+    /// Every tag in use across workspaces, for autocompletion.
+    var allTags: [String] {
+        Tags.counts(in: state.workspaces.flatMap(\.items)).map(\.tag)
     }
 
     func deleteWorkspace(id: UUID) {

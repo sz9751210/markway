@@ -195,7 +195,7 @@ final class ScheduledLinksAccordionView: NSView {
 @MainActor
 private final class HeaderButton: BaseControl {
     private let iconView = NSImageView()
-    private let titleField = NSTextField(labelWithString: "Reminders")
+    private let titleField = NSTextField(labelWithString: "提醒")
     private let chevronView = NSImageView()
 
     var onClick: (() -> Void)?
@@ -214,7 +214,7 @@ private final class HeaderButton: BaseControl {
         layer?.cornerRadius = ThemeConstants.CornerRadius.medium
         layer?.masksToBounds = true
         setAccessibilityRole(.button)
-        setAccessibilityLabel("Reminders")
+        setAccessibilityLabel("提醒")
 
         let clockConfig = NSImage.SymbolConfiguration(pointSize: ThemeConstants.Sizing.iconSmall, weight: .medium)
         iconView.image = NSImage(systemSymbolName: "clock.fill", accessibilityDescription: nil)?
@@ -261,7 +261,7 @@ private final class HeaderButton: BaseControl {
     }
 
     func update(count: Int, isExpanded: Bool) {
-        titleField.stringValue = "Reminders (\(count))"
+        titleField.stringValue = "提醒 (\(count))"
         let symbolName = isExpanded ? "chevron.up" : "chevron.down"
         let chevronConfig = NSImage.SymbolConfiguration(pointSize: ThemeConstants.Sizing.iconSmall, weight: .medium)
         chevronView.image = NSImage(systemSymbolName: symbolName, accessibilityDescription: nil)?

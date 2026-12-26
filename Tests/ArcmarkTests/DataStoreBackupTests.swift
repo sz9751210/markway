@@ -48,7 +48,7 @@ final class DataStoreBackupTests: XCTestCase {
 
         let state = DataStore(baseDirectory: directory).load()
 
-        XCTAssertEqual(state.workspaces.map(\.name), ["Inbox"])
+        XCTAssertEqual(state.workspaces.map(\.name), ["收件匣"])
         XCTAssertEqual(try Data(contentsOf: dataURL(in: directory)), corruptBytes)
         let backups = backupURLs(in: directory)
         XCTAssertEqual(backups.count, 1)

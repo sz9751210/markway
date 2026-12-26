@@ -8,12 +8,12 @@ enum SchedulePresets {
     }
 
     static let all: [Preset] = [
-        Preset(label: "In 1 hour", component: .hour, value: 1),
-        Preset(label: "In 1 day", component: .day, value: 1),
-        Preset(label: "In 2 days", component: .day, value: 2),
-        Preset(label: "In 3 days", component: .day, value: 3),
-        Preset(label: "In 1 week", component: .day, value: 7),
-        Preset(label: "In 2 weeks", component: .day, value: 14)
+        Preset(label: "1 小時後", component: .hour, value: 1),
+        Preset(label: "1 天後", component: .day, value: 1),
+        Preset(label: "2 天後", component: .day, value: 2),
+        Preset(label: "3 天後", component: .day, value: 3),
+        Preset(label: "1 週後", component: .day, value: 7),
+        Preset(label: "2 週後", component: .day, value: 14)
     ]
 
     static func date(component: Calendar.Component, value: Int, from base: Date = Date()) -> Date? {

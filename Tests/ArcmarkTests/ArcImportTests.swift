@@ -106,11 +106,11 @@ final class ArcImportTests: XCTestCase {
         // Cleanup
         try? FileManager.default.removeItem(at: tempURL)
 
-        // Assert: Import should succeed with fallback to "Untitled"
+        // Assert: Import should succeed with fallback to "未命名"
         switch result {
         case .success(let importResult):
             XCTAssertEqual(importResult.workspacesCreated, 1, "Should import workspace even with null title")
-            XCTAssertEqual(importResult.workspaces[0].name, "Untitled", "Should use 'Untitled' for null space title")
+            XCTAssertEqual(importResult.workspaces[0].name, "未命名", "Should use 'Untitled' for null space title")
             XCTAssertEqual(importResult.linksImported, 1, "Should import the link")
         case .failure(let error):
             XCTFail("Import should succeed with null space title, but failed with: \(error)")
@@ -146,13 +146,13 @@ final class ArcImportTests: XCTestCase {
 
         try? FileManager.default.removeItem(at: tempURL)
 
-        // Assert: Import should succeed with fallback to "Untitled"
+        // Assert: Import should succeed with fallback to "未命名"
         switch result {
         case .success(let importResult):
             XCTAssertEqual(importResult.linksImported, 1, "Should import link even with null savedTitle")
             let firstNode = importResult.workspaces[0].nodes.first
             if case .link(let link) = firstNode {
-                XCTAssertEqual(link.title, "Untitled", "Should use 'Untitled' for null savedTitle")
+                XCTAssertEqual(link.title, "未命名", "Should use 'Untitled' for null savedTitle")
                 XCTAssertEqual(link.url, "https://example.com")
             } else {
                 XCTFail("Expected link node")
@@ -241,7 +241,7 @@ final class ArcImportTests: XCTestCase {
             XCTAssertEqual(importResult.foldersImported, 1, "Should import folder even with null title")
             let firstNode = importResult.workspaces[0].nodes.first
             if case .folder(let folder) = firstNode {
-                XCTAssertEqual(folder.name, "Untitled Folder", "Should use 'Untitled Folder' for null folder title")
+                XCTAssertEqual(folder.name, "未命名資料夾", "Should use 'Untitled Folder' for null folder title")
                 XCTAssertEqual(folder.children.count, 1, "Should import child link")
             } else {
                 XCTFail("Expected folder node")
@@ -317,9 +317,9 @@ final class ArcImportTests: XCTestCase {
             XCTAssertEqual(importResult.linksImported, 3, "Should import 3 valid links (skip link3 with null URL)")
             XCTAssertEqual(importResult.foldersImported, 1, "Should import 1 folder")
 
-            // Verify space 2 has "Untitled" name
+            // Verify space 2 has "未命名" name
             if importResult.workspaces.count == 2 {
-                XCTAssertEqual(importResult.workspaces[1].name, "Untitled", "Space 2 should use 'Untitled'")
+                XCTAssertEqual(importResult.workspaces[1].name, "未命名", "Space 2 should use 'Untitled'")
             }
         case .failure(let error):
             XCTFail("Import should succeed with mixed null fields, but failed with: \(error)")
@@ -742,7 +742,7 @@ final class ArcImportTests: XCTestCase {
             XCTAssertEqual(importResult.workspacesCreated, 1, "Should create workspace")
             XCTAssertEqual(importResult.linksImported, 3, "Should import all 3 links despite null savedTitle")
 
-            // Verify the problematic link uses "Untitled"
+            // Verify the problematic link uses "未命名"
             let nodes = importResult.workspaces[0].nodes
             XCTAssertEqual(nodes.count, 3, "Should have 3 link nodes")
 
@@ -755,7 +755,7 @@ final class ArcImportTests: XCTestCase {
             }.first
 
             XCTAssertNotNil(problematicLink, "Should find problematic link")
-            XCTAssertEqual(problematicLink?.title, "Untitled", "Problematic link should use 'Untitled'")
+            XCTAssertEqual(problematicLink?.title, "未命名", "Problematic link should use 'Untitled'")
         case .failure(let error):
             XCTFail("Import should succeed after fix, but failed with: \(error)")
         }

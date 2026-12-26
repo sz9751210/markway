@@ -4,7 +4,7 @@ import Carbon.HIToolbox
 final class ShortcutRecorderView: NSView {
     var onShortcutChanged: ((KeyboardShortcut?) -> Void)?
 
-    private let titleLabel = NSTextField(labelWithString: "Show or Hide Window")
+    private let titleLabel = NSTextField(labelWithString: "顯示或隱藏視窗")
     private let recorderBox = RecorderBoxView()
 
     private var currentShortcut: KeyboardShortcut?
@@ -89,7 +89,7 @@ private final class RecorderBoxView: BaseView {
         shortcutLabel.alignment = .center
         shortcutLabel.translatesAutoresizingMaskIntoConstraints = false
 
-        clearButton.image = NSImage(systemSymbolName: "xmark.circle.fill", accessibilityDescription: "Clear shortcut")
+        clearButton.image = NSImage(systemSymbolName: "xmark.circle.fill", accessibilityDescription: "清除快捷鍵")
         clearButton.imageScaling = .scaleProportionallyDown
         clearButton.isBordered = false
         clearButton.target = self
@@ -116,7 +116,7 @@ private final class RecorderBoxView: BaseView {
 
     private func updateDisplay() {
         if isRecording {
-            shortcutLabel.stringValue = "Type shortcut..."
+            shortcutLabel.stringValue = "按下快捷鍵…"
             shortcutLabel.textColor = ThemeConstants.Colors.darkGray.withAlphaComponent(0.5)
             clearButton.isHidden = true
             layer?.borderWidth = 1.5
@@ -127,7 +127,7 @@ private final class RecorderBoxView: BaseView {
             clearButton.isHidden = false
             layer?.borderWidth = 0
         } else {
-            shortcutLabel.stringValue = "Click to set"
+            shortcutLabel.stringValue = "點一下設定"
             shortcutLabel.textColor = ThemeConstants.Colors.darkGray.withAlphaComponent(ThemeConstants.Opacity.low)
             clearButton.isHidden = true
             layer?.borderWidth = 0

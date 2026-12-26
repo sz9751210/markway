@@ -147,6 +147,6 @@ final class CustomToggle: BaseControl {
         }
 
         // Update accessibility
-        setAccessibilityValue(isOn ? "on" : "off")
+        setAccessibilityValue(isOn ? "開" : "關")
     }
 }

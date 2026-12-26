@@ -319,7 +319,7 @@ struct ChromeImportTests {
         switch result {
         case .success(let importResult):
             if case .link(let link) = importResult.workspace.nodes[0] {
-                #expect(link.title == "Untitled")
+                #expect(link.title == "未命名")
             } else {
                 Issue.record("Expected a link node")
             }
@@ -346,7 +346,7 @@ struct ChromeImportTests {
 
         switch result {
         case .success(let importResult):
-            #expect(importResult.workspace.name == "Imported Bookmarks")
+            #expect(importResult.workspace.name == "匯入的書籤")
             #expect(importResult.workspace.colorId == .ember)
         case .failure(let error):
             Issue.record("Import should succeed: \(error)")

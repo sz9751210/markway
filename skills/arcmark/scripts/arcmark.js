@@ -2,7 +2,7 @@
 // arcmark.js — zero-dependency CLI for the Arcmark agent skill.
 //
 // Talks to the local HTTP server inside the running Arcmark.app via the
-// endpoint file written to ~/Library/Application Support/Arcmark/agent-endpoint.json.
+// endpoint file written to ~/Library/Application Support/Navbar/agent-endpoint.json.
 // All output is JSON to stdout. Errors print {error,code,...} to stderr and
 // exit non-zero.
 
@@ -16,7 +16,7 @@ const ENDPOINT_FILE = path.join(
   os.homedir(),
   'Library',
   'Application Support',
-  'Arcmark',
+  'Navbar',
   'agent-endpoint.json'
 );
 

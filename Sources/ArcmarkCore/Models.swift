@@ -29,16 +29,19 @@ struct Workspace: Codable, Identifiable, Equatable {
     var items: [Node]
     var pinnedLinks: [Link]
     var browserProfiles: [String: String]
+    /// Browser that opens this workspace's links. `nil` follows the app-wide default browser.
+    var browserBundleId: String?
 
     static let maxPinnedLinks = ThemeConstants.Sizing.pinnedTileColumns * ThemeConstants.Sizing.pinnedTileMaxRows
 
-    init(id: UUID, name: String, colorId: WorkspaceColorId, items: [Node], pinnedLinks: [Link] = [], browserProfiles: [String: String] = [:]) {
+    init(id: UUID, name: String, colorId: WorkspaceColorId, items: [Node], pinnedLinks: [Link] = [], browserProfiles: [String: String] = [:], browserBundleId: String? = nil) {
         self.id = id
         self.name = name
         self.colorId = colorId
         self.items = items
         self.pinnedLinks = pinnedLinks
         self.browserProfiles = browserProfiles
+        self.browserBundleId = browserBundleId
     }
 
     init(from decoder: Decoder) throws {
@@ -48,6 +51,7 @@ struct Workspace: Codable, Identifiable, Equatable {
         colorId = try container.decode(WorkspaceColorId.self, forKey: .colorId)
         items = try container.decode([Node].self, forKey: .items)
         pinnedLinks = try container.decodeIfPresent([Link].self, forKey: .pinnedLinks) ?? []
+        browserBundleId = try container.decodeIfPresent(String.self, forKey: .browserBundleId)
 
         // Support new format (browserProfiles dictionary) and migrate old format
         if let profiles = try container.decodeIfPresent([String: String].self, forKey: .browserProfiles) {
@@ -61,7 +65,7 @@ struct Workspace: Codable, Identifiable, Equatable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, colorId, items, pinnedLinks, browserProfiles
+        case id, name, colorId, items, pinnedLinks, browserProfiles, browserBundleId
         // Legacy keys for backward compatibility decoding
         case browserProfile, browserProfileBundleId
     }
@@ -74,6 +78,7 @@ struct Workspace: Codable, Identifiable, Equatable {
         try container.encode(items, forKey: .items)
         try container.encode(pinnedLinks, forKey: .pinnedLinks)
         try container.encode(browserProfiles, forKey: .browserProfiles)
+        try container.encodeIfPresent(browserBundleId, forKey: .browserBundleId)
     }
 }
 
@@ -130,6 +135,24 @@ struct Link: Codable, Identifiable, Equatable, Sendable {
     var faviconPath: String?
     var customIcon: CustomIcon?
     var scheduledOpenAt: Date?
+    var tags: [String] = []
+}
+
+extension Link {
+    // Declared in an extension so the memberwise initializer is kept.
+    // `tags` is optional on disk: files written before tags existed still load.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            id: try container.decode(UUID.self, forKey: .id),
+            title: try container.decode(String.self, forKey: .title),
+            url: try container.decode(String.self, forKey: .url),
+            faviconPath: try container.decodeIfPresent(String.self, forKey: .faviconPath),
+            customIcon: try container.decodeIfPresent(CustomIcon.self, forKey: .customIcon),
+            scheduledOpenAt: try container.decodeIfPresent(Date.self, forKey: .scheduledOpenAt),
+            tags: try container.decodeIfPresent([String].self, forKey: .tags) ?? []
+        )
+    }
 }
 
 struct Folder: Codable, Identifiable, Equatable, Sendable {

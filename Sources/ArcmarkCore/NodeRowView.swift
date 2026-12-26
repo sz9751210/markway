@@ -4,6 +4,7 @@ final class NodeRowView: BaseView {
     private let iconView = NSImageView()
     private let editableTitle = InlineEditableTextField()
     private let deleteButton = NSButton()
+    private let tagLabel = NSTextField(labelWithString: "")
     private let clockBadgeContainer = NSView()
     private let clockBadgeHoverOverlay = NSView()
     private let clockIconView = NSImageView()
@@ -23,6 +24,7 @@ final class NodeRowView: BaseView {
     private var iconHeightConstraint: NSLayoutConstraint?
     private var titleTrailingToDeleteButton: NSLayoutConstraint!
     private var titleTrailingToEdge: NSLayoutConstraint!
+    private var titleTrailingToTags: NSLayoutConstraint!
 
     private static let scheduleBadgeSize: CGFloat = 14
     private static let scheduleBadgePadding: CGFloat = 1.5
@@ -76,6 +78,15 @@ final class NodeRowView: BaseView {
         addSubview(iconView)
         addSubview(editableTitle)
         addSubview(deleteButton)
+
+        tagLabel.translatesAutoresizingMaskIntoConstraints = false
+        tagLabel.font = .systemFont(ofSize: 11)
+        tagLabel.lineBreakMode = .byTruncatingTail
+        tagLabel.isHidden = true
+        tagLabel.setContentHuggingPriority(.required, for: .horizontal)
+        // A long title truncates before the tags do; the tags' own width is capped below.
+        tagLabel.setContentCompressionResistancePriority(.init(800), for: .horizontal)
+        addSubview(tagLabel)
         addSubview(clockBadgeContainer)
         clockBadgeContainer.addSubview(clockBadgeHoverOverlay)
         clockBadgeContainer.addSubview(clockIconView)
@@ -89,7 +100,14 @@ final class NodeRowView: BaseView {
         titleTrailingToEdge = editableTitle.trailingAnchor.constraint(
             lessThanOrEqualTo: trailingAnchor, constant: -16)
 
+        titleTrailingToTags = editableTitle.trailingAnchor.constraint(
+            lessThanOrEqualTo: tagLabel.leadingAnchor, constant: -8)
+
         NSLayoutConstraint.activate([
+            tagLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
+            tagLabel.centerYAnchor.constraint(equalTo: centerYAnchor),
+            tagLabel.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, multiplier: 0.35),
+
             iconLeadingConstraint!,
             iconView.centerYAnchor.constraint(equalTo: centerYAnchor),
             iconWidthConstraint!,
@@ -131,7 +149,8 @@ final class NodeRowView: BaseView {
                    isSelected: Bool,
                    isScheduled: Bool = false,
                    scheduleBadgeBackgroundColor: NSColor? = nil,
-                   tooltipURL: String? = nil) {
+                   tooltipURL: String? = nil,
+                   tags: [String] = []) {
         tooltipShowTask?.cancel()
         tooltipShowTask = nil
         self.tooltipURL = tooltipURL
@@ -139,6 +158,8 @@ final class NodeRowView: BaseView {
         self.isSelected = isSelected
         self.isScheduled = isScheduled
         self.scheduleBadgeBackgroundColor = scheduleBadgeBackgroundColor
+        tagLabel.stringValue = tags.map { "#\($0)" }.joined(separator: " ")
+        tagLabel.textColor = metrics.titleColor.withAlphaComponent(0.55)
         configureClockBadge()
         updateVisualState()
         if editableTitle.isEditing {
@@ -238,14 +259,23 @@ final class NodeRowView: BaseView {
         clockBadgeHoverOverlay.isHidden = !showBadgeHoverOverlay
         clockBadgeHoverOverlay.layer?.backgroundColor = metrics.hoverBackgroundColor.cgColor
 
-        titleTrailingToDeleteButton.isActive = showDelete
-        titleTrailingToEdge.isActive = !showDelete
+        let showTags = !showDelete && !tagLabel.stringValue.isEmpty
+        tagLabel.isHidden = !showTags
+        // Deactivate before activating so no two of these are ever active together.
+        NSLayoutConstraint.deactivate([titleTrailingToDeleteButton, titleTrailingToEdge, titleTrailingToTags])
+        if showDelete {
+            titleTrailingToDeleteButton.isActive = true
+        } else if showTags {
+            titleTrailingToTags.isActive = true
+        } else {
+            titleTrailingToEdge.isActive = true
+        }
     }
 
     private func configureClockBadge() {
         guard isScheduled else { return }
         let config = NSImage.SymbolConfiguration(pointSize: Self.scheduleBadgeIconSize, weight: .bold)
-        clockIconView.image = NSImage(systemSymbolName: "clock.fill", accessibilityDescription: "Scheduled")?
+        clockIconView.image = NSImage(systemSymbolName: "clock.fill", accessibilityDescription: "已排程")?
             .withSymbolConfiguration(config)
         clockIconView.contentTintColor = ThemeConstants.Colors.darkGray
             .withAlphaComponent(ThemeConstants.Opacity.high)

@@ -111,6 +111,8 @@ final class SearchBarView: NSView, NSTextFieldDelegate {
         textField.isBezeled = false
         textField.drawsBackground = false
         textField.focusRingType = .none
+        textField.usesSingleLineMode = true
+        textField.lineBreakMode = .byTruncatingTail
         textField.delegate = self
 
         clearButton.translatesAutoresizingMaskIntoConstraints = false

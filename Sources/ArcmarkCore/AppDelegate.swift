@@ -1,5 +1,4 @@
 import AppKit
-@preconcurrency import Sparkle
 
 @MainActor
 public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WindowAttachmentServiceDelegate, GlobalHotkeyServiceDelegate {
@@ -10,7 +9,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
     private var mainViewController: MainViewController?
     private var preferencesWindowController: PreferencesWindowController?
     private var alwaysOnTopMenuItem: NSMenuItem?
-    private var updaterController: SPUStandardUpdaterController!
     private var noteServer: NoteServer?
     private var scheduler: SchedulerService?
     private var agentEndpointFileURL: URL?
@@ -25,15 +23,11 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
     public func applicationDidFinishLaunching(_ notification: Notification) {
         UserDefaults.standard.register(defaults: [UserDefaultsKeys.tooltipsEnabled: true])
 
-        updaterController = SPUStandardUpdaterController(
-            startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil
-        )
 
         setupMenus()
 
         let model = AppModel()
         let mainViewController = MainViewController(model: model)
-        mainViewController.updater = updaterController.updater
         self.mainViewController = mainViewController
 
         let noteServer = NoteServer(model: model)
@@ -48,7 +42,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
             backing: .buffered,
             defer: false
         )
-        window.title = "Arcmark"
+        window.title = "Navbar"
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.isMovableByWindowBackground = true
@@ -87,10 +81,11 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         scheduler.onFire = { [weak model] ref in
             guard let model else { return }
             if let url = URL(string: ref.url) {
-                let profile = model.state.workspaces
-                    .first(where: { $0.id == ref.workspaceId })?
-                    .browserProfiles[BrowserManager.resolveDefaultBrowserBundleId() ?? ""]
-                BrowserManager.open(url: url, profile: profile)
+                if let workspace = model.workspaces.first(where: { $0.id == ref.workspaceId }) {
+                    BrowserManager.open(url: url, in: BrowserManager.target(for: workspace))
+                } else {
+                    BrowserManager.open(url: url)
+                }
             }
             model.cancelSchedule(id: ref.linkId)
         }
@@ -202,43 +197,40 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         mainMenu.addItem(appMenuItem)
         let appMenu = NSMenu()
         appMenuItem.submenu = appMenu
-        appMenu.addItem(withTitle: "Preferences…", action: #selector(openPreferences), keyEquivalent: ",")
-        let checkForUpdatesItem = NSMenuItem(title: "Check for Updates…", action: #selector(SPUStandardUpdaterController.checkForUpdates(_:)), keyEquivalent: "")
-        checkForUpdatesItem.target = updaterController
-        appMenu.addItem(checkForUpdatesItem)
+        appMenu.addItem(withTitle: "偏好設定…", action: #selector(openPreferences), keyEquivalent: ",")
         appMenu.addItem(NSMenuItem.separator())
-        appMenu.addItem(withTitle: "Quit Arcmark", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: "結束 Navbar", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 
         let fileMenuItem = NSMenuItem()
         mainMenu.addItem(fileMenuItem)
-        let fileMenu = NSMenu(title: "File")
+        let fileMenu = NSMenu(title: "檔案")
         fileMenuItem.submenu = fileMenu
-        fileMenu.addItem(withTitle: "New Workspace…", action: #selector(newWorkspace), keyEquivalent: "n")
-        let newFolderItem = NSMenuItem(title: "New Folder…", action: #selector(newFolder), keyEquivalent: "N")
+        fileMenu.addItem(withTitle: "新增工作區…", action: #selector(newWorkspace), keyEquivalent: "n")
+        let newFolderItem = NSMenuItem(title: "新增資料夾…", action: #selector(newFolder), keyEquivalent: "N")
         newFolderItem.keyEquivalentModifierMask = [.command, .shift]
         fileMenu.addItem(newFolderItem)
 
         let editMenuItem = NSMenuItem()
         mainMenu.addItem(editMenuItem)
-        let editMenu = NSMenu(title: "Edit")
+        let editMenu = NSMenu(title: "編輯")
         editMenuItem.submenu = editMenu
-        editMenu.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
-        editMenu.addItem(withTitle: "Redo", action: Selector(("redo:")), keyEquivalent: "Z")
+        editMenu.addItem(withTitle: "還原", action: Selector(("undo:")), keyEquivalent: "z")
+        editMenu.addItem(withTitle: "重做", action: Selector(("redo:")), keyEquivalent: "Z")
         editMenu.addItem(NSMenuItem.separator())
-        editMenu.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-        editMenu.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-        editMenu.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
-        editMenu.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editMenu.addItem(withTitle: "剪下", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        editMenu.addItem(withTitle: "拷貝", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(withTitle: "貼上", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        editMenu.addItem(withTitle: "全選", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
 
         let windowMenuItem = NSMenuItem()
         mainMenu.addItem(windowMenuItem)
-        let windowMenu = NSMenu(title: "Window")
+        let windowMenu = NSMenu(title: "視窗")
         windowMenuItem.submenu = windowMenu
         NSApplication.shared.windowsMenu = windowMenu
-        let showWindowItem = NSMenuItem(title: "Show Arcmark", action: #selector(showMainWindow), keyEquivalent: "")
+        let showWindowItem = NSMenuItem(title: "顯示 Navbar", action: #selector(showMainWindow), keyEquivalent: "")
         showWindowItem.target = self
         windowMenu.addItem(showWindowItem)
-        let alwaysOnTopItem = NSMenuItem(title: "Always on Top", action: #selector(toggleAlwaysOnTop), keyEquivalent: "t")
+        let alwaysOnTopItem = NSMenuItem(title: "視窗保持在最上層", action: #selector(toggleAlwaysOnTop), keyEquivalent: "t")
         alwaysOnTopItem.keyEquivalentModifierMask = [.command, .option]
         windowMenu.addItem(alwaysOnTopItem)
         alwaysOnTopMenuItem = alwaysOnTopItem
@@ -246,7 +238,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         windowMenu.addItem(NSMenuItem.separator())
 
         let prevWorkspaceItem = NSMenuItem(
-            title: "Previous Workspace",
+            title: "上一個工作區",
             action: #selector(navigateToPreviousWorkspace),
             keyEquivalent: String(Character(UnicodeScalar(NSLeftArrowFunctionKey)!))
         )
@@ -254,7 +246,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         windowMenu.addItem(prevWorkspaceItem)
 
         let nextWorkspaceItem = NSMenuItem(
-            title: "Next Workspace",
+            title: "下一個工作區",
             action: #selector(navigateToNextWorkspace),
             keyEquivalent: String(Character(UnicodeScalar(NSRightArrowFunctionKey)!))
         )
@@ -262,8 +254,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         windowMenu.addItem(nextWorkspaceItem)
 
         windowMenu.addItem(NSMenuItem.separator())
-        windowMenu.addItem(withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
-        windowMenu.addItem(withTitle: "Zoom", action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
+        windowMenu.addItem(withTitle: "縮到最小", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        windowMenu.addItem(withTitle: "縮放", action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
 
         NSApplication.shared.mainMenu = mainMenu
     }

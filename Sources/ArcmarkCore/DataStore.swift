@@ -16,12 +16,20 @@ final class DataStore {
         return formatter
     }()
 
+    /// `NAVBAR_DATA_DIR` lets a test run use its own data.
+    static var defaultBaseDirectory: URL {
+        if let path = ProcessInfo.processInfo.environment["NAVBAR_DATA_DIR"], !path.isEmpty {
+            return URL(fileURLWithPath: path, isDirectory: true)
+        }
+        return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+            .appendingPathComponent("Navbar", isDirectory: true)
+    }
+
     init(baseDirectory: URL? = nil) {
         if let baseDirectory {
             self.baseDirectory = baseDirectory
         } else {
-            let appSupport = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-            self.baseDirectory = appSupport.appendingPathComponent("Arcmark", isDirectory: true)
+            self.baseDirectory = Self.defaultBaseDirectory
         }
         self.dataURL = self.baseDirectory.appendingPathComponent("data.json")
     }
@@ -148,7 +156,7 @@ final class DataStore {
     static func defaultState() -> AppState {
         let workspace = Workspace(
             id: UUID(),
-            name: "Inbox",
+            name: "收件匣",
             colorId: .defaultColor(),
             items: []
         )

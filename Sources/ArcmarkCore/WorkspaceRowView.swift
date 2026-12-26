@@ -136,7 +136,7 @@ final class WorkspaceRowView: BaseView {
         handleView.translatesAutoresizingMaskIntoConstraints = false
         handleView.imageScaling = .scaleProportionallyDown
         let handleConfig = NSImage.SymbolConfiguration(pointSize: style.handleIconSize, weight: style.handleIconWeight)
-        handleView.image = NSImage(systemSymbolName: style.handleIconName, accessibilityDescription: "Drag to reorder")?
+        handleView.image = NSImage(systemSymbolName: style.handleIconName, accessibilityDescription: "拖曳來排序")?
             .withSymbolConfiguration(handleConfig)
         handleView.contentTintColor = style.handleTintColor
 
@@ -158,14 +158,14 @@ final class WorkspaceRowView: BaseView {
         profileIconView.translatesAutoresizingMaskIntoConstraints = false
         profileIconView.imageScaling = .scaleProportionallyDown
         let profileIconConfig = NSImage.SymbolConfiguration(pointSize: style.profileIconDisplaySize, weight: style.profileIconWeight)
-        profileIconView.image = NSImage(systemSymbolName: style.profileIconName, accessibilityDescription: "Browser profile")?
+        profileIconView.image = NSImage(systemSymbolName: style.profileIconName, accessibilityDescription: "瀏覽器設定檔")?
             .withSymbolConfiguration(profileIconConfig)
         profileIconView.contentTintColor = style.profileIconTintColor
         profileIconView.isHidden = true
 
         // "Set profile..." text button (visible on hover)
         setProfileButton.translatesAutoresizingMaskIntoConstraints = false
-        setProfileButton.title = "Set Profile"
+        setProfileButton.title = "指定瀏覽器"
         setProfileButton.bezelStyle = .texturedRounded
         setProfileButton.isBordered = false
         setProfileButton.font = style.setProfileFont
@@ -185,7 +185,7 @@ final class WorkspaceRowView: BaseView {
         deleteButton.bezelStyle = .texturedRounded
         deleteButton.isBordered = false
         let deleteIconConfig = NSImage.SymbolConfiguration(pointSize: style.deleteIconSize, weight: style.deleteIconWeight)
-        deleteButton.image = NSImage(systemSymbolName: style.deleteIconName, accessibilityDescription: "Delete workspace")?
+        deleteButton.image = NSImage(systemSymbolName: style.deleteIconName, accessibilityDescription: "刪除工作區")?
             .withSymbolConfiguration(deleteIconConfig)
         deleteButton.contentTintColor = style.deleteTintColor
         deleteButton.target = self
@@ -262,7 +262,7 @@ final class WorkspaceRowView: BaseView {
 
         colorSquare.layer?.backgroundColor = workspaceColor.cgColor
         deleteButton.isEnabled = canDelete
-        deleteButton.toolTip = canDelete ? nil : "Cannot delete the last workspace"
+        deleteButton.toolTip = canDelete ? nil : "至少要保留一個工作區"
 
         self.hasProfile = hasProfile
         self.onDelete = onDelete

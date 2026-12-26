@@ -13,7 +13,7 @@ final class SettingsActionButton: NSButton {
             calibratedRed: 191.0/255.0, green: 193.0/255.0, blue: 195.0/255.0, alpha: 1.0)
         static let disabledTextColor = ThemeConstants.Colors.darkGray
         static let cornerRadius = ThemeConstants.CornerRadius.medium
-        nonisolated(unsafe) static let font = ThemeConstants.Fonts.systemFont(size: 13, weight: .regular)
+        static let font = ThemeConstants.Fonts.systemFont(size: 13, weight: .regular)
         static let height: CGFloat = 36
     }
 

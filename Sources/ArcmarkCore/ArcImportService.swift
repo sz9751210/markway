@@ -191,13 +191,13 @@ extension ArcImportError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .fileNotFound:
-            return "Arc bookmark file not found. Please locate StorableSidebar.json in Arc's data directory."
+            return "找不到 Arc 書籤檔，請在 Arc 的資料夾中找到 StorableSidebar.json。"
         case .invalidJSON:
-            return "Invalid Arc bookmark file format. The file may be corrupted."
+            return "Arc 書籤檔格式不正確，檔案可能已損毀。"
         case .noDataContainer:
-            return "No bookmark data found in Arc file. Make sure you have bookmarks in Arc."
+            return "Arc 檔案裡沒有書籤，請確認 Arc 裡有書籤。"
         case .parsingFailed(let detail):
-            return "Failed to parse Arc bookmarks: \(detail)"
+            return "無法解析 Arc 書籤：\(detail)"
         }
     }
 }
@@ -328,7 +328,7 @@ final class ArcImportService: Sendable {
             }
 
             // Handle duplicate workspace names
-            let baseTitle = space.title ?? "Untitled"
+            let baseTitle = space.title ?? "未命名"
             var workspaceName = baseTitle
             if let count = usedNames[workspaceName] {
                 workspaceName = "\(baseTitle) \(count + 1)"
@@ -417,7 +417,7 @@ final class ArcImportService: Sendable {
             let childNodes = buildNodeHierarchy(parentId: item.id, items: items)
             let folder = Folder(
                 id: UUID(),
-                name: item.title ?? "Untitled Folder",
+                name: item.title ?? "未命名資料夾",
                 children: childNodes,
                 isExpanded: false
             )
@@ -435,7 +435,7 @@ final class ArcImportService: Sendable {
             if let savedTitle = tabData.savedTitle, !savedTitle.isEmpty {
                 linkTitle = savedTitle
             } else {
-                linkTitle = "Untitled"
+                linkTitle = "未命名"
             }
 
             let link = Link(

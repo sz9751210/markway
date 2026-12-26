@@ -745,7 +745,7 @@ final class NoteServer {
             return direct == .settingsBackground ? nil : direct
         }
         let lower = trimmed.lowercased()
-        for case let c in WorkspaceColorId.allCases where c.name.lowercased() == lower {
+        for case let c in WorkspaceColorId.allCases where c.apiName.lowercased() == lower {
             return c
         }
         return nil
@@ -792,7 +792,7 @@ final class NoteServer {
     /// accessor was touched. Here we search the real locations and return `nil`
     /// on miss so a missing bundle degrades to "editor unavailable" (the server
     /// already 404s/500s) instead of killing the app.
-    static func resolveBundledResourcesURL() -> URL? {
+    nonisolated static func resolveBundledResourcesURL() -> URL? {
         let fm = FileManager.default
         let bundleName = "Arcmark_ArcmarkCore.bundle"
 

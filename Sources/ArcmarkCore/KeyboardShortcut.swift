@@ -87,7 +87,7 @@ struct KeyboardShortcut: Codable, Equatable {
         case kVK_F10: return "F10"
         case kVK_F11: return "F11"
         case kVK_F12: return "F12"
-        case kVK_Space: return "Space"
+        case kVK_Space: return "空白鍵"
         case kVK_Return: return "↩"
         case kVK_Tab: return "⇥"
         case kVK_Delete: return "⌫"

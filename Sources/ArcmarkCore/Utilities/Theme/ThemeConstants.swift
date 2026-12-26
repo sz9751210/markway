@@ -118,16 +118,16 @@ struct ThemeConstants {
     /// ```
     struct Fonts {
         /// Body text with regular weight (size 14, weight: regular)
-        nonisolated(unsafe) static let bodyRegular = NSFont.systemFont(ofSize: 14, weight: .regular)
+        static let bodyRegular = NSFont.systemFont(ofSize: 14, weight: .regular)
 
         /// Body text with semibold weight (size 14, weight: semibold) - Good for emphasis
-        nonisolated(unsafe) static let bodySemibold = NSFont.systemFont(ofSize: 14, weight: .semibold)
+        static let bodySemibold = NSFont.systemFont(ofSize: 14, weight: .semibold)
 
         /// Body text with medium weight (size 14, weight: medium) - Subtle emphasis
-        nonisolated(unsafe) static let bodyMedium = NSFont.systemFont(ofSize: 14, weight: .medium)
+        static let bodyMedium = NSFont.systemFont(ofSize: 14, weight: .medium)
 
         /// Body text with bold weight (size 14, weight: bold) - Strong emphasis
-        nonisolated(unsafe) static let bodyBold = NSFont.systemFont(ofSize: 14, weight: .bold)
+        static let bodyBold = NSFont.systemFont(ofSize: 14, weight: .bold)
 
         /// Creates a system font with custom size and weight.
         ///
@@ -283,6 +283,6 @@ struct ThemeConstants {
 
         /// Standard easing function for smooth, natural motion.
         /// Uses ease-in-ease-out timing (slow start, fast middle, slow end).
-        nonisolated(unsafe) static let timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        static let timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
     }
 }

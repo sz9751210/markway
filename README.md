@@ -1,3 +1,25 @@
+# Navbar
+
+A personal fork of [Arcmark](https://github.com/Geek-1001/arcmark) (MIT). Added here:
+
+- **A browser and profile per workspace**: right-click a workspace → *連結開啟方式*. Profiles work for Chrome, Edge, Vivaldi, Brave, Chromium and Firefox.
+- **Tags**: right-click a link → *編輯標籤…*, or select several (or a folder) to tag them together. Filter with the tag bar or by typing `#tag`.
+- **Import from an installed browser**: 設定 → *從已安裝的瀏覽器匯入…*. No HTML export needed; the browser's bookmarks are only read.
+- **Open once in another browser** (*這次改用其他瀏覽器開啟*): open a single link in another browser or profile.
+
+Automatic updates were removed, since they would replace this version with the original.
+
+```bash
+./scripts/build-app.sh   # builds build/Navbar.app
+./scripts/test.sh        # runs the tests
+```
+
+Both need only the Xcode Command Line Tools. Data is kept in `~/Library/Application Support/Navbar/`.
+
+---
+
+The original README follows.
+
 <picture>
   <img src="./Resources/AppIcon.png" width="96" style="filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.18));">
 </picture>
@@ -21,7 +43,7 @@ https://github.com/user-attachments/assets/acc90f08-66c8-42de-9453-8699c2c2f47a
 
 **Workspace Organization** - Organize bookmarks into multiple workspaces with custom window colors. Create nested folder hierarchies with drag-and-drop.
 
-**Local-first** - All bookmarks stored in a single JSON file (`~/Library/Application Support/Arcmark/data.json`).
+**Local-first** - All bookmarks stored in a single JSON file (`~/Library/Application Support/Navbar/data.json`).
 
 ## Download
 

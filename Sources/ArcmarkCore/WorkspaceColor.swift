@@ -13,6 +13,21 @@ enum WorkspaceColorId: String, Codable {
 
     var name: String {
         switch self {
+        case .ember: return "粉紅"
+        case .ruby: return "杏橘"
+        case .coral: return "奶油黃"
+        case .tangerine: return "嫩綠"
+        case .moss: return "薄荷綠"
+        case .ocean: return "天空藍"
+        case .indigo: return "長春花藍"
+        case .graphite: return "薰衣草紫"
+        case .settingsBackground: return "設定"
+        }
+    }
+
+    /// English name accepted by the local API; unlike `name`, it must not be translated.
+    var apiName: String {
+        switch self {
         case .ember: return "Blush"
         case .ruby: return "Apricot"
         case .coral: return "Butter"

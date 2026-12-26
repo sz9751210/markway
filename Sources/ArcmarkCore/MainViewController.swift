@@ -1,5 +1,4 @@
 import AppKit
-@preconcurrency import Sparkle
 
 @MainActor
 final class MainViewController: NSViewController {
@@ -14,18 +13,15 @@ final class MainViewController: NSViewController {
     // UI Components
     private let workspaceSwitcher = WorkspaceSwitcherView(style: .defaultStyle)
     private let searchField = SearchBarView(style: .defaultSearch)
+    private let tagBar = TagBarView()
     private let pinnedTabsView = PinnedTabsView()
     private let scheduledLinksAccordion = ScheduledLinksAccordionView()
     private let pasteButton = IconTitleButton(
-        title: "Add links from clipboard",
+        title: "從剪貼簿加入連結",
         symbolName: "plus",
         style: .pasteAction
     )
 
-    // Sparkle updater (passed from AppDelegate)
-    var updater: SPUUpdater? {
-        didSet { settingsViewController.updater = updater }
-    }
 
     // Swipe animation views
     private var swipeClipContainer: NSView!         // Clips to bounds, contains content + preview
@@ -108,10 +104,16 @@ final class MainViewController: NSViewController {
 
         // Search field
         searchField.translatesAutoresizingMaskIntoConstraints = false
-        searchField.placeholder = "Search in workspace"
+        searchField.placeholder = "搜尋此工作區"
         searchField.onTextChange = { [weak self] text in
             self?.nodeListViewController.clearSelections()
             self?.searchCoordinator.updateQuery(text)
+        }
+
+        tagBar.translatesAutoresizingMaskIntoConstraints = false
+        tagBar.onToggle = { [weak self] tag in
+            self?.nodeListViewController.clearSelections()
+            self?.searchCoordinator.toggleTag(tag)
         }
 
         // Pinned tabs
@@ -172,7 +174,7 @@ final class MainViewController: NSViewController {
         clipContainer.addSubview(contentStack)
 
         // Outer stack: topBar, searchField, then the swipe clip container
-        let stack = NSStackView(views: [topBar, searchField, clipContainer])
+        let stack = NSStackView(views: [topBar, searchField, tagBar, clipContainer])
         stack.orientation = .vertical
         stack.spacing = 10
         stack.translatesAutoresizingMaskIntoConstraints = false
@@ -217,6 +219,8 @@ final class MainViewController: NSViewController {
         NSLayoutConstraint.activate([
             searchField.leadingAnchor.constraint(equalTo: stack.leadingAnchor, constant: 2),
             searchField.trailingAnchor.constraint(equalTo: stack.trailingAnchor, constant: -2),
+            tagBar.leadingAnchor.constraint(equalTo: stack.leadingAnchor, constant: 2),
+            tagBar.trailingAnchor.constraint(equalTo: stack.trailingAnchor, constant: -2),
             pinnedTabsView.leadingAnchor.constraint(equalTo: contentStack.leadingAnchor, constant: 2),
             pinnedTabsView.trailingAnchor.constraint(equalTo: contentStack.trailingAnchor, constant: -2),
             scheduledLinksAccordion.leadingAnchor.constraint(equalTo: contentStack.leadingAnchor, constant: 2),
@@ -373,6 +377,32 @@ final class MainViewController: NSViewController {
             self?.model.scheduleLink(id: id, at: date)
         }
 
+        nodeListViewController.onEditTags = { [weak self] id in
+            guard let self, let link = self.linkById(id),
+                  let tags = TagEditor.run(
+                    title: "「\(link.title)」的標籤",
+                    message: "用逗號分隔多個標籤。",
+                    tags: link.tags,
+                    suggestions: self.model.allTags
+                  ) else { return }
+            self.model.setLinkTags(id: id, tags: tags)
+        }
+
+        nodeListViewController.onAddTags = { [weak self] ids in
+            guard let self, let tags = TagEditor.run(
+                title: "加上標籤",
+                message: "會加到所有選取的連結，包括資料夾裡的連結。原有的標籤會保留。",
+                tags: [],
+                suggestions: self.model.allTags
+            ) else { return }
+            self.model.addTags(tags, toNodeIds: ids)
+        }
+
+        nodeListViewController.onOpenLinkIn = { [weak self] id, target in
+            guard let link = self?.linkById(id), let url = URL(string: link.url) else { return }
+            BrowserManager.open(url: url, in: target)
+        }
+
         nodeListViewController.onLinkScheduleCleared = { [weak self] id in
             self?.model.cancelSchedule(id: id)
         }
@@ -431,6 +461,11 @@ final class MainViewController: NSViewController {
         } else {
             showWorkspaceContent()
             applyWorkspaceStyling()
+            let tags = Tags.counts(in: model.currentWorkspace.items)
+            searchCoordinator.keepOnlyTags(tags.map(\.tag))
+            tagBar.update(tags: tags, selected: searchCoordinator.selectedTags)
+            tagBar.isHidden = tags.isEmpty
+            updateSearchPlaceholder()
             pinnedTabsView.update(pinnedLinks: model.currentWorkspace.pinnedLinks)
             if searchCoordinator.isSearchActive {
                 scheduledLinksAccordion.isHidden = true
@@ -448,6 +483,16 @@ final class MainViewController: NSViewController {
             nodeListViewController.reloadData(with: filteredNodes, forceExpand: forceExpand, animated: animated)
         }
         hasLoaded = true
+    }
+
+    /// The placeholder also says where this workspace's links open, when it has its own browser.
+    private func updateSearchPlaceholder() {
+        let workspace = model.currentWorkspace
+        var text = "搜尋此工作區"
+        if workspace.browserBundleId != nil, let target = BrowserManager.target(for: workspace) {
+            text = "搜尋 → \(BrowserManager.displayName(for: target))"
+        }
+        if searchField.placeholder != text { searchField.placeholder = text }
     }
 
     private func reloadWorkspaceMenu() {
@@ -501,6 +546,7 @@ final class MainViewController: NSViewController {
     private func showSettingsContent() {
         // Hide workspace content
         searchField.isHidden = true
+        tagBar.isHidden = true
         pinnedTabsView.isHidden = true
         scheduledLinksAccordion.isHidden = true
         pasteButton.isHidden = true
@@ -556,11 +602,11 @@ final class MainViewController: NSViewController {
         let canMoveLeft = workspaceIndex > 0
         let canMoveRight = workspaceIndex < model.workspaces.count - 1
 
-        let renameItem = NSMenuItem(title: "Rename Workspace…", action: #selector(renameWorkspaceFromMenu), keyEquivalent: "")
+        let renameItem = NSMenuItem(title: "重新命名工作區…", action: #selector(renameWorkspaceFromMenu), keyEquivalent: "")
         renameItem.target = self
         menu.addItem(renameItem)
 
-        let colorItem = NSMenuItem(title: "Change Color", action: nil, keyEquivalent: "")
+        let colorItem = NSMenuItem(title: "變更顏色", action: nil, keyEquivalent: "")
         let colorSubmenu = NSMenu()
         for colorId in WorkspaceColorId.allCases {
             let colorMenuItem = NSMenuItem(title: colorId.name, action: #selector(changeColorTo(_:)), keyEquivalent: "")
@@ -575,17 +621,23 @@ final class MainViewController: NSViewController {
         colorItem.submenu = colorSubmenu
         menu.addItem(colorItem)
 
+        let browserItem = NSMenuItem(title: "連結開啟方式", action: nil, keyEquivalent: "")
+        browserItem.submenu = BrowserMenu.forWorkspace(model.currentWorkspace) { [weak self] target in
+            self?.model.setWorkspaceBrowser(id: workspaceId, bundleId: target?.bundleId, profile: target?.profile)
+        }
+        menu.addItem(browserItem)
+
         if canMoveLeft || canMoveRight {
             menu.addItem(NSMenuItem.separator())
 
             if canMoveLeft {
-                let moveLeftItem = NSMenuItem(title: "Move Left", action: #selector(moveWorkspaceLeft), keyEquivalent: "")
+                let moveLeftItem = NSMenuItem(title: "往左移", action: #selector(moveWorkspaceLeft), keyEquivalent: "")
                 moveLeftItem.target = self
                 menu.addItem(moveLeftItem)
             }
 
             if canMoveRight {
-                let moveRightItem = NSMenuItem(title: "Move Right", action: #selector(moveWorkspaceRight), keyEquivalent: "")
+                let moveRightItem = NSMenuItem(title: "往右移", action: #selector(moveWorkspaceRight), keyEquivalent: "")
                 moveRightItem.target = self
                 menu.addItem(moveRightItem)
             }
@@ -593,7 +645,7 @@ final class MainViewController: NSViewController {
 
         menu.addItem(NSMenuItem.separator())
 
-        let deleteItem = NSMenuItem(title: "Delete Workspace…", action: #selector(deleteWorkspaceFromMenu), keyEquivalent: "")
+        let deleteItem = NSMenuItem(title: "刪除工作區…", action: #selector(deleteWorkspaceFromMenu), keyEquivalent: "")
         deleteItem.target = self
         deleteItem.isEnabled = canDelete
         menu.addItem(deleteItem)
@@ -637,10 +689,10 @@ final class MainViewController: NSViewController {
     @objc private func deleteWorkspaceFromMenu() {
         let workspace = model.currentWorkspace
         let alert = NSAlert()
-        alert.messageText = "Delete Workspace"
-        alert.informativeText = "This will delete the workspace and everything inside it."
-        alert.addButton(withTitle: "Delete")
-        alert.addButton(withTitle: "Cancel")
+        alert.messageText = "刪除工作區"
+        alert.informativeText = "工作區和裡面的所有內容都會刪除。"
+        alert.addButton(withTitle: "刪除")
+        alert.addButton(withTitle: "取消")
         if alert.runModal() == .alertFirstButtonReturn {
             model.deleteWorkspace(id: workspace.id)
         }
@@ -694,7 +746,7 @@ final class MainViewController: NSViewController {
     }
 
     func promptCreateWorkspace() {
-        let workspaceId = model.createWorkspace(name: "Untitled Workspace", colorId: .randomColor())
+        let workspaceId = model.createWorkspace(name: "未命名工作區", colorId: .randomColor())
         scheduleWorkspaceInlineRename(for: workspaceId)
     }
 
@@ -718,7 +770,7 @@ final class MainViewController: NSViewController {
         if let parentId {
             model.setFolderExpanded(id: parentId, isExpanded: true)
         }
-        let newId = model.addFolder(name: "Untitled", parentId: parentId)
+        let newId = model.addFolder(name: "未命名", parentId: parentId)
         nodeListViewController.scheduleInlineRename(for: newId)
     }
 
@@ -726,13 +778,13 @@ final class MainViewController: NSViewController {
         if let parentId {
             model.setFolderExpanded(id: parentId, isExpanded: true)
         }
-        let newId = model.addNote(title: "Untitled", parentId: parentId)
+        let newId = model.addNote(title: "未命名", parentId: parentId)
         nodeListViewController.scheduleInlineRename(for: newId)
     }
 
     private func openNote(_ note: Note) {
         guard let url = noteServer?.editorURL(noteId: note.id) else { return }
-        BrowserManager.open(url: url, profile: nil)
+        BrowserManager.open(url: url)
     }
 
     @objc func paste(_ sender: Any?) {
@@ -751,7 +803,7 @@ final class MainViewController: NSViewController {
         }
         let trimmed = pasted.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        model.addNote(title: "Untitled", parentId: nil, content: trimmed)
+        model.addNote(title: "未命名", parentId: nil, content: trimmed)
     }
 
     private func linkById(_ id: UUID) -> Link? {
@@ -762,14 +814,14 @@ final class MainViewController: NSViewController {
     private func showScheduledRowMenu(linkId: UUID, event: NSEvent) {
         let menu = NSMenu()
 
-        let openItem = NSMenuItem(title: "Open Link", action: #selector(scheduledRowOpen(_:)), keyEquivalent: "")
+        let openItem = NSMenuItem(title: "開啟連結", action: #selector(scheduledRowOpen(_:)), keyEquivalent: "")
         openItem.target = self
         openItem.representedObject = linkId
         menu.addItem(openItem)
 
         menu.addItem(NSMenuItem.separator())
 
-        let rescheduleItem = NSMenuItem(title: "Reschedule", action: nil, keyEquivalent: "")
+        let rescheduleItem = NSMenuItem(title: "重新排程", action: nil, keyEquivalent: "")
         let rescheduleSubmenu = NSMenu()
         for preset in SchedulePresets.all {
             let item = NSMenuItem(title: preset.label, action: #selector(scheduledRowReschedule(_:)), keyEquivalent: "")
@@ -782,7 +834,7 @@ final class MainViewController: NSViewController {
 
         menu.addItem(NSMenuItem.separator())
 
-        let clearItem = NSMenuItem(title: "Clear Schedule", action: #selector(scheduledRowClear(_:)), keyEquivalent: "")
+        let clearItem = NSMenuItem(title: "清除排程", action: #selector(scheduledRowClear(_:)), keyEquivalent: "")
         clearItem.target = self
         clearItem.representedObject = linkId
         menu.addItem(clearItem)
@@ -809,11 +861,7 @@ final class MainViewController: NSViewController {
 
     private func openLink(_ link: Link) {
         guard let url = URL(string: link.url) else { return }
-        let profile: String? = {
-            guard let bundleId = BrowserManager.resolveDefaultBrowserBundleId() else { return nil }
-            return model.currentWorkspace.browserProfiles[bundleId]
-        }()
-        BrowserManager.open(url: url, profile: profile)
+        BrowserManager.open(url: url, in: BrowserManager.target(for: model.currentWorkspace))
     }
 
     // MARK: - URL Utilities
@@ -889,14 +937,14 @@ final class MainViewController: NSViewController {
 
     private func showPinnedTabContextMenu(for linkId: UUID, at event: NSEvent) {
         let menu = NSMenu()
-        let unpinItem = NSMenuItem(title: "Unpin", action: #selector(unpinTab(_:)), keyEquivalent: "")
+        let unpinItem = NSMenuItem(title: "取消釘選", action: #selector(unpinTab(_:)), keyEquivalent: "")
         unpinItem.target = self
         unpinItem.representedObject = linkId
         menu.addItem(unpinItem)
 
         menu.addItem(NSMenuItem.separator())
 
-        let changeIcon = NSMenuItem(title: "Change Icon…", action: #selector(changePinnedTabIcon(_:)), keyEquivalent: "")
+        let changeIcon = NSMenuItem(title: "更換圖示…", action: #selector(changePinnedTabIcon(_:)), keyEquivalent: "")
         changeIcon.target = self
         changeIcon.representedObject = linkId
         menu.addItem(changeIcon)

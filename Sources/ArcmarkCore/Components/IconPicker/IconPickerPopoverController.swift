@@ -36,9 +36,9 @@ final class IconPickerPopoverController: NSViewController, NSSearchFieldDelegate
 
     private func setupSegmentedControl() {
         segmentedControl.segmentCount = 3
-        segmentedControl.setLabel("Emoji", forSegment: 0)
-        segmentedControl.setLabel("Icon", forSegment: 1)
-        segmentedControl.setLabel("Favicon", forSegment: 2)
+        segmentedControl.setLabel("表情符號", forSegment: 0)
+        segmentedControl.setLabel("圖示", forSegment: 1)
+        segmentedControl.setLabel("網站圖示", forSegment: 2)
         segmentedControl.selectedSegment = 0
         segmentedControl.segmentStyle = .texturedRounded
         segmentedControl.target = self
@@ -55,7 +55,7 @@ final class IconPickerPopoverController: NSViewController, NSSearchFieldDelegate
     }
 
     private func setupSearchField() {
-        searchField.placeholderString = "Search favicons…"
+        searchField.placeholderString = "搜尋網站圖示…"
         searchField.translatesAutoresizingMaskIntoConstraints = false
         searchField.delegate = self
         searchField.sendsSearchStringImmediately = true
@@ -85,7 +85,7 @@ final class IconPickerPopoverController: NSViewController, NSSearchFieldDelegate
     }
 
     private func setupRestoreButton() {
-        restoreButton.title = "Restore"
+        restoreButton.title = "還原"
         restoreButton.bezelStyle = .rounded
         restoreButton.target = self
         restoreButton.action = #selector(restoreTapped)
@@ -126,8 +126,7 @@ final class IconPickerPopoverController: NSViewController, NSSearchFieldDelegate
     }
 
     private func loadCachedFavicons() {
-        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        let iconsDir = appSupport.appendingPathComponent("Arcmark/Icons", isDirectory: true)
+        let iconsDir = DataStore.defaultBaseDirectory.appendingPathComponent("Icons", isDirectory: true)
 
         guard FileManager.default.fileExists(atPath: iconsDir.path) else { return }
         guard let files = try? FileManager.default.contentsOfDirectory(at: iconsDir, includingPropertiesForKeys: nil) else { return }

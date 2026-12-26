@@ -12,6 +12,11 @@ struct BrowserProfile {
     let displayName: String // Human-readable name
 }
 
+struct BrowserTarget: Equatable {
+    let bundleId: String
+    let profile: String?
+}
+
 enum BrowserManager {
     static func installedBrowsers() -> [BrowserInfo] {
         guard let probeURL = URL(string: "http://example.com") else { return [] }
@@ -42,42 +47,55 @@ enum BrowserManager {
         return defaultBrowserBundleId()
     }
 
-    static func open(url: URL, profile: String? = nil) {
-        guard let bundleId = resolveDefaultBrowserBundleId(),
-              let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleId) else {
+    /// The browser and profile that should open a workspace's links.
+    /// Falls back to the default browser if the chosen one has been uninstalled.
+    static func target(for workspace: Workspace) -> BrowserTarget? {
+        if let chosen = workspace.browserBundleId,
+           NSWorkspace.shared.urlForApplication(withBundleIdentifier: chosen) != nil {
+            return BrowserTarget(bundleId: chosen, profile: workspace.browserProfiles[chosen])
+        }
+        guard let bundleId = resolveDefaultBrowserBundleId() else { return nil }
+        return BrowserTarget(bundleId: bundleId, profile: workspace.browserProfiles[bundleId])
+    }
+
+    /// Opens in the default browser.
+    static func open(url: URL) {
+        open(url: url, in: resolveDefaultBrowserBundleId().map { BrowserTarget(bundleId: $0, profile: nil) })
+    }
+
+    static func open(url: URL, in target: BrowserTarget?) {
+        guard let target,
+              let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: target.bundleId) else {
             NSWorkspace.shared.open(url)
             return
         }
 
-        // No profile: use existing NSWorkspace approach
-        guard let profile = profile, !profile.isEmpty else {
-            let config = NSWorkspace.OpenConfiguration()
-            NSWorkspace.shared.open([url], withApplicationAt: appURL, configuration: config, completionHandler: nil)
-            return
+        // With a profile: run the browser binary directly, which also works when it is already running.
+        if let profile = target.profile, !profile.isEmpty,
+           let executablePath = Bundle(url: appURL)?.executablePath {
+            let args = profileArguments(for: target.bundleId, profile: profile)
+            if !args.isEmpty {
+                let process = Process()
+                process.executableURL = URL(fileURLWithPath: executablePath)
+                process.arguments = args + [url.absoluteString]
+                process.standardOutput = FileHandle.nullDevice
+                process.standardError = FileHandle.nullDevice
+                if (try? process.run()) != nil { return }
+            }
         }
 
-        // With profile: execute browser binary directly (works even when browser is already running)
-        guard let bundle = Bundle(url: appURL),
-              let executablePath = bundle.executablePath else {
-            let config = NSWorkspace.OpenConfiguration()
-            NSWorkspace.shared.open([url], withApplicationAt: appURL, configuration: config, completionHandler: nil)
-            return
-        }
+        NSWorkspace.shared.open([url], withApplicationAt: appURL, configuration: .init(), completionHandler: nil)
+    }
 
-        let args = profileArguments(for: bundleId, profile: profile)
-        guard !args.isEmpty else {
-            // Browser doesn't support profiles, open normally
-            let config = NSWorkspace.OpenConfiguration()
-            NSWorkspace.shared.open([url], withApplicationAt: appURL, configuration: config, completionHandler: nil)
-            return
-        }
-
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: executablePath)
-        process.arguments = args + [url.absoluteString]
-        process.standardOutput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
-        try? process.run()
+    /// Short label such as "Edge (Work)".
+    static func displayName(for target: BrowserTarget) -> String {
+        let name = NSWorkspace.shared.urlForApplication(withBundleIdentifier: target.bundleId)
+            .map { FileManager.default.displayName(atPath: $0.path).replacingOccurrences(of: ".app", with: "") }
+            .map { $0.replacingOccurrences(of: "Microsoft ", with: "").replacingOccurrences(of: "Google ", with: "") }
+            ?? target.bundleId
+        guard let profile = target.profile else { return name }
+        let profileName = detectProfiles(bundleId: target.bundleId).first { $0.id == profile }?.displayName ?? profile
+        return "\(name) (\(profileName))"
     }
 
     static func isRunning(bundleId: String) -> Bool {
@@ -90,63 +108,64 @@ enum BrowserManager {
 
     // MARK: - Browser Profile Support
 
-    static func supportsProfiles(bundleId: String) -> Bool {
-        let supported = [
-            "com.google.chrome",
-            "com.google.chrome.canary",
-            "net.imput.helium",
-            "org.mozilla.firefox",
-            "org.mozilla.firefoxdeveloperedition"
-        ]
-        return supported.contains(bundleId.lowercased())
+    /// Chromium browsers and their folder in ~/Library/Application Support.
+    private static let chromiumSupportDirs: [String: String] = [
+        "com.google.chrome": "Google/Chrome",
+        "com.google.chrome.canary": "Google/Chrome Canary",
+        "com.microsoft.edgemac": "Microsoft Edge",
+        "com.vivaldi.vivaldi": "Vivaldi",
+        "com.brave.browser": "BraveSoftware/Brave-Browser",
+        "org.chromium.chromium": "Chromium",
+        "net.imput.helium": "net.imput.helium"
+    ]
+
+    private static let firefoxBundleIds: Set<String> = [
+        "org.mozilla.firefox", "org.mozilla.firefoxdeveloperedition"
+    ]
+
+    /// Data folder of a Chromium browser, or `nil` for other browsers.
+    static func chromiumDataDirectory(bundleId: String) -> URL? {
+        chromiumSupportDirs[bundleId.lowercased()].map {
+            FileManager.default.homeDirectoryForCurrentUser
+                .appendingPathComponent("Library/Application Support/\($0)")
+        }
     }
 
-    static func detectProfiles() -> [BrowserProfile] {
-        guard let bundleId = resolveDefaultBrowserBundleId() else { return [] }
-        let lowered = bundleId.lowercased()
+    static func supportsProfiles(bundleId: String) -> Bool {
+        chromiumSupportDirs[bundleId.lowercased()] != nil || firefoxBundleIds.contains(bundleId.lowercased())
+    }
 
-        switch lowered {
-        case "com.google.chrome":
-            return detectChromeProfiles(supportDir: "Google/Chrome")
-        case "com.google.chrome.canary":
-            return detectChromeProfiles(supportDir: "Google/Chrome Canary")
-        case "net.imput.helium":
-            return detectChromeProfiles(supportDir: "net.imput.helium")
-        case "org.mozilla.firefox", "org.mozilla.firefoxdeveloperedition":
-            return detectFirefoxProfiles(supportDir: "Firefox")
-        default:
-            return []
+    static func detectProfiles(bundleId: String) -> [BrowserProfile] {
+        if let dir = chromiumDataDirectory(bundleId: bundleId) {
+            return detectChromiumProfiles(dataDirectory: dir)
         }
+        if firefoxBundleIds.contains(bundleId.lowercased()) {
+            return detectFirefoxProfiles(supportDir: "Firefox")
+        }
+        return []
     }
 
     static func profileArguments(for bundleId: String, profile: String) -> [String] {
-        let lowered = bundleId.lowercased()
-        switch lowered {
-        case "com.google.chrome", "com.google.chrome.canary", "net.imput.helium":
+        if chromiumSupportDirs[bundleId.lowercased()] != nil {
             return ["--profile-directory=\(profile)"]
-        case "org.mozilla.firefox", "org.mozilla.firefoxdeveloperedition":
-            // Selectable Profiles: profile is a relative path like "Profiles/xxxx.Name"
-            if profile.hasPrefix("Profiles/") {
-                let home = FileManager.default.homeDirectoryForCurrentUser
-                let absolutePath = home
-                    .appendingPathComponent("Library/Application Support/Firefox")
-                    .appendingPathComponent(profile)
-                    .path
-                return ["-profile", absolutePath]
-            }
-            // Legacy: profile is a name from profiles.ini
-            return ["-P", profile]
-        default:
-            return []
         }
+        guard firefoxBundleIds.contains(bundleId.lowercased()) else { return [] }
+        // Selectable Profiles: profile is a relative path like "Profiles/xxxx.Name"
+        if profile.hasPrefix("Profiles/") {
+            let absolutePath = FileManager.default.homeDirectoryForCurrentUser
+                .appendingPathComponent("Library/Application Support/Firefox")
+                .appendingPathComponent(profile)
+                .path
+            return ["-profile", absolutePath]
+        }
+        // Legacy: profile is a name from profiles.ini
+        return ["-P", profile]
     }
 
     // MARK: - Private Profile Detection
 
-    private static func detectChromeProfiles(supportDir: String) -> [BrowserProfile] {
-        let home = FileManager.default.homeDirectoryForCurrentUser
-        let localStatePath = home
-            .appendingPathComponent("Library/Application Support/\(supportDir)/Local State")
+    static func detectChromiumProfiles(dataDirectory: URL) -> [BrowserProfile] {
+        let localStatePath = dataDirectory.appendingPathComponent("Local State")
 
         guard let data = try? Data(contentsOf: localStatePath),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],

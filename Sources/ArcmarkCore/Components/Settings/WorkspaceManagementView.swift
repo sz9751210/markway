@@ -140,7 +140,7 @@ final class WorkspaceManagementView: NSView {
         let menu = NSMenu()
 
         // Rename option
-        let renameItem = NSMenuItem(title: "Rename Workspace...", action: #selector(beginInlineRenameForContextWorkspace), keyEquivalent: "")
+        let renameItem = NSMenuItem(title: "重新命名工作區…", action: #selector(beginInlineRenameForContextWorkspace), keyEquivalent: "")
         renameItem.target = self
         menu.addItem(renameItem)
 
@@ -168,13 +168,13 @@ final class WorkspaceManagementView: NSView {
             colorSubmenu.addItem(item)
         }
 
-        let colorItem = NSMenuItem(title: "Change Color", action: nil, keyEquivalent: "")
+        let colorItem = NSMenuItem(title: "變更顏色", action: nil, keyEquivalent: "")
         colorItem.submenu = colorSubmenu
         menu.addItem(colorItem)
 
         // Delete option
         menu.addItem(.separator())
-        let deleteItem = NSMenuItem(title: "Delete Workspace...", action: #selector(deleteContextWorkspace), keyEquivalent: "")
+        let deleteItem = NSMenuItem(title: "刪除工作區…", action: #selector(deleteContextWorkspace), keyEquivalent: "")
         deleteItem.target = self
         deleteItem.isEnabled = workspaces.count > 1
         menu.addItem(deleteItem)
@@ -216,11 +216,11 @@ final class WorkspaceManagementView: NSView {
 
         // Show confirmation alert
         let alert = NSAlert()
-        alert.messageText = "Delete Workspace?"
-        alert.informativeText = "Are you sure you want to delete this workspace? All links and folders will be permanently removed."
+        alert.messageText = "要刪除工作區嗎？"
+        alert.informativeText = "確定要刪除這個工作區嗎？裡面所有的連結和資料夾都會永久刪除。"
         alert.alertStyle = .informational
-        alert.addButton(withTitle: "Cancel")
-        alert.addButton(withTitle: "Delete")
+        alert.addButton(withTitle: "取消")
+        alert.addButton(withTitle: "刪除")
 
         // Make Delete button destructive
         if let deleteButton = alert.buttons.last {

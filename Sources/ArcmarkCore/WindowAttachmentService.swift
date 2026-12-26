@@ -267,7 +267,7 @@ final class WindowAttachmentService {
     private func schedulePositionUpdate() {
         positionUpdateTimer?.invalidate()
         positionUpdateTimer = Timer.scheduledTimer(withTimeInterval: positionDebounceInterval, repeats: false) { [weak self] _ in
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
                 self?.updateArcmarkPosition()
             }
         }

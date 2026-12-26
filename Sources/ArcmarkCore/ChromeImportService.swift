@@ -23,13 +23,13 @@ extension ChromeImportError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .fileNotFound:
-            return "The selected file could not be found."
+            return "找不到選取的檔案。"
         case .invalidHTML:
-            return "The selected file is not a valid Chrome bookmarks HTML file."
+            return "選取的檔案不是有效的書籤 HTML 檔。"
         case .noBookmarksFound:
-            return "No bookmarks were found in the file."
+            return "檔案裡沒有書籤。"
         case .parsingFailed(let detail):
-            return "Failed to parse Chrome bookmarks: \(detail)"
+            return "無法解析書籤：\(detail)"
         }
     }
 }
@@ -69,7 +69,7 @@ final class ChromeImportService: Sendable {
                 let stats = self.countNodes(nodes)
 
                 let workspace = ImportWorkspace(
-                    name: "Imported Bookmarks",
+                    name: "匯入的書籤",
                     colorId: .ember,
                     nodes: nodes
                 )
@@ -107,7 +107,8 @@ final class ChromeImportService: Sendable {
         // Track whether the last item was a folder header (next <DL> belongs to it)
         var pendingFolder = false
         // Track top-level folder names to flatten them
-        let topLevelFolderNames: Set<String> = ["Bookmarks bar", "Other bookmarks", "Mobile bookmarks", "Bookmarks Bar"]
+        let topLevelFolderNames: Set<String> = ["Bookmarks bar", "Other bookmarks", "Mobile bookmarks", "Bookmarks Bar",
+                                               "書籤列", "其他書籤", "行動裝置書籤"]
 
         let lines = content.components(separatedBy: .newlines)
 
@@ -132,7 +133,7 @@ final class ChromeImportService: Sendable {
                 var title = decodeHTMLEntities(String(trimmed[titleRange]))
 
                 if title.isEmpty {
-                    title = "Untitled"
+                    title = "未命名"
                 }
 
                 // Skip invalid URLs
