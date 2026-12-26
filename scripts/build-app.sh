@@ -1,9 +1,9 @@
 #!/bin/bash
-# Builds build/Navbar.app.
+# Builds build/Markway.app.
 #   APP_NAME / BUNDLE_ID can be overridden to make a separate copy for testing.
 source "$(dirname "$0")/common.sh"
-APP_NAME="${APP_NAME:-Navbar}"
-BUNDLE_ID="${BUNDLE_ID:-com.navbar.app}"
+APP_NAME="${APP_NAME:-Markway}"
+BUNDLE_ID="${BUNDLE_ID:-com.markway.app}"
 OBJ="build/obj/$APP_NAME"
 APP="build/$APP_NAME.app"
 mkdir -p "$OBJ"
@@ -13,12 +13,12 @@ swiftc "${SWIFT_FLAGS[@]}" -O -wmo -num-threads 8 -parse-as-library -module-name
   -o "$OBJ/libArcmarkCore.a" "${CORE_SOURCES[@]}"
 # Copied under another name because swiftc treats main.swift as a script, which conflicts with @main.
 cp Sources/ArcmarkApp/main.swift "$OBJ/App.swift"
-swiftc "${SWIFT_FLAGS[@]}" -O -parse-as-library -module-name NavbarApp -I "$OBJ" -L "$OBJ" -lArcmarkCore -lsqlite3 \
-  -o "$OBJ/Navbar" "$OBJ/App.swift"
+swiftc "${SWIFT_FLAGS[@]}" -O -parse-as-library -module-name MarkwayApp -I "$OBJ" -L "$OBJ" -lArcmarkCore -lsqlite3 \
+  -o "$OBJ/Markway" "$OBJ/App.swift"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/Arcmark_ArcmarkCore.bundle"
-cp "$OBJ/Navbar" "$APP/Contents/MacOS/Navbar"
+cp "$OBJ/Markway" "$APP/Contents/MacOS/Markway"
 cp -R Sources/ArcmarkCore/NoteEditor "$APP/Contents/Resources/Arcmark_ArcmarkCore.bundle/"
 cp LICENSE "$APP/Contents/Resources/LICENSE"
 
@@ -34,7 +34,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>CFBundleExecutable</key><string>Navbar</string>
+  <key>CFBundleExecutable</key><string>Markway</string>
   <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>
   <key>CFBundleName</key><string>$APP_NAME</string>
   <key>CFBundlePackageType</key><string>APPL</string>

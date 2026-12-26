@@ -52,7 +52,7 @@
     const fromContent = extractTitleFromContent(getContent());
     const resolved = fromContent || serverTitle || "未命名";
     titleEl.textContent = resolved;
-    document.title = `${resolved} — Navbar`;
+    document.title = `${resolved} — Markway`;
   }
 
   function updateSavedTicker() {
@@ -99,13 +99,13 @@
       const heading = document.createElement("h2");
       heading.textContent = "筆記已不存在";
       const blurb = document.createElement("p");
-      blurb.textContent = "這則筆記已在 Navbar 中刪除，可以關閉這個分頁。";
+      blurb.textContent = "這則筆記已在 Markway 中刪除，可以關閉這個分頁。";
       card.appendChild(heading);
       card.appendChild(blurb);
       main.appendChild(card);
     }
     setStatus("已刪除");
-    document.title = "筆記已刪除 — Navbar";
+    document.title = "筆記已刪除 — Markway";
   }
 
   function enterDisconnectedState() {
@@ -127,13 +127,13 @@
       const heading = document.createElement("h2");
       heading.textContent = "編輯器已中斷連線";
       const blurb = document.createElement("p");
-      blurb.textContent = "Navbar 已重新啟動，這個分頁無法再連到編輯器。請從 Navbar 重新開啟這則筆記。";
+      blurb.textContent = "Markway 已重新啟動，這個分頁無法再連到編輯器。請從 Markway 重新開啟這則筆記。";
       card.appendChild(heading);
       card.appendChild(blurb);
       main.appendChild(card);
     }
     setStatus("已中斷連線");
-    document.title = "已中斷連線 — Navbar";
+    document.title = "已中斷連線 — Markway";
   }
 
   async function loadNote() {

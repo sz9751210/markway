@@ -1,9 +1,9 @@
 import XCTest
 @testable import ArcmarkCore
 
-final class NavbarTests: XCTestCase {
+final class MarkwayTests: XCTestCase {
     private func makeModel() -> (AppModel, DataStore) {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("navbar-\(UUID().uuidString)")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("markway-\(UUID().uuidString)")
         let store = DataStore(baseDirectory: dir)
         return (AppModel(store: store), store)
     }

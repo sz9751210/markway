@@ -42,7 +42,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
             backing: .buffered,
             defer: false
         )
-        window.title = "Navbar"
+        window.title = "Markway"
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.isMovableByWindowBackground = true
@@ -199,7 +199,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         appMenuItem.submenu = appMenu
         appMenu.addItem(withTitle: "偏好設定…", action: #selector(openPreferences), keyEquivalent: ",")
         appMenu.addItem(NSMenuItem.separator())
-        appMenu.addItem(withTitle: "結束 Navbar", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: "結束 Markway", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 
         let fileMenuItem = NSMenuItem()
         mainMenu.addItem(fileMenuItem)
@@ -227,7 +227,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         let windowMenu = NSMenu(title: "視窗")
         windowMenuItem.submenu = windowMenu
         NSApplication.shared.windowsMenu = windowMenu
-        let showWindowItem = NSMenuItem(title: "顯示 Navbar", action: #selector(showMainWindow), keyEquivalent: "")
+        let showWindowItem = NSMenuItem(title: "顯示 Markway", action: #selector(showMainWindow), keyEquivalent: "")
         showWindowItem.target = self
         windowMenu.addItem(showWindowItem)
         let alwaysOnTopItem = NSMenuItem(title: "視窗保持在最上層", action: #selector(toggleAlwaysOnTop), keyEquivalent: "t")

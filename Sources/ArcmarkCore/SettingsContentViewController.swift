@@ -757,7 +757,7 @@ final class SettingsContentViewController: NSViewController {
         if enabled && !WindowAttachmentService.shared.checkAccessibilityPermissions() {
             let alert = NSAlert()
             alert.messageText = "需要輔助使用權限"
-            alert.informativeText = "Navbar 需要輔助使用權限才能貼齊視窗，請在「系統設定」中允許。"
+            alert.informativeText = "Markway 需要輔助使用權限才能貼齊視窗，請在「系統設定」中允許。"
             alert.alertStyle = .warning
             alert.addButton(withTitle: "好")
             alert.runModal()
@@ -853,7 +853,7 @@ final class SettingsContentViewController: NSViewController {
 
         let alert = NSAlert()
         alert.messageText = "允許輔助使用權限"
-        alert.informativeText = "請到「系統設定」>「隱私權與安全性」>「輔助使用」允許 Navbar，再回到這個視窗。"
+        alert.informativeText = "請到「系統設定」>「隱私權與安全性」>「輔助使用」允許 Markway，再回到這個視窗。"
         alert.alertStyle = .informational
         alert.addButton(withTitle: "好")
         alert.runModal()

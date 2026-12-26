@@ -16,13 +16,13 @@ final class DataStore {
         return formatter
     }()
 
-    /// `NAVBAR_DATA_DIR` lets a test run use its own data.
+    /// `MARKWAY_DATA_DIR` lets a test run use its own data.
     static var defaultBaseDirectory: URL {
-        if let path = ProcessInfo.processInfo.environment["NAVBAR_DATA_DIR"], !path.isEmpty {
+        if let path = ProcessInfo.processInfo.environment["MARKWAY_DATA_DIR"], !path.isEmpty {
             return URL(fileURLWithPath: path, isDirectory: true)
         }
         return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-            .appendingPathComponent("Navbar", isDirectory: true)
+            .appendingPathComponent("Markway", isDirectory: true)
     }
 
     init(baseDirectory: URL? = nil) {
