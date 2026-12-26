@@ -5,6 +5,13 @@
 
 import AppKit
 
+/// Search results from a workspace that is not the current one.
+struct WorkspaceMatches {
+    let id: UUID
+    let name: String
+    let nodes: [Node]
+}
+
 /// Manages search and filtering logic for nodes
 @MainActor
 final class SearchCoordinator {
@@ -46,6 +53,24 @@ final class SearchCoordinator {
 
     func filter(nodes: [Node]) -> [Node] {
         NodeFiltering.filter(nodes: nodes, query: query)
+    }
+
+    /// Matches in the workspaces other than `current`. Only typed text searches them, since the
+    /// tags on screen belong to the current workspace.
+    func matchesElsewhere(in workspaces: [Workspace], current: UUID) -> [WorkspaceMatches] {
+        guard selectedTags.isEmpty, isSearchActive else { return [] }
+        return workspaces.filter { $0.id != current }.compactMap { workspace in
+            let nodes = filter(nodes: workspace.items)
+            return nodes.isEmpty ? nil : WorkspaceMatches(id: workspace.id, name: workspace.name, nodes: nodes)
+        }
+    }
+
+    /// Clears the text and picked tags. Returns false when there was nothing to clear.
+    func clearAll() -> Bool {
+        guard isSearchActive || !currentQuery.isEmpty else { return false }
+        selectedTags = []
+        updateQuery("")
+        return true
     }
 
     /// Checks if search is currently active

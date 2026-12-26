@@ -17,6 +17,9 @@ final class MainViewController: NSViewController {
     private let workspaceSwitcher = WorkspaceSwitcherView(style: .defaultStyle)
     private let searchField = SearchBarView(style: .defaultSearch)
     private let tagBar = TagBarView()
+    private let tagSidebar = TagSidebarView()
+    private var contentLeading: NSLayoutConstraint?
+    private var isWide = false
     private let pinnedTabsView = PinnedTabsView()
     private let scheduledLinksAccordion = ScheduledLinksAccordionView()
     private let pasteButton = IconTitleButton(
@@ -107,7 +110,6 @@ final class MainViewController: NSViewController {
 
         // Search field
         searchField.translatesAutoresizingMaskIntoConstraints = false
-        searchField.placeholder = "搜尋此工作區"
         searchField.onTextChange = { [weak self] text in
             self?.nodeListViewController.clearSelections()
             self?.searchCoordinator.updateQuery(text)
@@ -118,6 +120,17 @@ final class MainViewController: NSViewController {
             self?.nodeListViewController.clearSelections()
             self?.searchCoordinator.toggleTag(tag)
         }
+
+        searchField.onMove = { [weak self] in self?.nodeListViewController.moveHighlight(by: $0) }
+        searchField.onSubmit = { [weak self] in self?.nodeListViewController.openHighlighted() }
+        searchField.onCancel = { [weak self] in
+            guard let self else { return }
+            self.searchField.text = ""
+            _ = self.searchCoordinator.clearAll()
+        }
+        tagSidebar.translatesAutoresizingMaskIntoConstraints = false
+        tagSidebar.isHidden = true
+        tagSidebar.onToggle = tagBar.onToggle
 
         // Pinned tabs
         pinnedTabsView.onLinkClicked = { [weak self] linkId in
@@ -184,7 +197,15 @@ final class MainViewController: NSViewController {
         stack.alignment = .centerX
 
         view.addSubview(stack)
+        view.addSubview(tagSidebar)
         view.addSubview(settingsViewController.view)
+
+        let contentLeading = clipContainer.leadingAnchor.constraint(equalTo: stack.leadingAnchor)
+        self.contentLeading = contentLeading
+        // Fills the window up to a readable width.
+        let settingsWidth = settingsViewController.view.widthAnchor.constraint(equalTo: stack.widthAnchor)
+        // Below the window's own size, so this never narrows the window.
+        settingsWidth.priority = NSLayoutConstraint.Priority(NSLayoutConstraint.Priority.windowSizeStayPut.rawValue - 10)
 
         NSLayoutConstraint.activate([
             workspaceSwitcher.leadingAnchor.constraint(equalTo: topBar.leadingAnchor),
@@ -207,7 +228,10 @@ final class MainViewController: NSViewController {
             contentStack.bottomAnchor.constraint(equalTo: clipContainer.bottomAnchor),
 
             // Clip container fills width of outer stack
-            clipContainer.leadingAnchor.constraint(equalTo: stack.leadingAnchor),
+            contentLeading,
+            tagSidebar.leadingAnchor.constraint(equalTo: stack.leadingAnchor),
+            tagSidebar.topAnchor.constraint(equalTo: clipContainer.topAnchor),
+            tagSidebar.bottomAnchor.constraint(equalTo: clipContainer.bottomAnchor),
             clipContainer.trailingAnchor.constraint(equalTo: stack.trailingAnchor),
 
             stack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: LayoutConstants.windowPadding),
@@ -232,8 +256,9 @@ final class MainViewController: NSViewController {
 
         // Settings view constraints
         NSLayoutConstraint.activate([
-            settingsViewController.view.leadingAnchor.constraint(equalTo: stack.leadingAnchor),
-            settingsViewController.view.trailingAnchor.constraint(equalTo: stack.trailingAnchor),
+            settingsViewController.view.centerXAnchor.constraint(equalTo: stack.centerXAnchor),
+            settingsViewController.view.widthAnchor.constraint(lessThanOrEqualToConstant: LayoutConstants.settingsMaxWidth),
+            settingsWidth,
             settingsViewController.view.topAnchor.constraint(equalTo: topBar.bottomAnchor, constant: 10),
             settingsViewController.view.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -LayoutConstants.windowPadding)
         ])
@@ -273,7 +298,7 @@ final class MainViewController: NSViewController {
         }
 
         nodeListViewController.onNodeSelected = { [weak self] nodeId in
-            guard let self, let node = self.model.nodeById(nodeId) else { return }
+            guard let self, let node = self.model.nodeAcrossWorkspaces(id: nodeId) else { return }
             switch node {
             case .link(let link):
                 self.openLink(link)
@@ -402,9 +427,11 @@ final class MainViewController: NSViewController {
         }
 
         nodeListViewController.onOpenLinkIn = { [weak self] id, target in
-            guard let link = self?.linkById(id), let url = URL(string: link.url) else { return }
+            guard case .link(let link)? = self?.model.nodeAcrossWorkspaces(id: id), let url = URL(string: link.url) else { return }
             BrowserManager.open(url: url, in: target)
         }
+
+        nodeListViewController.onShowWorkspace = { [weak self] id in self?.model.selectWorkspace(id: id) }
 
         nodeListViewController.onLinkScheduleCleared = { [weak self] id in
             self?.model.cancelSchedule(id: id)
@@ -466,8 +493,7 @@ final class MainViewController: NSViewController {
             applyWorkspaceStyling()
             let tags = Tags.counts(in: model.currentWorkspace.items)
             searchCoordinator.keepOnlyTags(tags.map(\.tag))
-            tagBar.update(Tags.barItems(tags, picked: searchCoordinator.selectedTags))
-            tagBar.isHidden = tags.isEmpty
+            updateTags(tags)
             updateSearchPlaceholder()
             pinnedTabsView.update(pinnedLinks: model.currentWorkspace.pinnedLinks)
             if searchCoordinator.isSearchActive {
@@ -483,15 +509,47 @@ final class MainViewController: NSViewController {
             let forceExpand = searchCoordinator.isSearchActive
             nodeListViewController.isSearchActive = searchCoordinator.isSearchActive
             let animated = !suppressNodeAnimations
-            nodeListViewController.reloadData(with: filteredNodes, forceExpand: forceExpand, animated: animated)
+            nodeListViewController.reloadData(with: filteredNodes, elsewhere: matchesElsewhere, forceExpand: forceExpand, animated: animated)
         }
         hasLoaded = true
+    }
+
+    private var matchesElsewhere: [WorkspaceMatches] {
+        searchCoordinator.matchesElsewhere(in: model.workspaces, current: model.currentWorkspace.id)
+    }
+
+    private func updateTags(_ tags: [TagCount]) {
+        let picked = searchCoordinator.selectedTags
+        tagBar.update(Tags.barItems(tags, picked: picked))
+        tagSidebar.update(Tags.barItems(tags, picked: picked, expandAll: true))
+        tagBar.isHidden = isWide || tags.isEmpty
+        tagSidebar.isHidden = !isWide || tags.isEmpty
+        contentLeading?.constant = tagSidebar.isHidden ? 0 : TagSidebarView.width + 12
+    }
+
+    override func viewWillLayout() {
+        super.viewWillLayout()
+        let wide = view.bounds.width >= LayoutConstants.wideLayoutWidth
+        guard wide != isWide else { return }
+        isWide = wide
+        if !model.state.isSettingsSelected {
+            updateTags(Tags.counts(in: model.currentWorkspace.items))
+        }
+    }
+
+    /// Goes to the search field, leaving Settings if it is open.
+    func focusSearch() {
+        if model.state.isSettingsSelected {
+            let last = UserDefaults.standard.string(forKey: UserDefaultsKeys.lastSelectedWorkspaceId).flatMap(UUID.init)
+            model.selectWorkspace(id: model.workspaces.first { $0.id == last }?.id ?? model.currentWorkspace.id)
+        }
+        searchField.focus()
     }
 
     /// The placeholder also says where this workspace's links open, when it has its own browser.
     private func updateSearchPlaceholder() {
         let workspace = model.currentWorkspace
-        var text = "搜尋此工作區"
+        var text = "搜尋所有書籤（⌘F）"
         if workspace.browserBundleId != nil, let target = BrowserManager.target(for: workspace) {
             text = "搜尋 → \(BrowserManager.displayName(for: target))"
         }
@@ -550,6 +608,7 @@ final class MainViewController: NSViewController {
         // Hide workspace content
         searchField.isHidden = true
         tagBar.isHidden = true
+        tagSidebar.isHidden = true
         pinnedTabsView.isHidden = true
         scheduledLinksAccordion.isHidden = true
         pasteButton.isHidden = true
@@ -864,7 +923,10 @@ final class MainViewController: NSViewController {
 
     private func openLink(_ link: Link) {
         guard let url = URL(string: link.url) else { return }
-        BrowserManager.open(url: url, in: BrowserManager.target(for: model.currentWorkspace))
+        // A search result can belong to another workspace, which has its own browser.
+        let owner = model.workspaceId(forNodeId: link.id)
+        let workspace = model.workspaces.first { $0.id == owner } ?? model.currentWorkspace
+        BrowserManager.open(url: url, in: BrowserManager.target(for: workspace))
     }
 
     // MARK: - URL Utilities
@@ -1363,7 +1425,7 @@ extension MainViewController: SwipeGestureServiceDelegate {
         pinnedTabsView.update(pinnedLinks: currentWorkspace.pinnedLinks)
         scheduledLinksAccordion.update(entries: model.scheduledLinks(in: currentWorkspace.id))
         let currentNodes = searchCoordinator.filter(nodes: ScheduledLinkFiltering.hideScheduled(currentWorkspace.items))
-        nodeListViewController.reloadData(with: currentNodes, forceExpand: searchCoordinator.isSearchActive, animated: false)
+        nodeListViewController.reloadData(with: currentNodes, elsewhere: matchesElsewhere, forceExpand: searchCoordinator.isSearchActive, animated: false)
         workspaceContentStack.layoutSubtreeIfNeeded()
 
         // Restore onChange

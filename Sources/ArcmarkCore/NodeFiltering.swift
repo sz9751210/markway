@@ -1,8 +1,8 @@
 import Foundation
 
-/// A parsed search. `#word` terms match the start of a tag or of any level in it; the rest matches title or URL.
+/// A parsed search. `#word` terms match the start of a tag or of any level in it; every other word must be in the title, URL or a tag.
 struct NodeQuery {
-    let text: String
+    let words: [String]
     let tagPrefixes: [String]
     /// Tags picked in the tag bar. Each matches itself and everything below it. Lowercased.
     let pickedTags: Set<String>
@@ -18,23 +18,25 @@ struct NodeQuery {
                 words.append(word)
             }
         }
-        text = words.joined(separator: " ").lowercased()
+        self.words = words.map { $0.lowercased() }
         tagPrefixes = prefixes
         self.pickedTags = Set(pickedTags.map { $0.lowercased() })
     }
 
-    var isEmpty: Bool { text.isEmpty && !hasTagTerms }
+    var isEmpty: Bool { words.isEmpty && !hasTagTerms }
     private var hasTagTerms: Bool { !tagPrefixes.isEmpty || !pickedTags.isEmpty }
 
     func matches(_ link: Link) -> Bool {
         let tags = link.tags.map { $0.lowercased() }
         guard pickedTags.allSatisfy({ picked in tags.contains { $0 == picked || Tags.isBelow($0, picked) } }) else { return false }
         guard tagPrefixes.allSatisfy({ prefix in tags.contains { $0.hasPrefix(prefix) || $0.contains("/" + prefix) } }) else { return false }
-        return text.isEmpty || link.title.lowercased().contains(text) || link.url.lowercased().contains(text)
+        let fields = [link.title.lowercased(), link.url.lowercased()] + tags
+        return words.allSatisfy { word in fields.contains { $0.contains(word) } }
     }
 
     func matches(_ note: Note) -> Bool {
-        !hasTagTerms && note.title.lowercased().contains(text)
+        let title = note.title.lowercased()
+        return !hasTagTerms && words.allSatisfy(title.contains)
     }
 }
 

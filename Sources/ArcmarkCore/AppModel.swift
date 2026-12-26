@@ -361,7 +361,7 @@ final class AppModel {
     }
 
     func updateLinkFaviconPath(id: UUID, path: String?) {
-        if let node = nodeById(id), case .link(let link) = node, link.faviconPath == path {
+        if let node = nodeAcrossWorkspaces(id: id), case .link(let link) = node, link.faviconPath == path {
             return
         }
         updateNode(id: id) { node in

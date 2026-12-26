@@ -30,6 +30,10 @@ final class NodeListViewController: NSViewController {
     fileprivate var selectedNodeIds: Set<UUID> = []
     fileprivate var isBulkContextMenu = false
 
+    /// The row that Enter opens, moved with the arrow keys from the search field.
+    private var highlightedId: UUID?
+    private let emptyLabel = NSTextField(labelWithString: "找不到符合的書籤")
+
     // Inline rename support
     private weak var inlineRenameItem: NodeCollectionViewItem?
     var inlineRenameNodeId: UUID?
@@ -60,6 +64,7 @@ final class NodeListViewController: NSViewController {
     var onEditTags: ((UUID) -> Void)?
     var onAddTags: (([UUID]) -> Void)?
     var onOpenLinkIn: ((UUID, BrowserTarget) -> Void)?
+    var onShowWorkspace: ((UUID) -> Void)?
 
     // Data provider closure
     var nodeProvider: (() -> [Node])?
@@ -147,6 +152,11 @@ final class NodeListViewController: NSViewController {
         scrollView.contentView.postsBoundsChangedNotifications = true
 
         view.addSubview(scrollView)
+        emptyLabel.font = .systemFont(ofSize: 14)
+        emptyLabel.textColor = ThemeConstants.Colors.darkGray.withAlphaComponent(0.6)
+        emptyLabel.isHidden = true
+        emptyLabel.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(emptyLabel)
 
         // Setup shadow views
         topShadowView.translatesAutoresizingMaskIntoConstraints = false
@@ -161,6 +171,8 @@ final class NodeListViewController: NSViewController {
             scrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             scrollView.topAnchor.constraint(equalTo: view.topAnchor),
+            emptyLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            emptyLabel.topAnchor.constraint(equalTo: view.topAnchor, constant: 40),
             scrollView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
 
             topShadowView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
@@ -189,8 +201,20 @@ final class NodeListViewController: NSViewController {
     // MARK: - Public Methods
 
     /// Reloads the collection view with new visible rows
-    func reloadData(with nodes: [Node], forceExpand: Bool, animated: Bool = true) {
-        let newRows = buildVisibleRows(nodes: nodes, depth: 0, forceExpand: forceExpand)
+    /// `elsewhere` holds search results from other workspaces, listed below under each one's name.
+    func reloadData(with nodes: [Node], elsewhere: [WorkspaceMatches] = [], forceExpand: Bool, animated: Bool = true) {
+        var newRows = buildVisibleRows(nodes: nodes, depth: 0, forceExpand: forceExpand)
+        for matches in elsewhere {
+            let header = Folder(id: matches.id, name: "在「\(matches.name)」", children: matches.nodes, isExpanded: true)
+            newRows += buildVisibleRows(nodes: [.folder(header)], depth: 0, forceExpand: true).map {
+                NodeListRow(node: $0.node, depth: $0.depth, otherWorkspaceId: matches.id)
+            }
+        }
+        emptyLabel.isHidden = !(isSearchActive && newRows.isEmpty)
+        if !newRows.contains(where: { $0.id == highlightedId && $0.canOpen }) || !isSearchActive {
+            // While searching, Enter opens the first result.
+            highlightedId = isSearchActive ? newRows.first(where: \.canOpen)?.id : nil
+        }
 
         if !animated {
             visibleRows = newRows
@@ -200,6 +224,22 @@ final class NodeListViewController: NSViewController {
 
         applyVisibleRows(newRows)
         handlePendingInlineRename()
+    }
+
+    func moveHighlight(by offset: Int) {
+        let candidates = visibleRows.indices.filter { visibleRows[$0].canOpen }
+        guard !candidates.isEmpty else { return }
+        let position = candidates.firstIndex { visibleRows[$0].id == highlightedId }
+        let next = position.map { min(max($0 + offset, 0), candidates.count - 1) } ?? 0
+        let changed = [position.map { candidates[$0] }, candidates[next]].compactMap { $0 }
+        highlightedId = visibleRows[candidates[next]].id
+        collectionView.reloadItems(at: Set(changed.map { IndexPath(item: $0, section: 0) }))
+        let frame = collectionView.layoutAttributesForItem(at: IndexPath(item: candidates[next], section: 0))?.frame
+        if let frame { collectionView.scrollToVisible(frame.insetBy(dx: 0, dy: -listMetrics.rowHeight)) }
+    }
+
+    func openHighlighted() {
+        if let highlightedId { onNodeSelected?(highlightedId) }
     }
 
     /// Clears all selections
@@ -579,7 +619,9 @@ extension NodeListViewController: NSCollectionViewDataSource {
         guard let nodeItem = item as? NodeCollectionViewItem else { return item }
         guard let row = row(at: indexPath) else { return item }
 
-        let isSelected = selectedNodeIds.contains(row.node.id)
+        let isSelected = selectedNodeIds.contains(row.node.id) || row.id == highlightedId
+        // Rows from another workspace can be opened here, but are edited in their own workspace.
+        let canEdit = row.otherWorkspaceId == nil
 
         switch row.node {
         case .folder(let folder):
@@ -641,7 +683,7 @@ extension NodeListViewController: NSCollectionViewDataSource {
                 titleFont: listMetrics.linkTitleFont,
                 depth: row.depth,
                 metrics: listMetrics,
-                showDelete: true,
+                showDelete: canEdit,
                 onDelete: { [weak self] in
                     self?.onNodeDeleted?(link.id)
                     self?.clearSelections()
@@ -698,7 +740,7 @@ extension NodeListViewController: NSCollectionViewDataSource {
                 titleFont: listMetrics.linkTitleFont,
                 depth: row.depth,
                 metrics: listMetrics,
-                showDelete: true,
+                showDelete: canEdit,
                 onDelete: { [weak self] in
                     self?.onNodeDeleted?(note.id)
                     self?.clearSelections()
@@ -754,7 +796,7 @@ extension NodeListViewController: NSCollectionViewDelegate {
             if !self.collectionView.selectionIndexPaths.contains(indexPath) { return }
 
             // Check for Cmd key modifier for multi-selection
-            if NSEvent.modifierFlags.contains(.command) {
+            if NSEvent.modifierFlags.contains(.command), row.otherWorkspaceId == nil {
                 self.toggleSelection(for: row.node.id)
                 self.collectionView.deselectItems(at: indexPaths)
                 return
@@ -766,6 +808,8 @@ extension NodeListViewController: NSCollectionViewDelegate {
             }
 
             switch row.node {
+            case .folder where row.otherWorkspaceId != nil:
+                self.onShowWorkspace?(row.otherWorkspaceId!)
             case .folder(let folder):
                 self.onFolderToggled?(folder.id, !folder.isExpanded)
             case .link(let link):
@@ -906,6 +950,17 @@ extension NodeListViewController: NSMenuDelegate {
         }
 
         let node = row.node
+
+        if let workspaceId = row.otherWorkspaceId {
+            if case .link = node {
+                menu.addItem(ActionMenuItem(title: "開啟") { [weak self] in self?.onNodeSelected?(node.id) })
+                let openIn = NSMenuItem(title: "這次改用其他瀏覽器開啟", action: nil, keyEquivalent: "")
+                openIn.submenu = BrowserMenu.targets { [weak self] in self?.onOpenLinkIn?(node.id, $0) }
+                menu.addItem(openIn)
+            }
+            menu.addItem(ActionMenuItem(title: "切換到這個工作區") { [weak self] in self?.onShowWorkspace?(workspaceId) })
+            return
+        }
 
         switch node {
         case .folder(let folder):
@@ -1270,9 +1325,16 @@ extension NodeListViewController: NSMenuDelegate {
 private struct NodeListRow {
     let node: Node
     let depth: Int
+    /// Set for search results from a workspace that is not the current one.
+    var otherWorkspaceId: UUID?
 
     var id: UUID {
         node.id
+    }
+
+    var canOpen: Bool {
+        if case .folder = node { return false }
+        return true
     }
 }
 

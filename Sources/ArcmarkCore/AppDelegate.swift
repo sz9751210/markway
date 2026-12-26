@@ -48,7 +48,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         publishAgentEndpoint(noteServer: noteServer)
 
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 340, height: 680),
+            contentRect: NSRect(origin: .zero, size: LayoutConstants.defaultWindowSize),
             styleMask: [.titled, .closable, .resizable, .miniaturizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
@@ -61,7 +61,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         window.isReleasedWhenClosed = false
         window.backgroundColor = model.currentWorkspace.colorId.backgroundColor
         window.minSize = NSSize(width: 280, height: 420)
-        window.maxSize = NSSize(width: 520, height: 10000) // Unlimited height for attachment mode
+        window.maxSize = Self.unlimitedSize
         window.collectionBehavior = [.moveToActiveSpace]
         window.contentViewController = mainViewController
 
@@ -69,9 +69,10 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         let restoredFrame = applySavedWindowFrame(to: window)
         if !restoredFrame {
             // Setting the content view controller shrinks the window to its minimum.
-            window.setContentSize(NSSize(width: 340, height: 680))
+            window.setContentSize(defaultWindowSize)
             window.center()
         }
+        enlargeOldFrameOnce(window)
         ensureWindowVisible(window)
         window.delegate = self
         window.makeKeyAndOrderFront(nil)
@@ -87,7 +88,14 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         NSApp.activate(ignoringOtherApps: true)
         if TutorialWindowController.shouldShowAtLaunch {
             showTutorial()
+        } else if !model.state.isSettingsSelected {
+            mainViewController.focusSearch()
         }
+    }
+
+    @objc private func focusSearch() {
+        showMainWindow()
+        mainViewController?.focusSearch()
     }
 
     @objc private func showTutorial() {
@@ -175,6 +183,32 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         }
     }
 
+    private static let unlimitedSize = NSSize(width: 10000, height: 10000)
+
+    /// The default size, or less on a small screen.
+    private var defaultWindowSize: NSSize {
+        let preferred = LayoutConstants.defaultWindowSize
+        guard let screen = NSScreen.main?.visibleFrame.size else { return preferred }
+        return NSSize(width: min(preferred.width, screen.width), height: min(preferred.height, screen.height))
+    }
+
+    /// Earlier versions kept the window narrow, so a size saved by them is enlarged once.
+    private func enlargeOldFrameOnce(_ window: NSWindow) {
+        guard !UserDefaults.standard.bool(forKey: UserDefaultsKeys.largerWindowApplied) else { return }
+        UserDefaults.standard.set(true, forKey: UserDefaultsKeys.largerWindowApplied)
+        guard window.frame.width < LayoutConstants.wideLayoutWidth else { return }
+        let old = window.frame
+        var frame = NSRect(origin: old.origin, size: defaultWindowSize)
+        frame.size.height = max(frame.height, old.height)
+        frame.origin.y = old.maxY - frame.height
+        if let screen = (NSScreen.screens.first { $0.frame.intersects(old) } ?? NSScreen.main)?.visibleFrame {
+            frame.size.height = min(frame.height, screen.height)
+            frame.origin.x = max(screen.minX, min(old.minX, screen.maxX - frame.width))
+            frame.origin.y = max(screen.minY, min(frame.minY, screen.maxY - frame.height))
+        }
+        window.setFrame(frame, display: false)
+    }
+
     public func windowDidResize(_ notification: Notification) {
         guard !isAttachmentMode,
               let window = notification.object as? NSWindow else { return }
@@ -247,6 +281,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         editMenu.addItem(withTitle: "拷貝", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
         editMenu.addItem(withTitle: "貼上", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
         editMenu.addItem(withTitle: "全選", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editMenu.addItem(NSMenuItem.separator())
+        editMenu.addItem(withTitle: "搜尋", action: #selector(focusSearch), keyEquivalent: "f")
 
         let windowMenuItem = NSMenuItem()
         mainMenu.addItem(windowMenuItem)
@@ -408,6 +444,9 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
             }
             window.makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps: true)
+            if mainViewController?.model.state.isSettingsSelected == false {
+                mainViewController?.focusSearch()
+            }
         }
     }
 
@@ -458,7 +497,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         } else {
             // Manual mode: restore original constraints, enable movement
             window.minSize = NSSize(width: 280, height: 420)
-            window.maxSize = NSSize(width: 520, height: 10000)
+            window.maxSize = Self.unlimitedSize
             window.isMovable = true
             window.isMovableByWindowBackground = true
 

@@ -115,7 +115,7 @@ final class TutorialWindowController: NSWindowController {
         case .tags:
             titleLabel.stringValue = "用標籤找書籤"
             bodyLabel.stringValue = """
-            點搜尋框下方的標籤，就只會列出有這個標籤的書籤。
+            點左側或搜尋框下方的標籤，就只會列出有這個標籤的書籤。
 
             標籤可以用「/」分層，例如「影音/影片」。點「影音」會包含底下所有標籤，並展開下一層。
 
@@ -146,6 +146,7 @@ final class TutorialWindowController: NSWindowController {
         case .done:
             titleLabel.stringValue = "完成了"
             bodyLabel.stringValue = """
+            • 按 ⌘F 搜尋所有工作區，用 ↑ ↓ 選擇，按 Enter 開啟
             • 複製網址後，按左下角的「從剪貼簿加入連結」就能新增書籤
             • 按 ⇧⌘B 可以隨時顯示或隱藏 Markway
 

@@ -66,6 +66,28 @@ final class MarkwayTests: XCTestCase {
         XCTAssertEqual(titles(NodeFiltering.filter(nodes: nodes, query: NodeQuery("", pickedTags: ["wor"]))), [])
     }
 
+    @MainActor
+    func testSearchFindsOtherWorkspaces() {
+        func workspace(_ name: String, _ nodes: [Node]) -> Workspace { Workspace(id: UUID(), name: name, colorId: .ember, items: nodes) }
+        let home = workspace("Home", [link("Docs at home")]), work = workspace("Work", [link("Docs"), link("Mail")]), empty = workspace("Empty", [])
+        let search = SearchCoordinator()
+        func elsewhere() -> [WorkspaceMatches] { search.matchesElsewhere(in: [home, work, empty], current: home.id) }
+        XCTAssertTrue(elsewhere().isEmpty)
+        search.updateQuery("docs")
+        XCTAssertEqual(elsewhere().map(\.name), ["Work"])
+        XCTAssertEqual(elsewhere().flatMap { titles($0.nodes) }, ["Docs"])
+        search.toggleTag("x")
+        XCTAssertTrue(elsewhere().isEmpty)
+        XCTAssertTrue(search.clearAll())
+        XCTAssertFalse(search.isSearchActive || search.clearAll())
+    }
+
+    func testSearchWordsMatchInAnyOrderAndIncludeTags() {
+        let nodes = [link("Google 雲端硬碟", "https://drive.google.com", tags: ["工作/文件"]), link("Google", "https://google.com")]
+        XCTAssertEqual(titles(NodeFiltering.filter(nodes: nodes, query: "文件 google")), ["Google 雲端硬碟"])
+        XCTAssertEqual(titles(NodeFiltering.filter(nodes: nodes, query: "google 找不到")), [])
+    }
+
     // MARK: - Samples
 
     func testSamplesFillOnlyAnUntouchedInstallation() {

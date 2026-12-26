@@ -91,7 +91,8 @@ enum Tags {
 
     /// Adds `tags` to the given links, and to every link inside the given folders.
     /// Top-level tags, plus the levels below each tag that is picked. `picked` holds lowercased tags.
-    static func barItems(_ counts: [TagCount], picked: Set<String>) -> [TagBarItem] {
+    /// `expandAll` includes every level.
+    static func barItems(_ counts: [TagCount], picked: Set<String>, expandAll: Bool = false) -> [TagBarItem] {
         let children = Dictionary(grouping: counts) { parent(of: $0.tag)?.lowercased() ?? "" }
         func items(under parent: String, depth: Int) -> [TagBarItem] {
             (children[parent] ?? []).flatMap { entry -> [TagBarItem] in
@@ -100,7 +101,7 @@ enum Tags {
                     : picked.contains { isBelow($0, key) } ? .open : .off
                 let item = TagBarItem(tag: entry.tag, count: entry.count, depth: depth,
                                       hasChildren: children[key] != nil, state: state)
-                return [item] + (state == .off ? [] : items(under: key, depth: depth + 1))
+                return [item] + (state == .off && !expandAll ? [] : items(under: key, depth: depth + 1))
             }
         }
         return items(under: "", depth: 0)

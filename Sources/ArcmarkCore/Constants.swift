@@ -18,6 +18,7 @@ enum UserDefaultsKeys {
     static let tooltipsEnabled = "tooltipsEnabled"
     static let swipeToSwitchEnabled = "swipeToSwitchEnabled"
     static let samplesOffered = "samplesOffered"
+    static let largerWindowApplied = "largerWindowApplied"
     static let tutorialDismissed = "tutorialDismissed"
 }
 
@@ -30,6 +31,10 @@ struct TooltipConstants {
 
 struct LayoutConstants {
     static let windowPadding: CGFloat = 8
+    static let defaultWindowSize = NSSize(width: 900, height: 700)
+    /// From this width, tags are listed beside the bookmarks instead of above them.
+    static let wideLayoutWidth: CGFloat = 640
+    static let settingsMaxWidth: CGFloat = 560
 }
 
 struct ListMetrics {

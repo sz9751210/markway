@@ -404,7 +404,7 @@ final class SettingsContentViewController: NSViewController {
         // Layout constraints
         NSLayoutConstraint.activate([
             // Content view width should match scroll view width
-            contentView.widthAnchor.constraint(equalTo: scrollView.widthAnchor),
+            contentView.widthAnchor.constraint(equalTo: scrollView.contentView.widthAnchor),
 
             // Window Settings Header
             windowSettingsHeader.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: horizontalPadding),

@@ -80,6 +80,15 @@ final class SearchBarView: NSView, NSTextFieldDelegate {
     }
 
     var onTextChange: ((String) -> Void)?
+    /// Called with -1 or 1 for the up and down arrows.
+    var onMove: ((Int) -> Void)?
+    var onSubmit: (() -> Void)?
+    var onCancel: (() -> Void)?
+
+    /// Puts the cursor in the field and selects its text, ready to be replaced.
+    func focus() {
+        textField.selectText(nil)
+    }
 
     init(style: Style = .defaultSearch) {
         self.style = style
@@ -204,6 +213,18 @@ final class SearchBarView: NSView, NSTextFieldDelegate {
         updateClearButtonVisibility()
         onTextChange?("")
         window?.makeFirstResponder(textField)
+    }
+
+    // Not called while an input method is composing, so Enter still confirms its characters.
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+        switch selector {
+        case #selector(NSResponder.moveUp(_:)): onMove?(-1)
+        case #selector(NSResponder.moveDown(_:)): onMove?(1)
+        case #selector(NSResponder.insertNewline(_:)): onSubmit?()
+        case #selector(NSResponder.cancelOperation(_:)): onCancel?()
+        default: return false
+        }
+        return true
     }
 
     func controlTextDidChange(_ obj: Notification) {
