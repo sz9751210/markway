@@ -1,6 +1,6 @@
 import AppKit
 
-/// A horizontally scrolling row of tags. Clicking one filters the list by it.
+/// A horizontally scrolling row of tags. Clicking one filters the list by it and shows the level below.
 @MainActor
 final class TagBarView: NSView {
     static let height: CGFloat = 24
@@ -9,8 +9,7 @@ final class TagBarView: NSView {
 
     private let scrollView = NSScrollView()
     private let stack = NSStackView()
-    private var shown: [TagCount] = []
-    private var selected: Set<String> = []
+    private var shown: [TagBarItem] = []
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -49,14 +48,12 @@ final class TagBarView: NSView {
         isHidden = true
     }
 
-    /// `selected` holds lowercased tags.
-    func update(tags: [TagCount], selected: Set<String>) {
-        guard tags != shown || selected != self.selected else { return }
-        shown = tags
-        self.selected = selected
+    func update(_ items: [TagBarItem]) {
+        guard items != shown else { return }
+        shown = items
         stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        for tag in tags {
-            let chip = TagChipButton(tag: tag, isOn: selected.contains(tag.tag.lowercased()))
+        for item in items {
+            let chip = TagChipButton(item: item)
             chip.target = self
             chip.action = #selector(chipClicked(_:))
             stack.addArrangedSubview(chip)
@@ -71,19 +68,25 @@ final class TagBarView: NSView {
 private final class TagChipButton: NSButton {
     let tagName: String
 
-    init(tag: TagCount, isOn: Bool) {
-        tagName = tag.tag
+    init(item: TagBarItem) {
+        tagName = item.tag
         super.init(frame: .zero)
         let dark = ThemeConstants.Colors.darkGray
+        let isOn = item.state == .on
         isBordered = false
         wantsLayer = true
         layer?.cornerRadius = 7
-        layer?.backgroundColor = dark.withAlphaComponent(isOn ? 0.8 : 0.1).cgColor
-        attributedTitle = NSAttributedString(string: "#\(tag.tag)  \(tag.count)", attributes: [
+        let opacity: CGFloat = isOn ? 0.8 : (item.state == .open ? 0.25 : 0.1)
+        layer?.backgroundColor = dark.withAlphaComponent(opacity).cgColor
+        let prefix = item.depth == 0 ? "#" : String(repeating: "›", count: item.depth) + " "
+        // The arrow says there are more levels to open.
+        let suffix = item.hasChildren && item.state == .off ? " ›" : ""
+        attributedTitle = NSAttributedString(string: "\(prefix)\(item.name)  \(item.count)\(suffix)", attributes: [
             .font: NSFont.systemFont(ofSize: 12, weight: .medium),
             .foregroundColor: isOn ? NSColor.white : dark.withAlphaComponent(0.8)
         ])
-        setAccessibilityLabel("標籤 \(tag.tag)，\(tag.count) 個連結\(isOn ? "，已選取" : "")")
+        toolTip = item.depth > 0 ? "#\(item.tag)" : nil
+        setAccessibilityLabel("標籤 \(item.tag)，\(item.count) 個連結\(isOn ? "，已選取" : "")")
         heightAnchor.constraint(equalToConstant: TagBarView.height).isActive = true
     }
 

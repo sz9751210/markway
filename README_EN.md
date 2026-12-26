@@ -17,7 +17,7 @@
 ## Features
 
 - **A browser and profile per workspace**: keep work and personal links apart
-- **Tags**: give a bookmark several tags, then filter with a click or by typing `#tag`
+- **Tags**: give a bookmark several tags, nest them like `dev/web`, then filter with a click or by typing `#tag`
 - **Direct import**: reads bookmarks from installed browsers without an export, and never changes them
 - **Sidebar mode**: attach to a browser window, or use it as a standalone window
 - **Local data**: bookmarks live in one JSON file, with no account

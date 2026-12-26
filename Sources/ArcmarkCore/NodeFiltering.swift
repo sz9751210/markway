@@ -1,35 +1,35 @@
 import Foundation
 
-/// A parsed search. `#word` terms match tags by prefix; the rest matches title or URL.
+/// A parsed search. `#word` terms match the start of a tag or of any level in it; the rest matches title or URL.
 struct NodeQuery {
     let text: String
     let tagPrefixes: [String]
-    /// Tags that must match exactly (picked in the tag bar). Lowercased.
-    let exactTags: Set<String>
+    /// Tags picked in the tag bar. Each matches itself and everything below it. Lowercased.
+    let pickedTags: Set<String>
 
-    init(_ raw: String, exactTags: Set<String> = []) {
+    init(_ raw: String, pickedTags: Set<String> = []) {
         var words: [Substring] = []
         var prefixes: [String] = []
         for word in raw.split(whereSeparator: \.isWhitespace) {
             if word.hasPrefix("#") || word.hasPrefix("＃") {
                 let tag = word.dropFirst()
-                if !tag.isEmpty { prefixes.append(tag.lowercased()) }
+                if !tag.isEmpty { prefixes.append(tag.lowercased().replacingOccurrences(of: "／", with: "/")) }
             } else {
                 words.append(word)
             }
         }
         text = words.joined(separator: " ").lowercased()
         tagPrefixes = prefixes
-        self.exactTags = Set(exactTags.map { $0.lowercased() })
+        self.pickedTags = Set(pickedTags.map { $0.lowercased() })
     }
 
     var isEmpty: Bool { text.isEmpty && !hasTagTerms }
-    private var hasTagTerms: Bool { !tagPrefixes.isEmpty || !exactTags.isEmpty }
+    private var hasTagTerms: Bool { !tagPrefixes.isEmpty || !pickedTags.isEmpty }
 
     func matches(_ link: Link) -> Bool {
         let tags = link.tags.map { $0.lowercased() }
-        guard exactTags.isSubset(of: tags) else { return false }
-        guard tagPrefixes.allSatisfy({ prefix in tags.contains { $0.hasPrefix(prefix) } }) else { return false }
+        guard pickedTags.allSatisfy({ picked in tags.contains { $0 == picked || Tags.isBelow($0, picked) } }) else { return false }
+        guard tagPrefixes.allSatisfy({ prefix in tags.contains { $0.hasPrefix(prefix) || $0.contains("/" + prefix) } }) else { return false }
         return text.isEmpty || link.title.lowercased().contains(text) || link.url.lowercased().contains(text)
     }
 

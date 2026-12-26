@@ -62,8 +62,46 @@ final class MarkwayTests: XCTestCase {
         XCTAssertEqual(titles(NodeFiltering.filter(nodes: nodes, query: "#work news")), [])
         XCTAssertEqual(titles(NodeFiltering.filter(nodes: nodes, query: "corp")), ["Jira"])
         XCTAssertEqual(titles(NodeFiltering.filter(nodes: nodes, query: "#")), ["Jira", "News", "Plain"])
-        XCTAssertEqual(titles(NodeFiltering.filter(nodes: nodes, query: NodeQuery("", exactTags: ["Work"]))), ["Jira"])
-        XCTAssertEqual(titles(NodeFiltering.filter(nodes: nodes, query: NodeQuery("", exactTags: ["wor"]))), [])
+        XCTAssertEqual(titles(NodeFiltering.filter(nodes: nodes, query: NodeQuery("", pickedTags: ["Work"]))), ["Jira"])
+        XCTAssertEqual(titles(NodeFiltering.filter(nodes: nodes, query: NodeQuery("", pickedTags: ["wor"]))), [])
+    }
+
+    // MARK: - Tag levels
+
+    func testNormalizeTagLevels() {
+        XCTAssertEqual(Tags.normalize(["#開發 / 前端/", "開發／前端", "/", "a//b"]), ["開發/前端", "a/b"])
+    }
+
+    func testParentTagCountsEachLinkOnce() {
+        let nodes = [link("1", tags: ["Dev/Web", "dev/api", "dev"]), link("2", tags: ["dev/web"]), link("3", tags: ["devops"])]
+        XCTAssertEqual(Tags.counts(in: nodes), [TagCount(tag: "Dev", count: 2), TagCount(tag: "Dev/Web", count: 2),
+                                                TagCount(tag: "dev/api", count: 1), TagCount(tag: "devops", count: 1)])
+    }
+
+    func testPickedParentIncludesChildrenButNotSimilarNames() {
+        let nodes = [link("Top", tags: ["dev"]), link("Child", tags: ["Dev/Web"]), link("Deep", tags: ["dev/web/css"]), link("Other", tags: ["devops"])]
+        func pick(_ tags: Set<String>) -> [String] { titles(NodeFiltering.filter(nodes: nodes, query: NodeQuery("", pickedTags: tags))) }
+        XCTAssertEqual(pick(["dev"]), ["Top", "Child", "Deep"])
+        XCTAssertEqual(pick(["dev/web"]), ["Child", "Deep"])
+        XCTAssertEqual(titles(NodeFiltering.filter(nodes: nodes, query: "#dev/web")), ["Child", "Deep"])
+        XCTAssertEqual(titles(NodeFiltering.filter(nodes: nodes, query: "#css")), ["Deep"])
+    }
+
+    func testTogglingTagLevels() {
+        XCTAssertEqual(Tags.toggling("dev/web", in: ["dev", "news"]), ["dev/web", "news"])
+        XCTAssertEqual(Tags.toggling("dev", in: ["dev/web", "devops"]), ["dev", "devops"])
+        XCTAssertEqual(Tags.toggling("dev/web", in: ["dev/web"]), ["dev"])
+        XCTAssertEqual(Tags.toggling("dev/web", in: ["dev/web", "dev/api"]), ["dev/api"])
+        XCTAssertEqual(Tags.toggling("dev", in: ["dev"]), [])
+    }
+
+    func testTagBarOpensOnlyPickedLevels() {
+        let counts = Tags.counts(in: [link("1", tags: ["dev/web/css"]), link("2", tags: ["dev/api"]), link("3", tags: ["news"])])
+        XCTAssertEqual(Tags.barItems(counts, picked: []).map(\.tag), ["dev", "news"])
+        XCTAssertEqual(Tags.barItems(counts, picked: ["dev"]).map(\.tag), ["dev", "dev/api", "dev/web", "news"])
+        let deep = Tags.barItems(counts, picked: ["dev/web"])
+        XCTAssertEqual(deep.map(\.tag), ["dev", "dev/api", "dev/web", "dev/web/css", "news"])
+        XCTAssertTrue(deep[0].state == .open && deep[2].state == .on && deep[3].depth == 2)
     }
 
     // MARK: - Workspace browser

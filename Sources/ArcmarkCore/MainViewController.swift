@@ -384,7 +384,7 @@ final class MainViewController: NSViewController {
             guard let self, let link = self.linkById(id),
                   let tags = TagEditor.run(
                     title: "「\(link.title)」的標籤",
-                    message: "用逗號分隔多個標籤。",
+                    message: "用逗號分隔多個標籤，用「/」分層，例如 開發/前端。",
                     tags: link.tags,
                     suggestions: self.model.allTags
                   ) else { return }
@@ -466,7 +466,7 @@ final class MainViewController: NSViewController {
             applyWorkspaceStyling()
             let tags = Tags.counts(in: model.currentWorkspace.items)
             searchCoordinator.keepOnlyTags(tags.map(\.tag))
-            tagBar.update(tags: tags, selected: searchCoordinator.selectedTags)
+            tagBar.update(Tags.barItems(tags, picked: searchCoordinator.selectedTags))
             tagBar.isHidden = tags.isEmpty
             updateSearchPlaceholder()
             pinnedTabsView.update(pinnedLinks: model.currentWorkspace.pinnedLinks)

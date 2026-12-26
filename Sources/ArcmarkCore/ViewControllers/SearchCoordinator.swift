@@ -35,8 +35,7 @@ final class SearchCoordinator {
     private(set) var selectedTags: Set<String> = []
 
     func toggleTag(_ tag: String) {
-        let key = tag.lowercased()
-        if selectedTags.remove(key) == nil { selectedTags.insert(key) }
+        selectedTags = Tags.toggling(tag.lowercased(), in: selectedTags)
         onQueryChanged?(currentQuery)
     }
 
@@ -53,6 +52,6 @@ final class SearchCoordinator {
     var isSearchActive: Bool { !query.isEmpty }
 
     private var query: NodeQuery {
-        NodeQuery(currentQuery, exactTags: selectedTags)
+        NodeQuery(currentQuery, pickedTags: selectedTags)
     }
 }
