@@ -504,10 +504,13 @@ final class AppModel {
     }
 
     /// Whether any folder listed on screen is open.
-    var hasExpandedFolder: Bool { Self.folders(in: currentWorkspace.items + state.shared.items).contains(where: \.isExpanded) }
-    var hasFolders: Bool { !Self.folders(in: currentWorkspace.items + state.shared.items).isEmpty }
+    /// The shared section below a workspace counts as one.
+    var hasExpandedFolder: Bool { (listsSharedSection && !state.isSharedCollapsed) || Self.folders(in: currentWorkspace.items + state.shared.items).contains(where: \.isExpanded) }
+    var hasFolders: Bool { listsSharedSection || !Self.folders(in: currentWorkspace.items + state.shared.items).isEmpty }
 
-    /// Opens or closes the folders on screen, or those of every workspace.
+    private var listsSharedSection: Bool { !isSharedSelected && !state.shared.items.isEmpty }
+
+    /// Opens or closes the folders and shared section on screen, or those of every workspace.
     func setAllFoldersExpanded(_ isExpanded: Bool, everywhere: Bool = false) {
         func changed(_ nodes: [Node]) -> [Node] {
             nodes.map { node in
@@ -521,7 +524,9 @@ final class AppModel {
         let targets = state.workspaces.indices.filter { everywhere || state.workspaces[$0].id == currentId }
         // Nodes are equal when their ids are, so comparing the states would not notice a difference.
         let all = targets.flatMap { state.workspaces[$0].items } + state.shared.items
-        guard Self.folders(in: all).contains(where: { $0.isExpanded != isExpanded }) else { return }
+        let changesSection = (everywhere || listsSharedSection) && state.isSharedCollapsed == isExpanded
+        guard changesSection || Self.folders(in: all).contains(where: { $0.isExpanded != isExpanded }) else { return }
+        if changesSection { state.isSharedCollapsed = !isExpanded }
         for index in targets { state.workspaces[index].items = changed(state.workspaces[index].items) }
         state.shared.items = changed(state.shared.items)
         persist()

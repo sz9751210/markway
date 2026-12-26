@@ -1162,7 +1162,7 @@ extension NodeListViewController: NSMenuDelegate {
     }
 
     private func addFolderStateItems(to menu: NSMenu) {
-        guard visibleRows.contains(where: { if case .folder = $0.node { return !$0.isSharedHeader }; return false }) else { return }
+        guard visibleRows.contains(where: { if case .folder = $0.node { return true }; return false }) else { return }
         menu.addItem(.separator())
         menu.addItem(ActionMenuItem(title: "全部收合") { [weak self] in self?.onAllFoldersExpanded?(false) })
         menu.addItem(ActionMenuItem(title: "全部展開") { [weak self] in self?.onAllFoldersExpanded?(true) })
