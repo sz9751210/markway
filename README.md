@@ -1,177 +1,123 @@
-# Markway
-
-A personal fork of [Arcmark](https://github.com/Geek-1001/arcmark) (MIT). Added here:
-
-- **A browser and profile per workspace**: right-click a workspace → *連結開啟方式*. Profiles work for Chrome, Edge, Vivaldi, Brave, Chromium and Firefox.
-- **Tags**: right-click a link → *編輯標籤…*, or select several (or a folder) to tag them together. Filter with the tag bar or by typing `#tag`.
-- **Import from an installed browser**: 設定 → *從已安裝的瀏覽器匯入…*. No HTML export needed; the browser's bookmarks are only read.
-- **Open once in another browser** (*這次改用其他瀏覽器開啟*): open a single link in another browser or profile.
-
-Automatic updates were removed, since they would replace this version with the original.
-
-```bash
-./scripts/build-app.sh   # builds build/Markway.app
-./scripts/test.sh        # runs the tests
-```
-
-Both need only the Xcode Command Line Tools. Data is kept in `~/Library/Application Support/Markway/`.
-
----
-
-The original README follows.
-
-<picture>
-  <img src="./Resources/AppIcon.png" width="96" style="filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.18));">
-</picture>
-
-# Arcmark
+<div align="center">
+  <h1>Markway</h1>
+  <p><b>讓每個書籤走對的路：公司開公司的瀏覽器，個人開個人的。macOS 原生、開源的書籤管理工具。</b></p>
+  <p>繁體中文 · <a href="README_EN.md">English</a></p>
+  <a href="https://github.com/sz9751210/markway/stargazers"><img src="https://img.shields.io/github/stars/sz9751210/markway?style=flat-square" alt="Stars"></a>
+  <img src="https://img.shields.io/badge/macOS-13%2B-black?style=flat-square&logo=apple" alt="macOS 13+">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square" alt="License"></a>
+  <a href="https://github.com/sz9751210/markway/commits"><img src="https://img.shields.io/github/commit-activity/m/sz9751210/markway?style=flat-square" alt="Commits"></a>
+</div>
 
 <p align="center">
-  <img src="./Resources/screenshots/screenshot-1-app.png" alt="Arcmark main window" width="100%">
+  <img src="./docs/images/markway.png" alt="Markway 的公司與個人工作區，以及標籤篩選" width="1000" />
 </p>
 
-Arcmark is a native macOS bookmark manager built with Swift and AppKit that attaches to any browser window as a sidebar. 
-Inspired fully by how the tabs organization works in Arc browser's sidebar, so that the author could finally stop using this browser and try something else.
+## 特色
 
-## Demo
+- **指定瀏覽器與設定檔**：每個工作區用自己的瀏覽器和設定檔開啟連結，公司與個人不再混在一起
+- **標籤**：一個書籤可加多個標籤，點一下或輸入 `#標籤` 就能篩選
+- **直接匯入**：讀取已安裝瀏覽器的書籤，不必先匯出檔案，也不會更動原本的書籤
+- **側邊欄模式**：可貼齊瀏覽器視窗，或當成獨立視窗使用
+- **資料在本機**：書籤存成一個 JSON 檔，不需要帳號
 
-https://github.com/user-attachments/assets/acc90f08-66c8-42de-9453-8699c2c2f47a
+## 快速開始
 
-## Why Arcmark?
-
-**Browser-Attached Sidebar** - Float alongside any browser window (Chrome, Arc, Safari, Brave, etc.) for instant access to your bookmarks without switching apps.
-
-**Workspace Organization** - Organize bookmarks into multiple workspaces with custom window colors. Create nested folder hierarchies with drag-and-drop.
-
-**Local-first** - All bookmarks stored in a single JSON file (`~/Library/Application Support/Markway/data.json`).
-
-## Download
-
-**Latest Release**: [Download Arcmark v0.1.0](https://github.com/Geek-1001/arcmark/releases/latest)
-
-### System Requirements
-- macOS 13.0 or later
-- Accessibility permissions (required for browser window attachment); Not needed if you intend to use it as a standalone window.
-
-## Features
-
-### Browser Integration
-- **Sidebar Attachment** - Automatically attaches to browser windows and follows them across spaces. If you prefer, you can still use Arcmark as a standalone bookmark manager window, not attaching it anywhere.
-- **Supported Browsers** - Chrome, Arc, Safari, Brave, etc.
-- **Always-on-Top Mode** - Pin Arcmark window to stay visible on top of all apps.
-- **Arc Import** - Import links (aka pinned tabs) directly from Arc browser via settings.
-
-### Organization
-- **Multiple Workspaces** - Separate bookmark collections with custom-colored workspaces.
-- **Nested Folders** - Create hierarchical folder structures for your links.
-- **Drag-and-Drop** - Reorder and move bookmarks between folders and workspaces
-- **Inline Editing** - Rename folders and links directly in the list
-- **Search & Filter** - Quickly find bookmarks in any workspace
-
-<p align="center">
-  <img src="./Resources/screenshots/screenshot-2-settings.png" alt="Arcmark settings" width="100%">
-</p>
-
-## Installation
-
-1. Download the latest `.dmg` file from the [Releases](https://github.com/Geek-1001/arcmark/releases) page
-2. Open the downloaded DMG file
-3. Drag **Arcmark.app** to your **Applications** folder
-
-![Installation](./Resources/screenshots/screenshot-3-dmg.png)
-
-4. Launch Arcmark from your Applications folder
-
-## Setup
-
-### Accessibility Permissions
-
-For the sidebar attachment feature to work, grant Arcmark accessibility permissions:
-
-1. Open **System Settings** → **Privacy & Security** → **Accessibility**
-2. Click the **+** button and add **Arcmark.app**
-3. Enable the checkbox next to Arcmark
-
-Without this permission, the app will function as a standalone bookmark manager but won't attach to browser windows. The app will prompt to grant accessibility permission if the "Attach to window as sidebar" option is selected.
-
-### Importing from Arc
-
-To import bookmarks from Arc browser:
-
-1. Open Arcmark settings (⌘,)
-2. Click **Import Bookmarks** and select your Arc export file
-
-Arc stores your workspace locally in `~/Library/Application Support/Arc/StorableSidebar.json`. Arcmark parses this file to recreate exactly the same folder and spaces structure you've had previously.
-
-## Agent Skill
-
-Arcmark ships an agent skill in `skills/arcmark/` that lets Claude Code (and
-other skill-aware agents) organize bookmarks, folders, and notes on your
-behalf while the app is running. Two ways to install it:
-
-**Option 1 — `npx skills`** (installs into every supported agent at once):
+需要 macOS 13 以上，以及 Xcode Command Line Tools（`xcode-select --install`），不必安裝完整的 Xcode。目前沒有提供安裝檔，請自行建置：
 
 ```bash
-npx skills add Geek-1001/arcmark
+git clone https://github.com/sz9751210/markway.git
+cd markway
+./scripts/build-app.sh
+ditto build/Markway.app /Applications/Markway.app
+open /Applications/Markway.app
 ```
 
-**Option 2 — copy the folder directly.** Grab `skills/arcmark/` from this
-repo and drop it into the skills directory of whichever agent you use,
-for example:
+**分開公司與個人書籤**
+
+1. 到「設定」→「從已安裝的瀏覽器匯入…」，選擇目前混在一起的那份書籤
+2. 新增一個「公司」工作區，在上面按右鍵 →「連結開啟方式」，選公司用的瀏覽器和設定檔
+3. 選取公司的書籤或資料夾，按右鍵 →「移到」→「公司」
+
+**更新**
+
+Markway 沒有自動更新。要更新時，在專案資料夾執行：
 
 ```bash
-# Claude Code (project-local)
-cp -R skills/arcmark .claude/skills/
+git pull
+./scripts/build-app.sh
+ditto build/Markway.app /Applications/Markway.app
+```
 
-# Claude Code (user-wide)
+書籤與程式分開存放，更新不會影響書籤。
+
+## 功能說明
+
+### 指定瀏覽器與設定檔
+
+在工作區上按右鍵 →「連結開啟方式」。搜尋框會顯示這個工作區目前用什麼開啟，例如「搜尋 → Edge (company)」。
+
+| 瀏覽器 | 指定瀏覽器 | 指定設定檔 | 直接匯入書籤 |
+|---|:---:|:---:|:---:|
+| Chrome、Edge、Vivaldi、Brave、Chromium | ✓ | ✓ | ✓ |
+| Firefox | ✓ | ✓ | 用 HTML 檔 |
+| Safari | ✓ | – | 用 HTML 檔 |
+
+只想換一次瀏覽器時，在書籤上按右鍵 →「這次改用其他瀏覽器開啟」。
+
+### 標籤
+
+在書籤上按右鍵 →「編輯標籤…」，用逗號分隔。多選書籤，或在資料夾上按右鍵，可以一次加上標籤。
+
+```text
+#開發              有「開發」標籤的書籤
+#開發 #文件        同時有兩個標籤
+#開發 grafana      有「開發」標籤，且標題或網址含有 grafana
+```
+
+### 匯入
+
+到「設定」→「從已安裝的瀏覽器匯入…」並選擇設定檔。匯入後會建立新的工作區，並用原本的瀏覽器和設定檔開啟連結。重複匯入不會合併相同的書籤。
+
+### 側邊欄模式
+
+在「設定」開啟「以側邊欄貼齊瀏覽器視窗」，並允許 macOS 的輔助使用權限。側邊欄只會跟著「預設瀏覽器」，不會隨工作區切換。重新建置後，可能需要再允許一次權限。
+
+### 快捷鍵
+
+| 快捷鍵 | 功能 |
+|---|---|
+| `⇧⌘B` | 顯示或隱藏視窗，可在設定中更改 |
+| `⌘N` | 新增工作區 |
+| `⇧⌘N` | 新增資料夾 |
+| `⌘V` | 把剪貼簿裡的網址加入書籤 |
+
+### 搭配 AI 助手
+
+內附的 skill 能讓 Claude Code 等工具整理書籤、資料夾和筆記。使用時 Markway 必須開著：
+
+```bash
 cp -R skills/arcmark ~/.claude/skills/
 ```
 
-Arcmark must be running for the skill to work — it talks to a local HTTP
-server inside the app.
+## 資料與隱私
 
-## Building from Source
+- 書籤存在 `~/Library/Application Support/Markway/data.json`，同一個資料夾的 `Backups` 會保留最近 10 份備份
+- 為了顯示圖示和標題，Markway 會連到書籤的網站；網站沒有圖示時，會改向 Google 的圖示服務查詢該網域
+- 刪除書籤或工作區後無法復原，只能從備份找回
 
-### Prerequisites
-
-- macOS 13.0 or later
-- Swift 6.2 or later
-- [swift-bundler](https://github.com/stackotter/swift-bundler)
-
-### Install swift-bundler
+## 開發
 
 ```bash
-mint install stackotter/swift-bundler@main
+./scripts/build-app.sh   # 建置 build/Markway.app
+./scripts/test.sh        # 執行測試
 ```
 
-Or follow instructions at [swiftbundler.dev](https://swiftbundler.dev).
+設定 `MARKWAY_DATA_DIR` 可以改用另一個資料夾，測試時不會動到自己的書籤。`docs/` 裡是原專案 Arcmark 的文件。
 
-### Build and Run
+## 致謝
 
-```bash
-git clone https://github.com/yourusername/arcmark.git
-cd arcmark
+Markway 改自 [Arcmark](https://github.com/Geek-1001/arcmark)，工作區、側邊欄、筆記和提醒等功能都來自原專案。README 的編排參考 [Mole](https://github.com/tw93/Mole)。
 
-# Build and run
-./scripts/run.sh
+## 授權
 
-# Build only (creates .build/bundler/Arcmark.app)
-./scripts/build.sh
-
-# Create DMG installer
-./scripts/build.sh --dmg
-```
-
-The app is built to `.build/bundler/Arcmark.app` and can be run directly:
-```bash
-open .build/bundler/Arcmark.app
-```
-
-## Contributing
-For bug reports, please [open an issue](#).
-
-For other changes, feel free to a open pull requests. See [CLAUDE.md](CLAUDE.md) and `docs/` for architecture details, development guidelines, and build instructions.
-
-## License
-
-MIT License - see [LICENSE](LICENSE) for details
+[MIT](LICENSE)
