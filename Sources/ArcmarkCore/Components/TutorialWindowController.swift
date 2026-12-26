@@ -17,7 +17,9 @@ final class TutorialWindowController: NSWindowController {
     private let titleLabel = NSTextField(labelWithString: "")
     private let bodyLabel = NSTextField(wrappingLabelWithString: "")
     private let extras = NSStackView()
-    private let progressLabel = NSTextField(labelWithString: "")
+    private let iconView = NSImageView()
+    private let iconTile = NSView()
+    private let progress = NSStackView()
     private let backButton = NSButton(title: "上一步", target: nil, action: nil)
     private let nextButton = NSButton(title: "下一步", target: nil, action: nil)
     private let dontShowAgain = NSButton(checkboxWithTitle: "不再顯示這個教學", target: nil, action: nil)
@@ -25,9 +27,13 @@ final class TutorialWindowController: NSWindowController {
 
     init(model: AppModel) {
         self.model = model
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 428, height: 340),
-                              styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 428, height: 400),
+                              styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
         window.title = "Markway 使用教學"
+        window.titlebarAppearsTransparent = true
+        window.titleVisibility = .hidden
+        window.isMovableByWindowBackground = true
+        window.backgroundColor = Palette.surface
         window.isReleasedWhenClosed = false
         // Stays above the main window while its steps are tried there.
         window.level = .floating
@@ -61,18 +67,28 @@ final class TutorialWindowController: NSWindowController {
     }
 
     private func setupLayout(in content: NSView) {
-        titleLabel.font = .systemFont(ofSize: 20, weight: .bold)
-        bodyLabel.font = .systemFont(ofSize: 14)
+        iconTile.wantsLayer = true
+        iconTile.layer?.backgroundColor = Palette.selection.cgColor
+        iconTile.layer?.cornerRadius = 12
+        iconView.symbolConfiguration = .init(pointSize: 21, weight: .medium)
+        iconView.contentTintColor = Palette.ink
+        iconView.translatesAutoresizingMaskIntoConstraints = false
+        iconTile.addSubview(iconView)
+        titleLabel.font = .systemFont(ofSize: 21, weight: .bold)
+        titleLabel.textColor = Palette.ink
+        bodyLabel.font = .systemFont(ofSize: 13.5)
+        bodyLabel.textColor = Palette.ink.withAlphaComponent(0.72)
         bodyLabel.isSelectable = false
-        progressLabel.textColor = .secondaryLabelColor
+        progress.spacing = 6
         extras.orientation = .vertical
         extras.alignment = .leading
         extras.spacing = 8
 
-        let text = NSStackView(views: [titleLabel, bodyLabel, extras])
+        let text = NSStackView(views: [iconTile, titleLabel, bodyLabel, extras])
         text.orientation = .vertical
         text.alignment = .leading
-        text.spacing = 14
+        text.spacing = 12
+        text.setCustomSpacing(16, after: iconTile)
 
         backButton.target = self
         backButton.action = #selector(goBack)
@@ -83,14 +99,18 @@ final class TutorialWindowController: NSWindowController {
         nextButton.keyEquivalent = "\r"
         let spacer = NSView()
         spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        let footer = NSStackView(views: [progressLabel, spacer, backButton, nextButton])
+        let footer = NSStackView(views: [progress, spacer, backButton, nextButton])
 
         for view in [text, footer] {
             view.translatesAutoresizingMaskIntoConstraints = false
             content.addSubview(view)
         }
         NSLayoutConstraint.activate([
-            text.topAnchor.constraint(equalTo: content.topAnchor, constant: 24),
+            iconTile.widthAnchor.constraint(equalToConstant: 48),
+            iconTile.heightAnchor.constraint(equalToConstant: 48),
+            iconView.centerXAnchor.constraint(equalTo: iconTile.centerXAnchor),
+            iconView.centerYAnchor.constraint(equalTo: iconTile.centerYAnchor),
+            text.topAnchor.constraint(equalTo: content.topAnchor, constant: 40),
             text.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 24),
             text.widthAnchor.constraint(equalToConstant: Self.contentWidth),
             bodyLabel.widthAnchor.constraint(equalToConstant: Self.contentWidth),
@@ -155,7 +175,22 @@ final class TutorialWindowController: NSWindowController {
             """
             extras.addArrangedSubview(dontShowAgain)
         }
-        progressLabel.stringValue = "\(step.rawValue + 1) / \(Step.allCases.count)"
+        let symbols = ["bookmark.fill", "number", "globe", "square.and.arrow.down", "checkmark"]
+        iconView.image = NSImage(systemSymbolName: symbols[step.rawValue], accessibilityDescription: nil)
+        progress.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        for index in 0..<Step.allCases.count {
+            let isCurrent = index == step.rawValue
+            let dot = NSView()
+            dot.wantsLayer = true
+            dot.layer?.cornerRadius = 3
+            dot.layer?.backgroundColor = (isCurrent ? Palette.accent : Palette.ink.withAlphaComponent(0.15)).cgColor
+            dot.widthAnchor.constraint(equalToConstant: isCurrent ? 18 : 6).isActive = true
+            dot.heightAnchor.constraint(equalToConstant: 6).isActive = true
+            progress.addArrangedSubview(dot)
+        }
+        progress.setAccessibilityElement(true)
+        progress.setAccessibilityRole(.staticText)
+        progress.setAccessibilityValue("第 \(step.rawValue + 1) 步，共 \(Step.allCases.count) 步")
         backButton.isHidden = step == .welcome
         nextButton.title = step == .done ? "開始使用" : "下一步"
     }

@@ -21,15 +21,15 @@ final class WorkspaceSwitcherView: NSView {
 
         static var defaultStyle: Style {
             Style(
-                textSize: 14,
+                textSize: 13,
                 textWeight: .semibold,
                 unselectedTextColor: ThemeConstants.Colors.darkGray,
                 unselectedTextOpacity: ThemeConstants.Opacity.high,
-                selectedBackgroundColor: ThemeConstants.Colors.darkGray,
-                selectedTextColor: ThemeConstants.Colors.white,
+                selectedBackgroundColor: Palette.sidebarSelection,
+                selectedTextColor: Palette.ink,
                 hoverBackgroundOpacity: ThemeConstants.Opacity.minimal,
-                circleSize: ThemeConstants.Sizing.iconSmall,
-                circleBorderWidth: 2,
+                circleSize: 10,
+                circleBorderWidth: 0,
                 circleBorderColor: ThemeConstants.Colors.darkGray,
                 circleBorderOpacity: 0.20,
                 circleTextGap: ThemeConstants.Spacing.small,
@@ -53,7 +53,7 @@ final class WorkspaceSwitcherView: NSView {
         let colorId: WorkspaceColorId
     }
 
-    private let scrollView = NSScrollView()
+    private let scrollView = OverlayScrollView()
     private let contentView = NSView()
     private let leftShadowView = NSView()
     private let rightShadowView = NSView()
@@ -311,7 +311,7 @@ final class WorkspaceSwitcherView: NSView {
         let canScrollRight = visibleRect.origin.x + visibleRect.width < contentWidth
 
         // Create gradients based on workspace color
-        let baseColor = workspaceColor.color
+        let baseColor = workspaceColor.windowColor
 
         let shadowOpacity = ThemeConstants.Opacity.high
 

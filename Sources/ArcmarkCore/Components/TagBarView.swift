@@ -7,7 +7,7 @@ final class TagBarView: NSView {
 
     var onToggle: ((String) -> Void)?
 
-    private let scrollView = NSScrollView()
+    private let scrollView = OverlayScrollView()
     private let stack = NSStackView()
     private var shown: [TagBarItem] = []
 
@@ -71,19 +71,18 @@ private final class TagChipButton: NSButton {
     init(item: TagBarItem) {
         tagName = item.tag
         super.init(frame: .zero)
-        let dark = ThemeConstants.Colors.darkGray
         let isOn = item.state == .on
         isBordered = false
         wantsLayer = true
-        layer?.cornerRadius = 7
-        let opacity: CGFloat = isOn ? 0.8 : (item.state == .open ? 0.25 : 0.1)
-        layer?.backgroundColor = dark.withAlphaComponent(opacity).cgColor
+        layer?.cornerRadius = 12
+        let background = isOn ? Palette.selection : item.state == .open ? Palette.ink.withAlphaComponent(0.12) : Palette.fill
+        layer?.backgroundColor = background.cgColor
         let prefix = item.depth == 0 ? "#" : String(repeating: "›", count: item.depth) + " "
         // The arrow says there are more levels to open.
         let suffix = item.hasChildren && item.state == .off ? " ›" : ""
         attributedTitle = NSAttributedString(string: "\(prefix)\(item.name)  \(item.count)\(suffix)", attributes: [
             .font: NSFont.systemFont(ofSize: 12, weight: .medium),
-            .foregroundColor: isOn ? NSColor.white : dark.withAlphaComponent(0.8)
+            .foregroundColor: isOn ? Palette.ink : Palette.ink.withAlphaComponent(0.75)
         ])
         toolTip = item.depth > 0 ? "#\(item.tag)" : nil
         setAccessibilityLabel("標籤 \(item.tag)，\(item.count) 個連結\(isOn ? "，已選取" : "")")

@@ -9,7 +9,10 @@
 </div>
 
 <p align="center">
-  <img src="./docs/images/markway.png" alt="Markway main window: workspace groups and tags on the left, bookmarks on the right" width="1000" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/images/markway-dark.png" />
+    <img src="./docs/images/markway.png" alt="Markway main window: workspace groups and tags on the left, bookmarks on the right" width="1000" />
+  </picture>
 </p>
 
 > The app's interface is in Traditional Chinese. Menu names are shown below as they appear in the app.
@@ -23,6 +26,7 @@
 - **Sidebar mode**: attach to a browser window, or use it as a standalone window
 - **Workspace groups**: workspaces are listed on the left and can be grouped, collapsed and rearranged by dragging; jump to one with `⌘K` or `⌘1` – `⌘9`
 - **Export and backup**: export HTML for any browser, or save a full backup to restore later
+- **Light and dark**: follows the macOS appearance
 - **Local data**: bookmarks live in one JSON file, with no account
 
 ## Quick Start

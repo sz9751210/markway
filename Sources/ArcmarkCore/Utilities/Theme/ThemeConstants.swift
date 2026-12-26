@@ -56,14 +56,14 @@ struct ThemeConstants {
     struct Colors {
         /// Primary dark color used for text, icons, and UI elements.
         /// Hex: #141414 | RGB: (20, 20, 20)
-        static let darkGray = NSColor(calibratedRed: 0.078, green: 0.078, blue: 0.078, alpha: 1.0)
+        static var darkGray: NSColor { Palette.ink }
 
         /// Pure white used for light text and icons on dark backgrounds.
         static let white = NSColor.white
 
         /// Light gray background used in settings and preferences views.
         /// Hex: #E5E7EB | RGB: (229, 231, 235)
-        static let settingsBackground = NSColor(calibratedRed: 0.898, green: 0.906, blue: 0.922, alpha: 1.0)
+        static var settingsBackground: NSColor { Palette.window(tint: nil) }
     }
 
     // MARK: - Opacity

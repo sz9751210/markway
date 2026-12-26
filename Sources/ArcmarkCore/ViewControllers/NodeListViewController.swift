@@ -12,7 +12,7 @@ final class NodeListViewController: NSViewController {
     // MARK: - Properties
 
     fileprivate let collectionView = ContextMenuCollectionView()
-    let scrollView = NSScrollView()
+    let scrollView = OverlayScrollView()
     private let topShadowView = NSView()
     private let bottomShadowView = NSView()
     private let dropIndicator = DropIndicatorView()
@@ -32,7 +32,9 @@ final class NodeListViewController: NSViewController {
 
     /// The row that Enter opens, moved with the arrow keys from the search field.
     private var highlightedId: UUID?
-    private let emptyLabel = NSTextField(labelWithString: "找不到符合的書籤")
+    private let emptyState = EmptyStateView()
+    /// Rows that name another workspace above its search results.
+    private var otherWorkspaceIds: Set<UUID> = []
 
     // Inline rename support
     private weak var inlineRenameItem: NodeCollectionViewItem?
@@ -148,15 +150,14 @@ final class NodeListViewController: NSViewController {
         scrollView.documentView = collectionView
         scrollView.hasVerticalScroller = true
         scrollView.drawsBackground = false
+        scrollView.scrollerStyle = .overlay
         collectionView.frame = scrollView.bounds
         scrollView.contentView.postsBoundsChangedNotifications = true
 
         view.addSubview(scrollView)
-        emptyLabel.font = .systemFont(ofSize: 14)
-        emptyLabel.textColor = ThemeConstants.Colors.darkGray.withAlphaComponent(0.6)
-        emptyLabel.isHidden = true
-        emptyLabel.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(emptyLabel)
+        emptyState.isHidden = true
+        emptyState.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(emptyState)
 
         // Setup shadow views
         topShadowView.translatesAutoresizingMaskIntoConstraints = false
@@ -171,8 +172,9 @@ final class NodeListViewController: NSViewController {
             scrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             scrollView.topAnchor.constraint(equalTo: view.topAnchor),
-            emptyLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            emptyLabel.topAnchor.constraint(equalTo: view.topAnchor, constant: 40),
+            emptyState.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            emptyState.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, constant: -24),
+            emptyState.topAnchor.constraint(equalTo: view.topAnchor, constant: 72),
             scrollView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
 
             topShadowView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
@@ -204,13 +206,15 @@ final class NodeListViewController: NSViewController {
     /// `elsewhere` holds search results from other workspaces, listed below under each one's name.
     func reloadData(with nodes: [Node], elsewhere: [WorkspaceMatches] = [], forceExpand: Bool, animated: Bool = true) {
         var newRows = buildVisibleRows(nodes: nodes, depth: 0, forceExpand: forceExpand)
+        otherWorkspaceIds = Set(elsewhere.map(\.id))
         for matches in elsewhere {
             let header = Folder(id: matches.id, name: "在「\(matches.name)」", children: matches.nodes, isExpanded: true)
             newRows += buildVisibleRows(nodes: [.folder(header)], depth: 0, forceExpand: true).map {
                 NodeListRow(node: $0.node, depth: $0.depth, otherWorkspaceId: matches.id)
             }
         }
-        emptyLabel.isHidden = !(isSearchActive && newRows.isEmpty)
+        emptyState.show(isSearching: isSearchActive)
+        emptyState.isHidden = !newRows.isEmpty
         if !newRows.contains(where: { $0.id == highlightedId && $0.canOpen }) || !isSearchActive {
             // While searching, Enter opens the first result.
             highlightedId = isSearchActive ? newRows.first(where: \.canOpen)?.id : nil
@@ -223,6 +227,12 @@ final class NodeListViewController: NSViewController {
         }
 
         applyVisibleRows(newRows)
+        // Opening a folder inserts rows without redrawing the folder's own row.
+        for item in collectionView.visibleItems() {
+            guard let item = item as? NodeCollectionViewItem, let id = item.folderId,
+                  case .folder(let folder)? = newRows.first(where: { $0.id == id })?.node else { continue }
+            item.updateFolder(count: folder.children.count, isExpanded: folder.isExpanded || forceExpand)
+        }
         handlePendingInlineRename()
     }
 
@@ -285,8 +295,8 @@ final class NodeListViewController: NSViewController {
         let canScrollUp = visibleRect.origin.y > 0
         let canScrollDown = visibleRect.origin.y + visibleRect.height < contentHeight
 
-        let baseColor = workspaceColor.backgroundColor
-        let shadowOpacity = ThemeConstants.Opacity.high
+        let baseColor = Palette.surface
+        let shadowOpacity = ThemeConstants.Opacity.full
 
         if canScrollUp {
             let topGradient = CAGradientLayer()
@@ -625,7 +635,8 @@ extension NodeListViewController: NSCollectionViewDataSource {
 
         switch row.node {
         case .folder(let folder):
-            let icon = NSImage(systemSymbolName: "folder.fill", accessibilityDescription: nil)
+            let isHeader = otherWorkspaceIds.contains(folder.id)
+            let icon = NSImage(systemSymbolName: isHeader ? "square.stack" : "folder.fill", accessibilityDescription: nil)
             icon?.isTemplate = true
             nodeItem.configure(
                 title: folder.name,
@@ -635,7 +646,8 @@ extension NodeListViewController: NSCollectionViewDataSource {
                 metrics: listMetrics,
                 showDelete: false,
                 onDelete: nil,
-                isSelected: isSelected
+                isSelected: isSelected,
+                folder: isHeader ? nil : (folder.id, folder.children.count, folder.isExpanded || isSearchActive)
             )
         case .link(let link):
             var iconToUse: NSImage?
@@ -647,7 +659,7 @@ extension NodeListViewController: NSCollectionViewDataSource {
                 case .emoji(let emoji):
                     iconToUse = Self.imageFromEmoji(emoji, size: 20)
                 case .sfSymbol(let name):
-                    let config = NSImage.SymbolConfiguration(pointSize: 16, weight: .semibold)
+                    let config = NSImage.SymbolConfiguration(pointSize: 14, weight: .medium)
                     let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
                         .withSymbolConfiguration(config)
                     image?.isTemplate = true
@@ -658,7 +670,7 @@ extension NodeListViewController: NSCollectionViewDataSource {
                         image.isTemplate = false
                         iconToUse = image
                     } else {
-                        let globeConfig = NSImage.SymbolConfiguration(pointSize: 16, weight: .semibold)
+                        let globeConfig = NSImage.SymbolConfiguration(pointSize: 14, weight: .medium)
                         let placeholder = NSImage(systemSymbolName: "globe", accessibilityDescription: nil)?.withSymbolConfiguration(globeConfig)
                         placeholder?.isTemplate = true
                         iconToUse = placeholder
@@ -671,7 +683,7 @@ extension NodeListViewController: NSCollectionViewDataSource {
                 iconToUse = image
                 shouldFetch = false
             } else {
-                let globeIconConfig = NSImage.SymbolConfiguration(pointSize: 16, weight: .semibold)
+                let globeIconConfig = NSImage.SymbolConfiguration(pointSize: 14, weight: .medium)
                 let placeholder = NSImage(systemSymbolName: "globe", accessibilityDescription: nil)?.withSymbolConfiguration(globeIconConfig)
                 placeholder?.isTemplate = true
                 iconToUse = placeholder
@@ -690,7 +702,7 @@ extension NodeListViewController: NSCollectionViewDataSource {
                 },
                 isSelected: isSelected,
                 isScheduled: link.scheduledOpenAt != nil,
-                scheduleBadgeBackgroundColor: workspaceColor.backgroundColor,
+                scheduleBadgeBackgroundColor: Palette.surface,
                 tooltipURL: link.url,
                 tags: link.tags
             )
@@ -713,7 +725,7 @@ extension NodeListViewController: NSCollectionViewDataSource {
                     case .emoji(let emoji):
                         return Self.imageFromEmoji(emoji, size: 20)
                     case .sfSymbol(let name):
-                        let config = NSImage.SymbolConfiguration(pointSize: 16, weight: .semibold)
+                        let config = NSImage.SymbolConfiguration(pointSize: 14, weight: .medium)
                         let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
                             .withSymbolConfiguration(config)
                         image?.isTemplate = true
@@ -727,7 +739,7 @@ extension NodeListViewController: NSCollectionViewDataSource {
                         return nil
                     }
                 }
-                let config = NSImage.SymbolConfiguration(pointSize: 16, weight: .semibold)
+                let config = NSImage.SymbolConfiguration(pointSize: 14, weight: .medium)
                 let image = NSImage(systemSymbolName: "text.document.fill", accessibilityDescription: nil)?
                     .withSymbolConfiguration(config)
                 image?.isTemplate = true

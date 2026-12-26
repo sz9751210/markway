@@ -7,9 +7,9 @@ final class CustomToggle: BaseControl {
     private let switchThumb = NSView()
     private var thumbLeadingConstraint: NSLayoutConstraint?
 
-    private let switchWidth: CGFloat = 32
-    private let switchHeight: CGFloat = 18
-    private let thumbSize: CGFloat = 14
+    private let switchWidth: CGFloat = 36
+    private let switchHeight: CGFloat = 20
+    private let thumbSize: CGFloat = 16
     private let thumbInset: CGFloat = 2
 
     var isOn: Bool = false {
@@ -54,7 +54,7 @@ final class CustomToggle: BaseControl {
 
         // Title label
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
-        titleLabel.font = ThemeConstants.Fonts.bodyRegular
+        titleLabel.font = .systemFont(ofSize: 13)
         titleLabel.textColor = ThemeConstants.Colors.darkGray
         titleLabel.lineBreakMode = .byTruncatingTail
 
@@ -111,7 +111,7 @@ final class CustomToggle: BaseControl {
         // Switch background color
         let backgroundColor: NSColor
         if isOn {
-            backgroundColor = ThemeConstants.Colors.darkGray
+            backgroundColor = Palette.accent
         } else {
             backgroundColor = ThemeConstants.Colors.darkGray.withAlphaComponent(ThemeConstants.Opacity.subtle)
         }

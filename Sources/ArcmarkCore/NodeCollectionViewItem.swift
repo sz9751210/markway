@@ -3,6 +3,7 @@ import AppKit
 final class NodeCollectionViewItem: NSCollectionViewItem {
     static let identifier = NSUserInterfaceItemIdentifier("NodeCollectionViewItem")
     private let rowView = NodeRowView()
+    private(set) var folderId: UUID?
 
     override func loadView() {
         view = rowView
@@ -19,7 +20,9 @@ final class NodeCollectionViewItem: NSCollectionViewItem {
                    isScheduled: Bool = false,
                    scheduleBadgeBackgroundColor: NSColor? = nil,
                    tooltipURL: String? = nil,
-                   tags: [String] = []) {
+                   tags: [String] = [],
+                   folder: (id: UUID, count: Int, isExpanded: Bool)? = nil) {
+        folderId = folder?.id
         view.alphaValue = 1
         view.layer?.transform = CATransform3DIdentity
         rowView.setIndentation(depth: depth, metrics: metrics)
@@ -34,8 +37,13 @@ final class NodeCollectionViewItem: NSCollectionViewItem {
             isScheduled: isScheduled,
             scheduleBadgeBackgroundColor: scheduleBadgeBackgroundColor,
             tooltipURL: tooltipURL,
-            tags: tags
+            tags: tags,
+            folder: folder.map { ($0.count, $0.isExpanded) }
         )
+    }
+
+    func updateFolder(count: Int, isExpanded: Bool) {
+        rowView.setFolder((count, isExpanded))
     }
 
     func refreshHoverState() {

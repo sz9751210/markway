@@ -12,6 +12,7 @@ This fork is built with `scripts/build-app.sh` and tested with `scripts/test.sh`
 `scripts/release.sh X.Y.Z` pushes a tag; `.github/workflows/release.yml` then builds, signs and publishes the DMG and `appcast.xml`.
 Updates use Sparkle, which only the app target links (`SparkleUpdater.swift`); ArcmarkCore sees the `AppUpdater` protocol.
 `scripts/update-public-key.txt` must never change once a version has been released, or installed copies stop updating.
+Colors come from `Utilities/Theme/Palette.swift`, which has light and dark values; views read them once, so `AppDelegate.applyAppearance` rebuilds the main view when the appearance changes.
 The `build.sh`, `run.sh`, production-signing and `docs/` instructions below come from upstream Arcmark and are not used here.
 
 ## Development Commands

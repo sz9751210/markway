@@ -14,18 +14,17 @@ final class ThemeConstantsTests: XCTestCase {
     }
 
     func testDarkGrayColor() {
-        let color = ThemeConstants.Colors.darkGray
-        var red: CGFloat = 0
-        var green: CGFloat = 0
-        var blue: CGFloat = 0
-        var alpha: CGFloat = 0
-
-        color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
-
-        XCTAssertEqual(red, 0.078, accuracy: 0.001)
-        XCTAssertEqual(green, 0.078, accuracy: 0.001)
-        XCTAssertEqual(blue, 0.078, accuracy: 0.001)
-        XCTAssertEqual(alpha, 1.0, accuracy: 0.001)
+        // Text is dark on light surfaces in light mode, and the other way around in dark mode.
+        let before = Palette.isDark
+        defer { Palette.isDark = before }
+        for isDark in [false, true] {
+            Palette.isDark = isDark
+            let ink = ThemeConstants.Colors.darkGray.usingColorSpace(.sRGB)!.brightnessComponent
+            let surface = Palette.surface.usingColorSpace(.sRGB)!.brightnessComponent
+            XCTAssertEqual(ink > surface, isDark)
+            XCTAssertGreaterThanOrEqual(abs(ink - surface), 0.7)
+            XCTAssertEqual(ThemeConstants.Colors.darkGray.alphaComponent, 1.0, accuracy: 0.001)
+        }
     }
 
     // MARK: - Opacity Tests

@@ -1,127 +1,75 @@
 import AppKit
 
-/// A button with background color, hover effect, and optional loading state.
-/// Used in settings pages for action buttons like "Import" or "Check for Updates".
-final class SettingsActionButton: NSButton {
-    private struct Style {
-        static let baseBackgroundColor = ThemeConstants.Colors.darkGray
-            .withAlphaComponent(ThemeConstants.Opacity.minimal)
-        static let hoverBackgroundColor = ThemeConstants.Colors.darkGray
-            .withAlphaComponent(ThemeConstants.Opacity.extraSubtle)
-        static let textColor = ThemeConstants.Colors.darkGray
-        static let disabledBackgroundColor = NSColor(
-            calibratedRed: 191.0/255.0, green: 193.0/255.0, blue: 195.0/255.0, alpha: 1.0)
-        static let disabledTextColor = ThemeConstants.Colors.darkGray
-        static let cornerRadius = ThemeConstants.CornerRadius.medium
-        static let font = ThemeConstants.Fonts.systemFont(size: 13, weight: .regular)
-        static let height: CGFloat = 36
-    }
+/// A full-width settings row that does something when clicked. Shows a spinner while loading.
+final class SettingsActionButton: BaseControl {
+    private(set) var isLoading = false
+    private let spinner = NSProgressIndicator()
+    private let arrow = NSImageView()
 
-    private var trackingArea: NSTrackingArea?
-    private var spinner: NSProgressIndicator?
-    private let originalTitle: String
-    private(set) var isLoading: Bool = false
+    // Menus open below the button.
+    override var isFlipped: Bool { true }
 
-    func getIsLoading() -> Bool { isLoading }
-
-    init(title: String) {
-        self.originalTitle = title
+    init(title: String, symbol: String) {
         super.init(frame: .zero)
-        self.title = title
-        setupButton()
+        let icon = NSImageView(image: NSImage(systemSymbolName: symbol, accessibilityDescription: nil) ?? NSImage())
+        icon.symbolConfiguration = .init(pointSize: 13, weight: .medium)
+        icon.contentTintColor = Palette.secondaryText
+        let label = NSTextField(labelWithString: title)
+        label.font = .systemFont(ofSize: 13)
+        label.textColor = Palette.ink
+        label.lineBreakMode = .byTruncatingTail
+        label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        arrow.image = NSImage(systemSymbolName: "chevron.right", accessibilityDescription: nil)
+        arrow.symbolConfiguration = .init(pointSize: 10, weight: .semibold)
+        arrow.contentTintColor = Palette.ink.withAlphaComponent(0.3)
+        spinner.style = .spinning
+        spinner.controlSize = .small
+        spinner.isDisplayedWhenStopped = false
+
+        for view in [icon, label, arrow, spinner] as [NSView] {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(view)
+            view.centerYAnchor.constraint(equalTo: centerYAnchor).isActive = true
+        }
+        NSLayoutConstraint.activate([
+            heightAnchor.constraint(equalToConstant: 42),
+            icon.centerXAnchor.constraint(equalTo: leadingAnchor, constant: 23),
+            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 42),
+            label.trailingAnchor.constraint(lessThanOrEqualTo: arrow.leadingAnchor, constant: -8),
+            arrow.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -14),
+            spinner.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12)
+        ])
+        setAccessibilityElement(true)
+        setAccessibilityRole(.button)
+        setAccessibilityLabel(title)
     }
 
     required init?(coder: NSCoder) {
-        self.originalTitle = ""
-        super.init(coder: coder)
-        setupButton()
-    }
-
-    private func setupButton() {
-        wantsLayer = true
-        isBordered = false
-        bezelStyle = .regularSquare
-        font = Style.font
-        layer?.backgroundColor = Style.baseBackgroundColor.cgColor
-        layer?.cornerRadius = Style.cornerRadius
-        updateTextColor(Style.textColor)
-    }
-
-    private func updateTextColor(_ color: NSColor) {
-        let attributes: [NSAttributedString.Key: Any] = [
-            .foregroundColor: color,
-            .font: Style.font
-        ]
-        attributedTitle = NSAttributedString(string: originalTitle, attributes: attributes)
+        fatalError("init(coder:) has not been implemented")
     }
 
     func setLoading(_ loading: Bool) {
-        self.isLoading = loading
-
-        if loading {
-            if spinner == nil {
-                let progressIndicator = NSProgressIndicator()
-                progressIndicator.style = .spinning
-                progressIndicator.controlSize = .small
-                progressIndicator.translatesAutoresizingMaskIntoConstraints = false
-                progressIndicator.appearance = NSAppearance(named: .aqua)
-
-                addSubview(progressIndicator)
-
-                NSLayoutConstraint.activate([
-                    progressIndicator.centerYAnchor.constraint(equalTo: centerYAnchor),
-                    progressIndicator.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
-                    progressIndicator.widthAnchor.constraint(equalToConstant: 16),
-                    progressIndicator.heightAnchor.constraint(equalToConstant: 16)
-                ])
-
-                spinner = progressIndicator
-            }
-
-            layer?.backgroundColor = Style.disabledBackgroundColor.cgColor
-            updateTextColor(Style.disabledTextColor)
-            spinner?.startAnimation(nil)
-            spinner?.isHidden = false
-        } else {
-            spinner?.stopAnimation(nil)
-            spinner?.isHidden = true
-            layer?.backgroundColor = Style.baseBackgroundColor.cgColor
-            updateTextColor(Style.textColor)
-        }
+        isLoading = loading
+        isEnabled = !loading
+        arrow.isHidden = loading
+        if loading { spinner.startAnimation(nil) } else { spinner.stopAnimation(nil) }
     }
 
-    override func mouseDown(with event: NSEvent) {
-        if isLoading { return }
-        super.mouseDown(with: event)
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        super.hitTest(point) == nil ? nil : self
     }
 
-    override func updateTrackingAreas() {
-        super.updateTrackingAreas()
-        if let existingArea = trackingArea {
-            removeTrackingArea(existingArea)
-        }
-        let options: NSTrackingArea.Options = [.mouseEnteredAndExited, .activeAlways]
-        trackingArea = NSTrackingArea(rect: bounds, options: options, owner: self, userInfo: nil)
-        addTrackingArea(trackingArea!)
+    override func handleHoverStateChanged() { updateBackground() }
+    override func handlePressedStateChanged() { updateBackground() }
+
+    override func accessibilityPerformPress() -> Bool {
+        guard isEnabled else { return false }
+        performAction()
+        return true
     }
 
-    override func mouseEntered(with event: NSEvent) {
-        super.mouseEntered(with: event)
-        if !isLoading {
-            layer?.backgroundColor = Style.hoverBackgroundColor.cgColor
-        }
-    }
-
-    override func mouseExited(with event: NSEvent) {
-        super.mouseExited(with: event)
-        if isLoading {
-            layer?.backgroundColor = Style.disabledBackgroundColor.cgColor
-        } else {
-            layer?.backgroundColor = Style.baseBackgroundColor.cgColor
-        }
-    }
-
-    override var intrinsicContentSize: NSSize {
-        NSSize(width: NSView.noIntrinsicMetric, height: Style.height)
+    private func updateBackground() {
+        let opacity: CGFloat = isPressed ? 0.1 : isHovered ? 0.05 : 0
+        layer?.backgroundColor = Palette.ink.withAlphaComponent(opacity).cgColor
     }
 }

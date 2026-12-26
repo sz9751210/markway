@@ -3,7 +3,7 @@ import AppKit
 @MainActor
 final class IconPickerGridView: NSView {
 
-    private let scrollView = NSScrollView()
+    private let scrollView = OverlayScrollView()
     private let contentView = FlippedContentView()
 
     private let cellSize: CGFloat = 34

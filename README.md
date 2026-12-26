@@ -9,7 +9,10 @@
 </div>
 
 <p align="center">
-  <img src="./docs/images/markway.png" alt="Markway 主視窗：左側是工作區群組和標籤，右側是書籤" width="1000" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/images/markway-dark.png" />
+    <img src="./docs/images/markway.png" alt="Markway 主視窗：左側是工作區群組和標籤，右側是書籤" width="1000" />
+  </picture>
 </p>
 
 ## 特色
@@ -20,6 +23,7 @@
 - **側邊欄模式**：可貼齊瀏覽器視窗，或當成獨立視窗使用
 - **工作區分組**：工作區列在左側，可以分組並收合，數量多也好找
 - **匯出與備份**：匯出成瀏覽器通用的 HTML，或建立完整備份
+- **淺色與深色**：跟著 macOS 的外觀自動切換
 - **資料在本機**：書籤存成一個 JSON 檔，不需要帳號
 
 ## 快速開始
@@ -62,7 +66,7 @@ Markway 會定期檢查新版本，有新版時按一下就能更新。也可以
 
 ### 指定瀏覽器與設定檔
 
-在工作區上按右鍵 →「連結開啟方式」。搜尋框會顯示這個工作區目前用什麼開啟，例如「搜尋 → Edge (company)」。
+在工作區上按右鍵 →「連結開啟方式」，或點視窗右上角的瀏覽器名稱。視窗縮窄時，搜尋框會顯示目前用什麼開啟，例如「搜尋 → Edge (company)」。
 
 | 瀏覽器 | 指定瀏覽器 | 指定設定檔 | 直接匯入書籤 |
 |---|:---:|:---:|:---:|

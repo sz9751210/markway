@@ -31,6 +31,7 @@ struct TooltipConstants {
 
 struct LayoutConstants {
     static let windowPadding: CGFloat = 8
+    static let cardCornerRadius: CGFloat = 12
     static let defaultWindowSize = NSSize(width: 900, height: 700)
     /// From this width, tags are listed beside the bookmarks instead of above them.
     static let wideLayoutWidth: CGFloat = 640
@@ -39,18 +40,18 @@ struct LayoutConstants {
 
 struct ListMetrics {
     let rowHeight: CGFloat = 40
-    let verticalGap: CGFloat = 4
-    let overscrollBottom: CGFloat = 150
-    let leftPadding: CGFloat = 8
-    let iconSize: CGFloat = 20
-    let indentWidth: CGFloat = 16
-    let rowCornerRadius: CGFloat = 12
+    let verticalGap: CGFloat = 2
+    let overscrollBottom: CGFloat = 80
+    let leftPadding: CGFloat = 12
+    let iconSize: CGFloat = 18
+    let indentWidth: CGFloat = 20
+    let rowCornerRadius: CGFloat = 8
     let iconCornerRadius: CGFloat = 4
-    let linkTitleFont: NSFont = NSFont.systemFont(ofSize: 14, weight: .regular)
-    let folderTitleFont: NSFont = NSFont.systemFont(ofSize: 14, weight: .semibold)
-    let titleColor: NSColor = NSColor.black.withAlphaComponent(0.8)
-    let hoverBackgroundColor: NSColor = NSColor.black.withAlphaComponent(0.1)
-    let selectedBackgroundColor: NSColor = NSColor.black.withAlphaComponent(0.2)
-    let deleteTintColor: NSColor = NSColor.black.withAlphaComponent(0.5)
-    let iconTintColor: NSColor = NSColor.black.withAlphaComponent(0.7)
+    let linkTitleFont: NSFont = NSFont.systemFont(ofSize: 13.5, weight: .regular)
+    let folderTitleFont: NSFont = NSFont.systemFont(ofSize: 13.5, weight: .semibold)
+    var titleColor: NSColor { Palette.ink.withAlphaComponent(0.92) }
+    var hoverBackgroundColor: NSColor { Palette.hover }
+    var selectedBackgroundColor: NSColor { Palette.selection }
+    var deleteTintColor: NSColor { Palette.ink.withAlphaComponent(0.5) }
+    var iconTintColor: NSColor { Palette.ink.withAlphaComponent(0.65) }
 }

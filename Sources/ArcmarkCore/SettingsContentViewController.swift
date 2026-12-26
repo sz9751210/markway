@@ -7,19 +7,11 @@ import AppKit
 import UniformTypeIdentifiers
 
 final class SettingsContentViewController: NSViewController {
-    // Layout constants
-    private let horizontalPadding: CGFloat = 8
-    private let sectionSpacing: CGFloat = 12        // Distance between sections
-    private let sectionHeaderSpacing: CGFloat = 8   // Distance between section name and content
-    private let itemSpacing: CGFloat = 8           // Distance between items within a section
-    private let controlLabelSpacing: CGFloat = 4    // Distance between label and control
-
     // Color constants
-    private let sectionHeaderColor = NSColor(calibratedRed: 0.078, green: 0.078, blue: 0.078, alpha: 0.5)
-    private let regularTextColor = NSColor(calibratedRed: 0.078, green: 0.078, blue: 0.078, alpha: 1.0)
+    private var sectionHeaderColor: NSColor { Palette.secondaryText }
+    private var regularTextColor: NSColor { Palette.ink }
 
     // Browser section
-    private let browserPopupContainer = NSView()
     private let browserPopup = NSPopUpButton()
     private var browsers: [BrowserInfo] = []
 
@@ -44,27 +36,26 @@ final class SettingsContentViewController: NSViewController {
 
     // Permissions section
     private let permissionStatusLabel = NSTextField(labelWithString: "")
-    private let openSettingsButton = SettingsActionButton(title: "打開系統設定")
-    private let refreshStatusButton = SettingsActionButton(title: "重新整理狀態")
+    private let openSettingsButton = SettingsActionButton(title: "打開系統設定", symbol: "gearshape")
+    private let refreshStatusButton = SettingsActionButton(title: "重新整理狀態", symbol: "arrow.clockwise")
 
     // Import & Export section
-    private let browserImportButton = SettingsActionButton(title: "從已安裝的瀏覽器匯入…")
-    private let importButton = SettingsActionButton(title: "從 Arc 瀏覽器匯入")
-    private let chromeImportButton = SettingsActionButton(title: "從匯出的 HTML 檔匯入…")
-    private let chromeHelpContainer = NSView()
+    private let browserImportButton = SettingsActionButton(title: "從已安裝的瀏覽器匯入…", symbol: "globe")
+    private let importButton = SettingsActionButton(title: "從 Arc 瀏覽器匯入", symbol: "square.and.arrow.down")
+    private let chromeImportButton = SettingsActionButton(title: "從匯出的 HTML 檔匯入…", symbol: "doc.text")
     private let chromeHelpButton = CustomTextButton(title: "如何從瀏覽器匯出書籤（英文）")
     private let chromeHelpIcon = NSImageView()
     private let importStatusLabel = NSTextField(labelWithString: "")
 
     // App Version section
     private let versionLabel = NSTextField(labelWithString: "")
-    private let exportButton = SettingsActionButton(title: "匯出成 HTML…")
-    private let backupButton = SettingsActionButton(title: "建立完整備份…")
-    private let restoreButton = SettingsActionButton(title: "從備份還原…")
+    private let exportButton = SettingsActionButton(title: "匯出成 HTML…", symbol: "square.and.arrow.up")
+    private let backupButton = SettingsActionButton(title: "建立完整備份…", symbol: "externaldrive")
+    private let restoreButton = SettingsActionButton(title: "從備份還原…", symbol: "clock.arrow.circlepath")
     private let exportStatusLabel = NSTextField(wrappingLabelWithString: "匯出的 HTML 檔可以匯入其他瀏覽器。完整備份還包含筆記、標籤、顏色和瀏覽器設定。")
-    private let checkForUpdatesButton = SettingsActionButton(title: "檢查更新…")
+    private let checkForUpdatesButton = SettingsActionButton(title: "檢查更新…", symbol: "arrow.triangle.2.circlepath")
     var updater: AppUpdater? {
-        didSet { checkForUpdatesButton.isHidden = updater == nil }
+        didSet { checkForUpdatesButton.setRowHidden(updater == nil) }
     }
 
     // Reference to AppModel (will be set from MainViewController)
@@ -80,16 +71,8 @@ final class SettingsContentViewController: NSViewController {
     }
 
     // Scroll view
-    private let scrollView = NSScrollView()
+    private let scrollView = OverlayScrollView()
     private let contentView = FlippedContentView()
-
-    // Dynamic constraints
-    private var separator1ToSelectorConstraint: NSLayoutConstraint?
-    private var separator1ToToggleConstraint: NSLayoutConstraint?
-    private var separator4ToOpenSettingsConstraint: NSLayoutConstraint?
-    private var separator4ToRefreshButtonConstraint: NSLayoutConstraint?
-    private var separator5ToChromeHelpButtonConstraint: NSLayoutConstraint?
-    private var separator5ToImportStatusConstraint: NSLayoutConstraint?
 
     override func loadView() {
         let view = NSView()
@@ -145,6 +128,7 @@ final class SettingsContentViewController: NSViewController {
         scrollView.hasVerticalScroller = true
         scrollView.hasHorizontalScroller = false
         scrollView.autohidesScrollers = true
+        scrollView.scrollerStyle = .overlay
         scrollView.drawsBackground = false
 
         contentView.translatesAutoresizingMaskIntoConstraints = false
@@ -157,28 +141,6 @@ final class SettingsContentViewController: NSViewController {
             scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             scrollView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
-    }
-
-    private func createSectionHeader(_ title: String) -> NSTextField {
-        let label = NSTextField(labelWithString: title.uppercased())
-        label.font = NSFont.systemFont(ofSize: 11, weight: .bold)
-        label.textColor = sectionHeaderColor
-        label.translatesAutoresizingMaskIntoConstraints = false
-
-        // Set letter spacing
-        if let attrString = label.attributedStringValue.mutableCopy() as? NSMutableAttributedString {
-            attrString.addAttribute(.kern, value: 0.5, range: NSRange(location: 0, length: attrString.length))
-            label.attributedStringValue = attrString
-        }
-
-        return label
-    }
-
-    private func createSeparator() -> NSBox {
-        let separator = NSBox()
-        separator.boxType = .separator
-        separator.translatesAutoresizingMaskIntoConstraints = false
-        return separator
     }
 
     private func setupWorkspaceCollectionView() {
@@ -215,429 +177,103 @@ final class SettingsContentViewController: NSViewController {
     }
 
     private func setupUI() {
-        // Window Settings Section
-        let windowSettingsHeader = createSectionHeader("視窗")
-
-        alwaysOnTopToggle.target = self
-        alwaysOnTopToggle.action = #selector(alwaysOnTopChanged)
-        alwaysOnTopToggle.translatesAutoresizingMaskIntoConstraints = false
-
-        attachSidebarToggle.target = self
-        attachSidebarToggle.action = #selector(attachSidebarChanged)
-        attachSidebarToggle.translatesAutoresizingMaskIntoConstraints = false
-
-        // Setup position selector
-        sidebarPositionSelector.translatesAutoresizingMaskIntoConstraints = false
-        sidebarPositionSelector.onPositionChanged = { [weak self] _ in
-            self?.sidebarPositionChanged()
+        for (toggle, action) in [
+            (alwaysOnTopToggle, #selector(alwaysOnTopChanged)), (attachSidebarToggle, #selector(attachSidebarChanged)),
+            (tooltipsToggle, #selector(tooltipsChanged)), (swipeToSwitchToggle, #selector(swipeToSwitchChanged))
+        ] {
+            toggle.target = self
+            toggle.action = action
+            toggle.heightAnchor.constraint(equalToConstant: 26).isActive = true
         }
-
-        let separator1 = createSeparator()
-
-        // Keyboard Shortcuts Section
-        let shortcutsHeader = createSectionHeader("鍵盤快捷鍵")
-
-        shortcutRecorder.translatesAutoresizingMaskIntoConstraints = false
-        shortcutRecorder.onShortcutChanged = { [weak self] shortcut in
-            self?.shortcutChanged(shortcut)
-        }
-
-        let separatorKS = createSeparator()
-
-        // Display Section
-        let displayHeader = createSectionHeader("顯示")
-
-        tooltipsToggle.target = self
-        tooltipsToggle.action = #selector(tooltipsChanged)
-        tooltipsToggle.translatesAutoresizingMaskIntoConstraints = false
-
-        swipeToSwitchToggle.target = self
-        swipeToSwitchToggle.action = #selector(swipeToSwitchChanged)
-        swipeToSwitchToggle.translatesAutoresizingMaskIntoConstraints = false
-
-        let separatorDisplay = createSeparator()
-
-        // Workspace Management Section
-        let workspaceHeader = createSectionHeader("管理工作區")
-
-        let separator2 = createSeparator()
-
-        // Browser Section
-        let browserHeader = createSectionHeader("預設瀏覽器")
-
-        // Browser popup container with styled background
-        browserPopupContainer.translatesAutoresizingMaskIntoConstraints = false
-        browserPopupContainer.wantsLayer = true
-        browserPopupContainer.layer?.backgroundColor = NSColor(calibratedRed: 0.078, green: 0.078, blue: 0.078, alpha: 0.08).cgColor
-        browserPopupContainer.layer?.cornerRadius = 8
-
-        browserPopup.translatesAutoresizingMaskIntoConstraints = false
-        browserPopup.target = self
-        browserPopup.action = #selector(browserChanged)
-        browserPopup.font = NSFont.systemFont(ofSize: 13)
-        browserPopup.isBordered = false
-        browserPopup.focusRingType = .none
-
-        // Set content tint color for the chevron arrow
-        if #available(macOS 14.0, *) {
-            browserPopup.contentTintColor = NSColor(calibratedRed: 0.078, green: 0.078, blue: 0.078, alpha: 0.80)
-        }
-
-        let separator3 = createSeparator()
-
-        // Permissions Section
-        let permissionsHeader = createSectionHeader("權限")
-
-        permissionStatusLabel.font = NSFont.systemFont(ofSize: 13, weight: .medium)
-        permissionStatusLabel.translatesAutoresizingMaskIntoConstraints = false
-
-        openSettingsButton.target = self
-        openSettingsButton.action = #selector(openAccessibilitySettings)
-        openSettingsButton.translatesAutoresizingMaskIntoConstraints = false
-
-        refreshStatusButton.target = self
-        refreshStatusButton.action = #selector(refreshPermissionStatus)
-        refreshStatusButton.translatesAutoresizingMaskIntoConstraints = false
-
-        let separator4 = createSeparator()
-
-        // Import & Export Section
-        let importHeader = createSectionHeader("匯入")
-
-        browserImportButton.target = self
-        browserImportButton.action = #selector(importFromInstalledBrowser)
-        browserImportButton.translatesAutoresizingMaskIntoConstraints = false
-
-        importButton.target = self
-        importButton.action = #selector(importFromArc)
-        importButton.translatesAutoresizingMaskIntoConstraints = false
-
-        chromeImportButton.target = self
-        chromeImportButton.action = #selector(importFromChrome)
-        chromeImportButton.translatesAutoresizingMaskIntoConstraints = false
-
-        // Chrome help container (centered, with icon + text)
-        chromeHelpContainer.translatesAutoresizingMaskIntoConstraints = false
-
-        chromeHelpIcon.translatesAutoresizingMaskIntoConstraints = false
-        if let infoImage = NSImage(systemSymbolName: "info.circle", accessibilityDescription: "說明") {
-            chromeHelpIcon.image = infoImage
-        }
-        chromeHelpIcon.contentTintColor = sectionHeaderColor
-        chromeHelpIcon.imageScaling = .scaleProportionallyDown
-
-        chromeHelpButton.target = self
-        chromeHelpButton.action = #selector(openChromeExportInstructions)
-        chromeHelpButton.translatesAutoresizingMaskIntoConstraints = false
-
-        chromeHelpContainer.addSubview(chromeHelpIcon)
-        chromeHelpContainer.addSubview(chromeHelpButton)
-
-        NSLayoutConstraint.activate([
-            chromeHelpIcon.leadingAnchor.constraint(equalTo: chromeHelpContainer.leadingAnchor),
-            chromeHelpIcon.centerYAnchor.constraint(equalTo: chromeHelpContainer.centerYAnchor),
-            chromeHelpIcon.widthAnchor.constraint(equalToConstant: 14),
-            chromeHelpIcon.heightAnchor.constraint(equalToConstant: 14),
-
-            chromeHelpButton.leadingAnchor.constraint(equalTo: chromeHelpIcon.trailingAnchor, constant: 4),
-            chromeHelpButton.topAnchor.constraint(equalTo: chromeHelpContainer.topAnchor),
-            chromeHelpButton.bottomAnchor.constraint(equalTo: chromeHelpContainer.bottomAnchor),
-            chromeHelpButton.trailingAnchor.constraint(equalTo: chromeHelpContainer.trailingAnchor),
-        ])
-
-        importStatusLabel.font = NSFont.systemFont(ofSize: 11)
-        importStatusLabel.textColor = NSColor.secondaryLabelColor
-        importStatusLabel.maximumNumberOfLines = 0
-        importStatusLabel.lineBreakMode = .byWordWrapping
-        importStatusLabel.alignment = .center
-        importStatusLabel.translatesAutoresizingMaskIntoConstraints = false
-        importStatusLabel.isHidden = true
-        importStatusLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-
-        // App Version Section
-        let versionString = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "未知"
-        versionLabel.stringValue = "版本 \(versionString)"
-        versionLabel.font = NSFont.systemFont(ofSize: 13, weight: .medium)
-        versionLabel.textColor = regularTextColor
-        versionLabel.translatesAutoresizingMaskIntoConstraints = false
-
-
-        // Add all subviews to contentView
-        contentView.addSubview(windowSettingsHeader)
-        contentView.addSubview(alwaysOnTopToggle)
-        contentView.addSubview(attachSidebarToggle)
-        contentView.addSubview(sidebarPositionSelector)
-        contentView.addSubview(separator1)
-        contentView.addSubview(shortcutsHeader)
-        contentView.addSubview(shortcutRecorder)
-        contentView.addSubview(separatorKS)
-        contentView.addSubview(displayHeader)
-        contentView.addSubview(tooltipsToggle)
-        contentView.addSubview(swipeToSwitchToggle)
-        contentView.addSubview(separatorDisplay)
-        contentView.addSubview(workspaceHeader)
-        contentView.addSubview(workspaceCollectionView)
-        contentView.addSubview(separator2)
-        contentView.addSubview(browserHeader)
-        contentView.addSubview(browserPopupContainer)
-        browserPopupContainer.addSubview(browserPopup)
-        contentView.addSubview(separator3)
-        contentView.addSubview(permissionsHeader)
-        contentView.addSubview(permissionStatusLabel)
-        contentView.addSubview(openSettingsButton)
-        contentView.addSubview(refreshStatusButton)
-        contentView.addSubview(separator4)
-        contentView.addSubview(importHeader)
-        contentView.addSubview(browserImportButton)
-        contentView.addSubview(importButton)
-        contentView.addSubview(chromeImportButton)
-        contentView.addSubview(chromeHelpContainer)
-        contentView.addSubview(importStatusLabel)
-
-        let separator5 = createSeparator()
-        let versionHeader = createSectionHeader("版本")
-        contentView.addSubview(separator5)
-
-        let exportHeader = createSectionHeader("匯出與備份")
-        let separator6 = createSeparator()
-        for (button, action) in [(exportButton, #selector(exportHTML)), (backupButton, #selector(saveBackup)), (restoreButton, #selector(restoreBackup))] {
+        for (button, action) in [
+            (openSettingsButton, #selector(openAccessibilitySettings)), (refreshStatusButton, #selector(refreshPermissionStatus)),
+            (browserImportButton, #selector(importFromInstalledBrowser)), (importButton, #selector(importFromArc)),
+            (chromeImportButton, #selector(importFromChrome)), (exportButton, #selector(exportHTML)),
+            (backupButton, #selector(saveBackup)), (restoreButton, #selector(restoreBackup)),
+            (checkForUpdatesButton, #selector(checkForUpdates))
+        ] {
             button.target = self
             button.action = action
         }
-        exportStatusLabel.font = NSFont.systemFont(ofSize: 11)
-        exportStatusLabel.textColor = regularTextColor
-        let exportViews: [NSView] = [exportHeader, exportButton, backupButton, restoreButton, exportStatusLabel, separator6]
-        for view in exportViews {
-            view.translatesAutoresizingMaskIntoConstraints = false
-            contentView.addSubview(view)
-            view.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: horizontalPadding).isActive = true
-            if view !== exportHeader {
-                view.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -horizontalPadding).isActive = true
-            }
-        }
-        for button in [exportButton, backupButton, restoreButton] {
-            button.heightAnchor.constraint(equalToConstant: 36).isActive = true
-        }
-        NSLayoutConstraint.activate([
-            exportHeader.topAnchor.constraint(equalTo: separator5.bottomAnchor, constant: sectionSpacing),
-            exportButton.topAnchor.constraint(equalTo: exportHeader.bottomAnchor, constant: sectionHeaderSpacing),
-            backupButton.topAnchor.constraint(equalTo: exportButton.bottomAnchor, constant: itemSpacing),
-            restoreButton.topAnchor.constraint(equalTo: backupButton.bottomAnchor, constant: itemSpacing),
-            exportStatusLabel.topAnchor.constraint(equalTo: restoreButton.bottomAnchor, constant: itemSpacing),
-            separator6.topAnchor.constraint(equalTo: exportStatusLabel.bottomAnchor, constant: sectionSpacing),
-            separator6.heightAnchor.constraint(equalToConstant: 1)
-        ])
-        contentView.addSubview(versionHeader)
-        contentView.addSubview(versionLabel)
-        checkForUpdatesButton.target = self
-        checkForUpdatesButton.action = #selector(checkForUpdates)
-        checkForUpdatesButton.isHidden = updater == nil
-        checkForUpdatesButton.translatesAutoresizingMaskIntoConstraints = false
-        contentView.addSubview(checkForUpdatesButton)
+        sidebarPositionSelector.onPositionChanged = { [weak self] _ in self?.sidebarPositionChanged() }
+        shortcutRecorder.onShortcutChanged = { [weak self] shortcut in self?.shortcutChanged(shortcut) }
 
-        // Layout constraints
+        browserPopup.target = self
+        browserPopup.action = #selector(browserChanged)
+        browserPopup.isBordered = false
+        browserPopup.focusRingType = .none
+        if #available(macOS 14.0, *) {
+            browserPopup.contentTintColor = regularTextColor
+        }
+        let browserLabel = NSTextField(labelWithString: "沒有另外指定的工作區使用")
+        browserLabel.font = .systemFont(ofSize: 13)
+        browserLabel.textColor = regularTextColor
+        browserLabel.lineBreakMode = .byTruncatingTail
+        browserLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        browserLabel.setContentHuggingPriority(.init(1), for: .horizontal)
+        let browserRow = NSStackView(views: [browserLabel, browserPopup])
+
+        permissionStatusLabel.font = .systemFont(ofSize: 13, weight: .medium)
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "未知"
+        versionLabel.stringValue = "Markway \(version)"
+        versionLabel.font = .systemFont(ofSize: 13)
+        versionLabel.textColor = regularTextColor
+
+        chromeHelpIcon.image = NSImage(systemSymbolName: "info.circle", accessibilityDescription: nil)
+        chromeHelpIcon.contentTintColor = sectionHeaderColor
+        chromeHelpButton.target = self
+        chromeHelpButton.action = #selector(openChromeExportInstructions)
+        let helpRow = NSStackView(views: [chromeHelpIcon, chromeHelpButton])
+        helpRow.spacing = 4
+        for label in [importStatusLabel, exportStatusLabel] {
+            label.font = .systemFont(ofSize: 12)
+            label.textColor = sectionHeaderColor
+            label.maximumNumberOfLines = 0
+            label.lineBreakMode = .byWordWrapping
+            label.isSelectable = false
+            label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        }
+        importStatusLabel.isHidden = true
+        let importFooter = NSStackView(views: [importStatusLabel, helpRow])
+        importFooter.orientation = .vertical
+        importFooter.alignment = .leading
+        importFooter.spacing = 6
+
+        let title = NSTextField(labelWithString: "設定")
+        title.font = .systemFont(ofSize: 21, weight: .bold)
+        title.textColor = regularTextColor
+
+        let sections: [NSView] = [
+            title,
+            SettingsSection("視窗", rows: [alwaysOnTopToggle, attachSidebarToggle, sidebarPositionSelector]),
+            SettingsSection("快捷鍵與顯示", rows: [shortcutRecorder, tooltipsToggle, swipeToSwitchToggle]),
+            SettingsSection("管理工作區", rows: [workspaceCollectionView]),
+            SettingsSection("預設瀏覽器", rows: [browserRow]),
+            SettingsSection("匯入", rows: [browserImportButton, importButton, chromeImportButton], footer: importFooter),
+            SettingsSection("匯出與備份", rows: [exportButton, backupButton, restoreButton], footer: exportStatusLabel),
+            SettingsSection("權限", rows: [permissionStatusLabel, refreshStatusButton, openSettingsButton]),
+            SettingsSection("版本", rows: [versionLabel, checkForUpdatesButton])
+        ]
+        checkForUpdatesButton.setRowHidden(updater == nil)
+        let stack = NSStackView(views: sections)
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 26
+        stack.setCustomSpacing(18, after: title)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(stack)
+        for section in sections {
+            section.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+        }
         NSLayoutConstraint.activate([
-            // Content view width should match scroll view width
             contentView.widthAnchor.constraint(equalTo: scrollView.contentView.widthAnchor),
-
-            // Window Settings Header
-            windowSettingsHeader.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: horizontalPadding),
-            windowSettingsHeader.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 24),
-
-            // Always on Top Toggle
-            alwaysOnTopToggle.leadingAnchor.constraint(equalTo: windowSettingsHeader.leadingAnchor),
-            alwaysOnTopToggle.topAnchor.constraint(equalTo: windowSettingsHeader.bottomAnchor, constant: sectionHeaderSpacing),
-            alwaysOnTopToggle.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -horizontalPadding),
-            alwaysOnTopToggle.heightAnchor.constraint(equalToConstant: 28),
-
-            // Attach Sidebar Toggle
-            attachSidebarToggle.leadingAnchor.constraint(equalTo: alwaysOnTopToggle.leadingAnchor),
-            attachSidebarToggle.topAnchor.constraint(equalTo: alwaysOnTopToggle.bottomAnchor, constant: itemSpacing),
-            attachSidebarToggle.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -horizontalPadding),
-            attachSidebarToggle.heightAnchor.constraint(equalToConstant: 28),
-
-            // Position selector buttons (directly below toggle)
-            sidebarPositionSelector.leadingAnchor.constraint(equalTo: attachSidebarToggle.leadingAnchor),
-            sidebarPositionSelector.topAnchor.constraint(equalTo: attachSidebarToggle.bottomAnchor, constant: itemSpacing),
-            sidebarPositionSelector.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -horizontalPadding),
-
-            // Separator 1
-            separator1.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: horizontalPadding),
-            separator1.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -horizontalPadding),
-            separator1.heightAnchor.constraint(equalToConstant: 1),
-
-            // Keyboard Shortcuts Header
-            shortcutsHeader.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: horizontalPadding),
-            shortcutsHeader.topAnchor.constraint(equalTo: separator1.bottomAnchor, constant: sectionSpacing),
-
-            // Shortcut Recorder
-            shortcutRecorder.leadingAnchor.constraint(equalTo: shortcutsHeader.leadingAnchor),
-            shortcutRecorder.topAnchor.constraint(equalTo: shortcutsHeader.bottomAnchor, constant: sectionHeaderSpacing),
-            shortcutRecorder.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -horizontalPadding),
-
-            // Separator KS
-            separatorKS.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: horizontalPadding),
-            separatorKS.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -horizontalPadding),
-            separatorKS.topAnchor.constraint(equalTo: shortcutRecorder.bottomAnchor, constant: sectionSpacing),
-            separatorKS.heightAnchor.constraint(equalToConstant: 1),
-
-            // Display Header
-            displayHeader.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: horizontalPadding),
-            displayHeader.topAnchor.constraint(equalTo: separatorKS.bottomAnchor, constant: sectionSpacing),
-
-            // Tooltips Toggle
-            tooltipsToggle.leadingAnchor.constraint(equalTo: displayHeader.leadingAnchor),
-            tooltipsToggle.topAnchor.constraint(equalTo: displayHeader.bottomAnchor, constant: sectionHeaderSpacing),
-            tooltipsToggle.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -horizontalPadding),
-            tooltipsToggle.heightAnchor.constraint(equalToConstant: 28),
-
-            swipeToSwitchToggle.leadingAnchor.constraint(equalTo: displayHeader.leadingAnchor),
-            swipeToSwitchToggle.topAnchor.constraint(equalTo: tooltipsToggle.bottomAnchor, constant: 8),
-            swipeToSwitchToggle.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -horizontalPadding),
-            swipeToSwitchToggle.heightAnchor.constraint(equalToConstant: 28),
-
-            // Separator Display
-            separatorDisplay.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: horizontalPadding),
-            separatorDisplay.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -horizontalPadding),
-            separatorDisplay.topAnchor.constraint(equalTo: swipeToSwitchToggle.bottomAnchor, constant: sectionSpacing),
-            separatorDisplay.heightAnchor.constraint(equalToConstant: 1),
-
-            // Workspace Management Header
-            workspaceHeader.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: horizontalPadding),
-            workspaceHeader.topAnchor.constraint(equalTo: separatorDisplay.bottomAnchor, constant: sectionSpacing),
-
-                // Workspace Collection View - full width without horizontal padding
-            workspaceCollectionView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
-            workspaceCollectionView.topAnchor.constraint(equalTo: workspaceHeader.bottomAnchor, constant: sectionHeaderSpacing),
-            workspaceCollectionView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
-
-            // Separator 2
-            separator2.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: horizontalPadding),
-            separator2.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -horizontalPadding),
-            separator2.topAnchor.constraint(equalTo: workspaceCollectionView.bottomAnchor, constant: sectionSpacing),
-            separator2.heightAnchor.constraint(equalToConstant: 1),
-
-            // Browser Header
-            browserHeader.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: horizontalPadding),
-            browserHeader.topAnchor.constraint(equalTo: separator2.bottomAnchor, constant: sectionSpacing),
-
-            // Browser Popup Container (directly below header)
-            browserPopupContainer.leadingAnchor.constraint(equalTo: browserHeader.leadingAnchor),
-            browserPopupContainer.topAnchor.constraint(equalTo: browserHeader.bottomAnchor, constant: sectionHeaderSpacing),
-            browserPopupContainer.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -horizontalPadding),
-            browserPopupContainer.heightAnchor.constraint(equalToConstant: 36),
-
-            // Browser Popup inside container
-            browserPopup.leadingAnchor.constraint(equalTo: browserPopupContainer.leadingAnchor, constant: 12),
-            browserPopup.trailingAnchor.constraint(equalTo: browserPopupContainer.trailingAnchor, constant: -12),
-            browserPopup.centerYAnchor.constraint(equalTo: browserPopupContainer.centerYAnchor),
-
-            // Separator 3
-            separator3.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: horizontalPadding),
-            separator3.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -horizontalPadding),
-            separator3.topAnchor.constraint(equalTo: browserPopupContainer.bottomAnchor, constant: sectionSpacing),
-            separator3.heightAnchor.constraint(equalToConstant: 1),
-
-            // Permissions Header
-            permissionsHeader.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: horizontalPadding),
-            permissionsHeader.topAnchor.constraint(equalTo: separator3.bottomAnchor, constant: sectionSpacing),
-
-            // Permission Status Label
-            permissionStatusLabel.leadingAnchor.constraint(equalTo: permissionsHeader.leadingAnchor),
-            permissionStatusLabel.topAnchor.constraint(equalTo: permissionsHeader.bottomAnchor, constant: sectionHeaderSpacing),
-
-            // Refresh Status Button (below status label)
-            refreshStatusButton.leadingAnchor.constraint(equalTo: permissionStatusLabel.leadingAnchor),
-            refreshStatusButton.topAnchor.constraint(equalTo: permissionStatusLabel.bottomAnchor, constant: itemSpacing),
-            refreshStatusButton.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -horizontalPadding),
-            refreshStatusButton.heightAnchor.constraint(equalToConstant: 36),
-
-            // Open Settings Button (below refresh button)
-            openSettingsButton.leadingAnchor.constraint(equalTo: refreshStatusButton.leadingAnchor),
-            openSettingsButton.topAnchor.constraint(equalTo: refreshStatusButton.bottomAnchor, constant: itemSpacing),
-            openSettingsButton.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -horizontalPadding),
-            openSettingsButton.heightAnchor.constraint(equalToConstant: 36),
-
-            // Separator 4
-            separator4.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: horizontalPadding),
-            separator4.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -horizontalPadding),
-            separator4.heightAnchor.constraint(equalToConstant: 1),
-
-            // Import & Export Header
-            importHeader.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: horizontalPadding),
-            importHeader.topAnchor.constraint(equalTo: separator4.bottomAnchor, constant: sectionSpacing),
-
-            // Import Button (below header)
-            importButton.leadingAnchor.constraint(equalTo: importHeader.leadingAnchor),
-            importButton.topAnchor.constraint(equalTo: browserImportButton.bottomAnchor, constant: itemSpacing),
-            browserImportButton.leadingAnchor.constraint(equalTo: importHeader.leadingAnchor),
-            browserImportButton.topAnchor.constraint(equalTo: importHeader.bottomAnchor, constant: sectionHeaderSpacing),
-            browserImportButton.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -horizontalPadding),
-            browserImportButton.heightAnchor.constraint(equalToConstant: 36),
-            importButton.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -horizontalPadding),
-            importButton.heightAnchor.constraint(equalToConstant: 36),
-
-            // Chrome Import Button (below Arc import button)
-            chromeImportButton.leadingAnchor.constraint(equalTo: importButton.leadingAnchor),
-            chromeImportButton.topAnchor.constraint(equalTo: importButton.bottomAnchor, constant: itemSpacing),
-            chromeImportButton.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -horizontalPadding),
-            chromeImportButton.heightAnchor.constraint(equalToConstant: 36),
-
-            // Chrome Help Container (centered below Chrome import button, constrained to parent width)
-            chromeHelpContainer.centerXAnchor.constraint(equalTo: contentView.centerXAnchor),
-            chromeHelpContainer.topAnchor.constraint(equalTo: chromeImportButton.bottomAnchor, constant: controlLabelSpacing),
-            chromeHelpContainer.leadingAnchor.constraint(greaterThanOrEqualTo: contentView.leadingAnchor, constant: horizontalPadding),
-            chromeHelpContainer.trailingAnchor.constraint(lessThanOrEqualTo: contentView.trailingAnchor, constant: -horizontalPadding),
-
-            // Import Status Label (below Chrome help container)
-            importStatusLabel.leadingAnchor.constraint(equalTo: chromeImportButton.leadingAnchor),
-            importStatusLabel.topAnchor.constraint(equalTo: chromeHelpContainer.bottomAnchor, constant: itemSpacing),
-            importStatusLabel.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -horizontalPadding),
-
-            // Separator 5
-            separator5.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: horizontalPadding),
-            separator5.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -horizontalPadding),
-            separator5.heightAnchor.constraint(equalToConstant: 1),
-
-            // App Version Header
-            versionHeader.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: horizontalPadding),
-            versionHeader.topAnchor.constraint(equalTo: separator6.bottomAnchor, constant: sectionSpacing),
-
-            // Version Label
-            versionLabel.leadingAnchor.constraint(equalTo: versionHeader.leadingAnchor),
-            versionLabel.topAnchor.constraint(equalTo: versionHeader.bottomAnchor, constant: sectionHeaderSpacing),
-            checkForUpdatesButton.leadingAnchor.constraint(equalTo: versionHeader.leadingAnchor),
-            checkForUpdatesButton.topAnchor.constraint(equalTo: versionLabel.bottomAnchor, constant: itemSpacing),
-            checkForUpdatesButton.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -horizontalPadding),
-            checkForUpdatesButton.heightAnchor.constraint(equalToConstant: 36),
-
-
-            // Bottom constraint to define content height - use greaterThanOrEqualTo to allow content to be anchored at top
-            contentView.bottomAnchor.constraint(greaterThanOrEqualTo: checkForUpdatesButton.bottomAnchor, constant: 24),
+            contentView.bottomAnchor.constraint(equalTo: stack.bottomAnchor, constant: 32),
+            stack.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 2),
+            stack.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 14),
+            stack.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -14)
         ])
 
-        // Setup dynamic constraints for separator1
-        separator1ToSelectorConstraint = separator1.topAnchor.constraint(equalTo: sidebarPositionSelector.bottomAnchor, constant: sectionSpacing)
-        separator1ToToggleConstraint = separator1.topAnchor.constraint(equalTo: attachSidebarToggle.bottomAnchor, constant: sectionSpacing)
-
-        // Activate the appropriate constraint based on initial state
-        separator1ToSelectorConstraint?.isActive = true
-
-        // Setup dynamic constraints for separator4 (permissions section)
-        // openSettingsButton is shown/hidden based on accessibility permission status
-        separator4ToOpenSettingsConstraint = separator4.topAnchor.constraint(equalTo: openSettingsButton.bottomAnchor, constant: sectionSpacing)
-        separator4ToRefreshButtonConstraint = separator4.topAnchor.constraint(equalTo: refreshStatusButton.bottomAnchor, constant: sectionSpacing)
-        // Default: openSettingsButton is visible
-        separator4ToOpenSettingsConstraint?.isActive = true
-
-        // Setup dynamic constraints for separator5 (import section)
-        // importStatusLabel is hidden by default, shown temporarily after import
-        separator5ToChromeHelpButtonConstraint = separator5.topAnchor.constraint(equalTo: chromeHelpContainer.bottomAnchor, constant: sectionSpacing)
-        separator5ToImportStatusConstraint = separator5.topAnchor.constraint(equalTo: importStatusLabel.bottomAnchor, constant: sectionSpacing)
-        // Default: importStatusLabel is hidden, anchor to chromeHelpButton
-        separator5ToChromeHelpButtonConstraint?.isActive = true
-
-        // Setup workspace collection view height constraint (will be updated dynamically)
+        // Updated when the number of workspaces changes.
         workspaceCollectionViewHeightConstraint = workspaceCollectionView.heightAnchor.constraint(equalToConstant: 0)
         workspaceCollectionViewHeightConstraint?.isActive = true
     }
@@ -727,18 +363,12 @@ final class SettingsContentViewController: NSViewController {
             permissionStatusLabel.stringValue = "輔助使用權限：✓ 已允許"
             // Use a darker green for better readability
             permissionStatusLabel.textColor = NSColor(calibratedRed: 0.13, green: 0.67, blue: 0.29, alpha: 1.0)
-            openSettingsButton.isHidden = true
-            // Anchor separator4 to refreshStatusButton when openSettingsButton is hidden
-            separator4ToOpenSettingsConstraint?.isActive = false
-            separator4ToRefreshButtonConstraint?.isActive = true
+            openSettingsButton.setRowHidden(true)
         } else {
             permissionStatusLabel.stringValue = "輔助使用權限：✗ 未允許"
             // Use a darker red for better readability
             permissionStatusLabel.textColor = NSColor(calibratedRed: 0.85, green: 0.23, blue: 0.23, alpha: 1.0)
-            openSettingsButton.isHidden = false
-            // Anchor separator4 to openSettingsButton when it's visible
-            separator4ToRefreshButtonConstraint?.isActive = false
-            separator4ToOpenSettingsConstraint?.isActive = true
+            openSettingsButton.setRowHidden(false)
         }
     }
 
@@ -763,16 +393,8 @@ final class SettingsContentViewController: NSViewController {
         }
 
         // Update visibility and layout constraints
-        sidebarPositionSelector.isHidden = !shouldShowSidebarPosition
+        sidebarPositionSelector.setRowHidden(!shouldShowSidebarPosition)
 
-        // Switch constraints based on visibility
-        if shouldShowSidebarPosition {
-            separator1ToToggleConstraint?.isActive = false
-            separator1ToSelectorConstraint?.isActive = true
-        } else {
-            separator1ToSelectorConstraint?.isActive = false
-            separator1ToToggleConstraint?.isActive = true
-        }
     }
 
     // MARK: - Actions
@@ -947,7 +569,7 @@ final class SettingsContentViewController: NSViewController {
 
     @objc private func importFromArc() {
         // Guard against concurrent imports
-        if importButton.getIsLoading() || chromeImportButton.getIsLoading() {
+        if importButton.isLoading || chromeImportButton.isLoading {
             return
         }
 
@@ -991,7 +613,7 @@ final class SettingsContentViewController: NSViewController {
 
     @objc private func importFromChrome() {
         // Guard against concurrent imports
-        if importButton.getIsLoading() || chromeImportButton.getIsLoading() {
+        if importButton.isLoading || chromeImportButton.isLoading {
             return
         }
 
@@ -1141,16 +763,10 @@ final class SettingsContentViewController: NSViewController {
         importStatusLabel.stringValue = message
         importStatusLabel.textColor = isError ? NSColor.systemRed : regularTextColor
         importStatusLabel.isHidden = false
-        // Anchor separator5 to importStatusLabel when it's visible
-        separator5ToChromeHelpButtonConstraint?.isActive = false
-        separator5ToImportStatusConstraint?.isActive = true
     }
 
     private func hideImportStatus() {
         importStatusLabel.isHidden = true
-        // Anchor separator5 to chromeHelpButton when importStatusLabel is hidden
-        separator5ToImportStatusConstraint?.isActive = false
-        separator5ToChromeHelpButtonConstraint?.isActive = true
     }
 
     // MARK: - Workspace Management

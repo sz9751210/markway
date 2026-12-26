@@ -19,10 +19,13 @@ final class MainViewController: NSViewController {
     private let tagBar = TagBarView()
     private let sidebar = SidebarView()
     private let topBar = NSView()
+    /// The rounded surface that holds the bookmarks or the settings.
+    private let card = NSView()
+    private let header = WorkspaceHeaderView()
+    private let bottomBar = NSView()
     private var quickSwitch: QuickSwitchView?
-    private var contentLeading: NSLayoutConstraint?
-    private var settingsTopNarrow: NSLayoutConstraint?
-    private var settingsTopWide: NSLayoutConstraint?
+    private var wideConstraints: [NSLayoutConstraint] = []
+    private var narrowConstraints: [NSLayoutConstraint] = []
     private var isWide = false
     private let pinnedTabsView = PinnedTabsView()
     private let scheduledLinksAccordion = ScheduledLinksAccordionView()
@@ -175,7 +178,6 @@ final class MainViewController: NSViewController {
         topBar.translatesAutoresizingMaskIntoConstraints = false
         topBar.addSubview(workspaceSwitcher)
 
-        let bottomBar = NSView()
         bottomBar.translatesAutoresizingMaskIntoConstraints = false
         bottomBar.addSubview(pasteButton)
 
@@ -205,19 +207,31 @@ final class MainViewController: NSViewController {
         swipeClipContainer = clipContainer
         clipContainer.addSubview(contentStack)
 
-        // Outer stack: topBar, searchField, then the swipe clip container
-        let stack = NSStackView(views: [topBar, searchField, tagBar, clipContainer])
+        card.translatesAutoresizingMaskIntoConstraints = false
+        card.addFloatingShadow(opacity: 0.08, radius: 8, y: -1)
+        card.layer?.backgroundColor = Palette.surface.cgColor
+        card.layer?.cornerRadius = LayoutConstants.cardCornerRadius
+        card.layer?.borderWidth = 1
+        card.layer?.borderColor = Palette.hairline.cgColor
+        header.addButton.onClick = { [weak self] in self?.pasteLink() }
+        header.onChooseBrowser = { [weak self] in self?.chooseBrowser(from: $0) }
+
+        // Outer stack: header, searchField, then the swipe clip container
+        let stack = NSStackView(views: [header, searchField, tagBar, clipContainer])
         stack.orientation = .vertical
         stack.spacing = 10
         stack.translatesAutoresizingMaskIntoConstraints = false
         stack.alignment = .centerX
 
-        view.addSubview(stack)
+        view.addSubview(card)
+        view.addSubview(topBar)
         view.addSubview(sidebar)
-        view.addSubview(settingsViewController.view)
+        card.addSubview(stack)
+        card.addSubview(settingsViewController.view)
 
-        let contentLeading = stack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: LayoutConstants.windowPadding)
-        self.contentLeading = contentLeading
+        let stackTop = stack.topAnchor.constraint(equalTo: card.topAnchor, constant: 10)
+        stackTop.priority = .defaultLow
+        stack.topAnchor.constraint(greaterThanOrEqualTo: card.topAnchor, constant: 10).isActive = true
         // Fills the window up to a readable width.
         let settingsWidth = settingsViewController.view.widthAnchor.constraint(equalTo: stack.widthAnchor)
         // Below the window's own size, so this never narrows the window.
@@ -248,18 +262,25 @@ final class MainViewController: NSViewController {
             sidebar.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: LayoutConstants.windowPadding),
             sidebar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: LayoutConstants.windowPadding),
             sidebar.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -LayoutConstants.windowPadding),
+            topBar.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: LayoutConstants.windowPadding),
+            topBar.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -LayoutConstants.windowPadding),
+            topBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 4),
+            card.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -LayoutConstants.windowPadding),
+            card.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -LayoutConstants.windowPadding),
             clipContainer.trailingAnchor.constraint(equalTo: stack.trailingAnchor),
 
-            contentLeading,
-            stack.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -LayoutConstants.windowPadding),
-            stack.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: LayoutConstants.windowPadding),
-            stack.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -LayoutConstants.windowPadding),
+            // The card reaches up beside the window buttons; its content starts below the title bar.
+            stack.topAnchor.constraint(greaterThanOrEqualTo: view.safeAreaLayoutGuide.topAnchor, constant: 4),
+            stackTop,
+            stack.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -8),
 
             topBar.heightAnchor.constraint(equalToConstant: 30),
             bottomBar.heightAnchor.constraint(equalToConstant: pasteButton.style.height)
         ])
 
         NSLayoutConstraint.activate([
+            header.leadingAnchor.constraint(equalTo: stack.leadingAnchor, constant: 2),
+            header.trailingAnchor.constraint(equalTo: stack.trailingAnchor, constant: -2),
             searchField.leadingAnchor.constraint(equalTo: stack.leadingAnchor, constant: 2),
             searchField.trailingAnchor.constraint(equalTo: stack.trailingAnchor, constant: -2),
             tagBar.leadingAnchor.constraint(equalTo: stack.leadingAnchor, constant: 2),
@@ -270,17 +291,27 @@ final class MainViewController: NSViewController {
             scheduledLinksAccordion.trailingAnchor.constraint(equalTo: contentStack.trailingAnchor, constant: -2),
         ])
 
-        settingsTopNarrow = settingsViewController.view.topAnchor.constraint(equalTo: topBar.bottomAnchor, constant: 10)
-        settingsTopWide = settingsViewController.view.topAnchor.constraint(
-            equalTo: view.safeAreaLayoutGuide.topAnchor, constant: LayoutConstants.windowPadding)
-        settingsTopNarrow?.isActive = true
+        wideConstraints = [
+            card.leadingAnchor.constraint(equalTo: sidebar.trailingAnchor, constant: LayoutConstants.windowPadding),
+            card.topAnchor.constraint(equalTo: view.topAnchor, constant: LayoutConstants.windowPadding),
+            stack.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 16),
+            stack.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -16)
+        ]
+        narrowConstraints = [
+            card.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: LayoutConstants.windowPadding),
+            card.topAnchor.constraint(equalTo: topBar.bottomAnchor, constant: 6),
+            stack.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 8),
+            stack.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -8)
+        ]
+        applyLayout()
 
         // Settings view constraints
         NSLayoutConstraint.activate([
             settingsViewController.view.centerXAnchor.constraint(equalTo: stack.centerXAnchor),
             settingsViewController.view.widthAnchor.constraint(lessThanOrEqualToConstant: LayoutConstants.settingsMaxWidth),
             settingsWidth,
-            settingsViewController.view.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -LayoutConstants.windowPadding)
+            settingsViewController.view.topAnchor.constraint(equalTo: stack.topAnchor),
+            settingsViewController.view.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -1)
         ])
     }
 
@@ -504,6 +535,8 @@ final class MainViewController: NSViewController {
             lastWorkspaceId = currentWorkspaceId
         }
 
+        Palette.accent = model.currentWorkspace.colorId.color
+
         // Check if settings is selected
         if model.state.isSettingsSelected {
             nodeListViewController.clearSelections()
@@ -515,6 +548,7 @@ final class MainViewController: NSViewController {
             searchCoordinator.keepOnlyTags(tags.map(\.tag))
             updateTags(tags)
             updateSearchPlaceholder()
+            header.update(model.currentWorkspace)
             pinnedTabsView.update(pinnedLinks: model.currentWorkspace.pinnedLinks)
             if searchCoordinator.isSearchActive {
                 scheduledLinksAccordion.isHidden = true
@@ -557,10 +591,12 @@ final class MainViewController: NSViewController {
     private func applyLayout() {
         sidebar.isHidden = !isWide
         topBar.isHidden = isWide
-        contentLeading?.constant = LayoutConstants.windowPadding + (isWide ? SidebarView.width + 12 : 0)
-        let (on, off) = isWide ? (settingsTopWide, settingsTopNarrow) : (settingsTopNarrow, settingsTopWide)
-        off?.isActive = false
-        on?.isActive = true
+        header.isHidden = !isWide || model.state.isSettingsSelected
+        bottomBar.isHidden = isWide
+        let (on, off) = isWide ? (wideConstraints, narrowConstraints) : (narrowConstraints, wideConstraints)
+        NSLayoutConstraint.deactivate(off)
+        NSLayoutConstraint.activate(on)
+        updateSearchPlaceholder()
     }
 
     override func viewWillLayout() {
@@ -628,14 +664,22 @@ final class MainViewController: NSViewController {
         focusSearchField()
     }
 
-    /// The placeholder also says where this workspace's links open, when it has its own browser.
+    /// Narrow windows have no header, so the placeholder says where this workspace's links open.
     private func updateSearchPlaceholder() {
         let workspace = model.currentWorkspace
         var text = "搜尋所有書籤（⌘F）"
-        if workspace.browserBundleId != nil, let target = BrowserManager.target(for: workspace) {
+        if !isWide, workspace.browserBundleId != nil, let target = BrowserManager.target(for: workspace) {
             text = "搜尋 → \(BrowserManager.displayName(for: target))"
         }
         if searchField.placeholder != text { searchField.placeholder = text }
+    }
+
+    private func chooseBrowser(from view: NSView) {
+        let workspace = model.currentWorkspace
+        let menu = BrowserMenu.forWorkspace(workspace) { [weak self] target in
+            self?.model.setWorkspaceBrowser(id: workspace.id, bundleId: target?.bundleId, profile: target?.profile)
+        }
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: view.bounds.maxY + 4), in: view)
     }
 
     private func reloadWorkspaceMenu() {
@@ -664,7 +708,7 @@ final class MainViewController: NSViewController {
     }
 
     private func applyWorkspaceStyling() {
-        let newColor = model.currentWorkspace.colorId.backgroundColor
+        let newColor = model.currentWorkspace.colorId.windowColor
         nodeListViewController.workspaceColor = model.currentWorkspace.colorId
 
         if let fromColor = swipeColorAnimationFromColor {
@@ -689,6 +733,7 @@ final class MainViewController: NSViewController {
     private func showSettingsContent() {
         // Hide workspace content
         searchField.isHidden = true
+        header.isHidden = true
         tagBar.isHidden = true
         updateSidebar(tags: [])
         pinnedTabsView.isHidden = true
@@ -700,7 +745,7 @@ final class MainViewController: NSViewController {
         settingsViewController.view.isHidden = false
 
         // Apply settings background color
-        let settingsColor = NSColor(calibratedRed: 0.898, green: 0.906, blue: 0.922, alpha: 1.0)
+        let settingsColor = ThemeConstants.Colors.settingsBackground
 
         if let fromColor = swipeColorAnimationFromColor {
             swipeColorAnimationFromColor = nil
@@ -723,6 +768,7 @@ final class MainViewController: NSViewController {
     private func showWorkspaceContent() {
         // Show workspace content
         searchField.isHidden = false
+        header.isHidden = !isWide
         pinnedTabsView.isHidden = model.currentWorkspace.pinnedLinks.isEmpty
         pasteButton.isHidden = false
         nodeListViewController.view.isHidden = false
@@ -879,7 +925,7 @@ final class MainViewController: NSViewController {
         path.fill()
 
         // Add subtle border
-        let borderColor = NSColor(calibratedRed: 0.078, green: 0.078, blue: 0.078, alpha: 0.20)
+        let borderColor = Palette.hairline
         borderColor.setStroke()
         path.lineWidth = 1.5
         path.stroke()
@@ -1301,7 +1347,7 @@ extension MainViewController: SwipeGestureServiceDelegate {
         if model.state.isSettingsSelected {
             currentBgColor = ThemeConstants.Colors.settingsBackground
         } else {
-            currentBgColor = model.currentWorkspace.colorId.backgroundColor
+            currentBgColor = model.currentWorkspace.colorId.windowColor
         }
 
         // --- Snapshot-based animation ---
@@ -1576,14 +1622,6 @@ extension MainViewController: SwipeGestureServiceDelegate {
         let containerWidth = swipeClipContainer.bounds.width
         let containerHeight = swipeClipContainer.bounds.height
 
-        // Use the CURRENT workspace's background color so the preview blends seamlessly
-        let currentBgColor: NSColor
-        if model.state.isSettingsSelected {
-            currentBgColor = ThemeConstants.Colors.settingsBackground
-        } else {
-            currentBgColor = model.currentWorkspace.colorId.backgroundColor
-        }
-
         if swipePreviewView == nil {
             let preview = NSView()
             preview.wantsLayer = true
@@ -1593,8 +1631,7 @@ extension MainViewController: SwipeGestureServiceDelegate {
 
         guard let preview = swipePreviewView else { return }
 
-        // Same background as current workspace — color change happens via fade after switch
-        preview.layer?.backgroundColor = currentBgColor.cgColor
+        preview.layer?.backgroundColor = Palette.surface.cgColor
 
         // Position preview adjacent to the sliding content
         if translationX > 0 {

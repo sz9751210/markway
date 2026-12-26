@@ -10,6 +10,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
     private var updater: AppUpdater?
     private var window: NSWindow?
     private var mainViewController: MainViewController?
+    private var appearanceObservation: NSKeyValueObservation?
     private var preferencesWindowController: PreferencesWindowController?
     private var alwaysOnTopMenuItem: NSMenuItem?
     private var noteServer: NoteServer?
@@ -37,6 +38,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
             model.addSamplesIfUntouched()
             UserDefaults.standard.set(true, forKey: UserDefaultsKeys.samplesOffered)
         }
+        Palette.isDark = Self.isDarkAppearance
         let mainViewController = MainViewController(model: model)
         mainViewController.updater = updater
         self.mainViewController = mainViewController
@@ -59,7 +61,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         window.isMovableByWindowBackground = true
         window.isOpaque = false
         window.isReleasedWhenClosed = false
-        window.backgroundColor = model.currentWorkspace.colorId.backgroundColor
+        window.backgroundColor = model.currentWorkspace.colorId.windowColor
         window.minSize = NSSize(width: 280, height: 420)
         window.maxSize = Self.unlimitedSize
         window.collectionBehavior = [.moveToActiveSpace]
@@ -84,12 +86,40 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         setupGlobalHotkey()
         setupSwipeGesture()
         observeBrowserChanges()
+        appearanceObservation = NSApp.observe(\.effectiveAppearance) { [weak self] _, _ in
+            DispatchQueue.main.async { [weak self] in self?.applyAppearance() }
+        }
         setupScheduler(model: model)
         NSApp.activate(ignoringOtherApps: true)
         if TutorialWindowController.shouldShowAtLaunch {
             showTutorial()
         } else if !model.state.isSettingsSelected {
             mainViewController.focusSearch()
+        }
+    }
+
+    private static var isDarkAppearance: Bool {
+        NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+    }
+
+    /// Views take their colors when they are made, so switching between light and dark makes them anew.
+    private func applyAppearance() {
+        guard let window, let old = mainViewController, Palette.isDark != Self.isDarkAppearance else { return }
+        Palette.isDark = Self.isDarkAppearance
+        let frame = window.frame
+        let controller = MainViewController(model: old.model)
+        controller.updater = updater
+        controller.noteServer = noteServer
+        mainViewController = controller
+        window.contentViewController = controller
+        window.setFrame(frame, display: true)
+        setupSwipeGesture()
+        if tutorial?.window?.isVisible == true {
+            tutorial?.close()
+            tutorial = nil
+            showTutorial()
+        } else {
+            tutorial = nil
         }
     }
 

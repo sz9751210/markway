@@ -21,20 +21,20 @@ final class SearchBarView: NSView, NSTextFieldDelegate {
         static var defaultSearch: Style {
             Style(
                 baseColor: ThemeConstants.Colors.darkGray,
-                backgroundOpacity: ThemeConstants.Opacity.extraSubtle,
-                placeholderOpacity: ThemeConstants.Opacity.medium,
+                backgroundOpacity: 0.045,
+                placeholderOpacity: 0.45,
                 textOpacity: ThemeConstants.Opacity.full,
-                iconOpacity: ThemeConstants.Opacity.high,
-                font: ThemeConstants.Fonts.bodyMedium,
-                iconPointSize: ThemeConstants.Sizing.iconMedium,
+                iconOpacity: 0.5,
+                font: .systemFont(ofSize: 13.5),
+                iconPointSize: 15,
                 iconWeight: .medium,
-                clearIconPointSize: ThemeConstants.Sizing.iconSmall,
+                clearIconPointSize: 13,
                 clearIconWeight: .medium,
                 iconTitleSpacing: ThemeConstants.Spacing.regular,
                 clearSpacing: ThemeConstants.Spacing.medium,
                 horizontalPadding: ThemeConstants.Spacing.regular,
                 verticalPadding: ThemeConstants.Spacing.regular,
-                cornerRadius: ThemeConstants.CornerRadius.medium
+                cornerRadius: 9
             )
         }
 
@@ -46,7 +46,7 @@ final class SearchBarView: NSView, NSTextFieldDelegate {
     }
 
     private let iconView = NSImageView()
-    private let textField = NSTextField(string: "")
+    private let textField = FocusReportingTextField(string: "")
     private let clearButton = NSButton()
     private var iconLeadingConstraint: NSLayoutConstraint?
     private var iconWidthConstraint: NSLayoutConstraint?
@@ -111,6 +111,7 @@ final class SearchBarView: NSView, NSTextFieldDelegate {
     private func setupView() {
         wantsLayer = true
         layer?.masksToBounds = true
+        setFocused(false)
 
         iconView.translatesAutoresizingMaskIntoConstraints = false
         iconView.imageScaling = .scaleProportionallyDown
@@ -123,6 +124,7 @@ final class SearchBarView: NSView, NSTextFieldDelegate {
         textField.usesSingleLineMode = true
         textField.lineBreakMode = .byTruncatingTail
         textField.delegate = self
+        textField.onFocus = { [weak self] in self?.setFocused(true) }
 
         clearButton.translatesAutoresizingMaskIntoConstraints = false
         clearButton.isBordered = false
@@ -160,6 +162,15 @@ final class SearchBarView: NSView, NSTextFieldDelegate {
         ])
     }
 
+    private func setFocused(_ focused: Bool) {
+        layer?.borderWidth = focused ? 1.5 : 1
+        layer?.borderColor = (focused ? Palette.accent.withAlphaComponent(0.7) : Palette.hairline).cgColor
+    }
+
+    func controlTextDidEndEditing(_ obj: Notification) {
+        setFocused(false)
+    }
+
     private func applyStyle() {
         layer?.cornerRadius = style.cornerRadius
         layer?.backgroundColor = style.baseColor.withAlphaComponent(style.backgroundOpacity).cgColor
@@ -177,7 +188,7 @@ final class SearchBarView: NSView, NSTextFieldDelegate {
         iconView.image = symbolImage(name: "magnifyingglass", pointSize: style.iconPointSize, weight: style.iconWeight)
         iconView.contentTintColor = style.baseColor.withAlphaComponent(style.iconOpacity)
 
-        clearButton.image = symbolImage(name: "xmark", pointSize: style.clearIconPointSize, weight: style.clearIconWeight)
+        clearButton.image = symbolImage(name: "xmark.circle.fill", pointSize: style.clearIconPointSize, weight: style.clearIconWeight)
         clearButton.contentTintColor = style.baseColor.withAlphaComponent(style.iconOpacity)
 
         textField.font = style.font
@@ -230,5 +241,16 @@ final class SearchBarView: NSView, NSTextFieldDelegate {
     func controlTextDidChange(_ obj: Notification) {
         updateClearButtonVisibility()
         onTextChange?(textField.stringValue)
+    }
+}
+
+/// Tells when it gets the cursor, which `NSTextFieldDelegate` only does once typing starts.
+private final class FocusReportingTextField: NSTextField {
+    var onFocus: (() -> Void)?
+
+    override func becomeFirstResponder() -> Bool {
+        let accepted = super.becomeFirstResponder()
+        if accepted { onFocus?() }
+        return accepted
     }
 }

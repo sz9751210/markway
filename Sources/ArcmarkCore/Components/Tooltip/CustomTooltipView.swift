@@ -14,7 +14,7 @@ final class CustomTooltipView: NSPanel {
 
         let container = NSView()
         container.wantsLayer = true
-        container.layer?.backgroundColor = ThemeConstants.Colors.darkGray.cgColor
+        container.layer?.backgroundColor = Palette.rgb(0x2A2A2F).cgColor
         container.layer?.cornerRadius = ThemeConstants.CornerRadius.medium
         container.translatesAutoresizingMaskIntoConstraints = false
 

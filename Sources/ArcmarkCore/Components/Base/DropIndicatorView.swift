@@ -10,7 +10,7 @@ import AppKit
 final class DropIndicatorView: NSView {
     private let lineThickness: CGFloat = 2
     private let highlightCornerRadius: CGFloat = 8
-    private let accentColor = NSColor.controlAccentColor
+    private var accentColor: NSColor { Palette.accent }
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)

@@ -11,7 +11,7 @@ final class ScheduledLinksAccordionView: NSView {
     private static let contentDividerGap: CGFloat = ThemeConstants.Spacing.medium
 
     private let contentContainer = NSView()
-    private let scrollView = NSScrollView()
+    private let scrollView = OverlayScrollView()
     private let rowsStack = NSStackView()
     private let bottomDivider = NSView()
     private let headerButton = HeaderButton()

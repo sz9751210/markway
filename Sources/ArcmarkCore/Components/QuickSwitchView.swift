@@ -46,16 +46,24 @@ final class QuickSwitchView: NSView, NSTextFieldDelegate {
         highlighted = workspaces.firstIndex { $0.id == currentId } ?? 0
         super.init(frame: .zero)
         wantsLayer = true
-        layer?.backgroundColor = NSColor.black.withAlphaComponent(0.25).cgColor
+        layer?.backgroundColor = NSColor.black.withAlphaComponent(Palette.isDark ? 0.4 : 0.18).cgColor
 
-        card.wantsLayer = true
-        card.layer?.backgroundColor = NSColor.white.cgColor
-        card.layer?.cornerRadius = ThemeConstants.CornerRadius.large
+        card.addFloatingShadow(opacity: 0.25, radius: 30, y: -12)
+        card.layer?.backgroundColor = Palette.raised.cgColor
+        card.layer?.cornerRadius = 14
+        card.layer?.borderWidth = 1
+        card.layer?.borderColor = Palette.hairline.cgColor
+        let icon = NSImageView(image: NSImage(systemSymbolName: "magnifyingglass", accessibilityDescription: nil)!)
+        icon.symbolConfiguration = .init(pointSize: 15, weight: .medium)
+        icon.contentTintColor = Palette.secondaryText
+        let divider = NSView()
+        divider.wantsLayer = true
+        divider.layer?.backgroundColor = Palette.hairline.cgColor
         field.placeholderAttributedString = NSAttributedString(string: "輸入工作區或群組名稱", attributes: [
-            .font: NSFont.systemFont(ofSize: 16), .foregroundColor: ThemeConstants.Colors.darkGray.withAlphaComponent(0.5)
+            .font: NSFont.systemFont(ofSize: 16), .foregroundColor: Palette.ink.withAlphaComponent(0.5)
         ])
         field.font = .systemFont(ofSize: 16)
-        field.textColor = ThemeConstants.Colors.darkGray
+        field.textColor = Palette.ink
         field.isBordered = false
         field.drawsBackground = false
         field.focusRingType = .none
@@ -68,7 +76,9 @@ final class QuickSwitchView: NSView, NSTextFieldDelegate {
         addSubview(card)
         card.addSubview(field)
         card.addSubview(rows)
-        for view in [card, field, rows] as [NSView] {
+        card.addSubview(icon)
+        card.addSubview(divider)
+        for view in [card, field, rows, icon, divider] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
         }
         let width = card.widthAnchor.constraint(equalToConstant: 440)
@@ -77,13 +87,19 @@ final class QuickSwitchView: NSView, NSTextFieldDelegate {
             width,
             card.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, constant: -24),
             card.centerXAnchor.constraint(equalTo: centerXAnchor),
-            card.topAnchor.constraint(equalTo: topAnchor, constant: 60),
-            field.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 16),
+            card.topAnchor.constraint(equalTo: topAnchor, constant: 84),
+            icon.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 18),
+            icon.centerYAnchor.constraint(equalTo: field.centerYAnchor),
+            divider.leadingAnchor.constraint(equalTo: card.leadingAnchor),
+            divider.trailingAnchor.constraint(equalTo: card.trailingAnchor),
+            divider.topAnchor.constraint(equalTo: field.bottomAnchor, constant: 14),
+            divider.heightAnchor.constraint(equalToConstant: 1),
+            field.leadingAnchor.constraint(equalTo: icon.trailingAnchor, constant: 10),
             field.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -16),
-            field.topAnchor.constraint(equalTo: card.topAnchor, constant: 14),
+            field.topAnchor.constraint(equalTo: card.topAnchor, constant: 15),
             rows.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 8),
             rows.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -8),
-            rows.topAnchor.constraint(equalTo: field.bottomAnchor, constant: 12),
+            rows.topAnchor.constraint(equalTo: divider.bottomAnchor, constant: 8),
             rows.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -8)
         ])
         showRows()
@@ -136,7 +152,7 @@ final class QuickSwitchView: NSView, NSTextFieldDelegate {
         }
         if results.isEmpty {
             let label = NSTextField(labelWithString: "  找不到符合的工作區")
-            label.textColor = ThemeConstants.Colors.darkGray.withAlphaComponent(0.6)
+            label.textColor = Palette.ink.withAlphaComponent(0.6)
             label.heightAnchor.constraint(equalToConstant: 26).isActive = true
             rows.addArrangedSubview(label)
         }
@@ -163,15 +179,13 @@ private final class QuickSwitchRow: BaseControl {
         isChosen = isHighlighted
         self.onClick = onClick
         super.init(frame: .zero)
-        layer?.cornerRadius = ThemeConstants.CornerRadius.small
-        let color = isHighlighted ? NSColor.white : ThemeConstants.Colors.darkGray
+        layer?.cornerRadius = 8
+        let color = Palette.ink
 
         let dot = NSView()
         dot.wantsLayer = true
         dot.layer?.backgroundColor = workspace.colorId.color.cgColor
-        dot.layer?.cornerRadius = 6
-        dot.layer?.borderWidth = 1.5
-        dot.layer?.borderColor = NSColor.black.withAlphaComponent(0.2).cgColor
+        dot.layer?.cornerRadius = 5
         let name = NSTextField(labelWithString: workspace.name)
         name.font = .systemFont(ofSize: 14)
         name.textColor = color
@@ -190,10 +204,10 @@ private final class QuickSwitchRow: BaseControl {
             view.centerYAnchor.constraint(equalTo: centerYAnchor).isActive = true
         }
         NSLayoutConstraint.activate([
-            heightAnchor.constraint(equalToConstant: 32),
+            heightAnchor.constraint(equalToConstant: 36),
             dot.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
-            dot.widthAnchor.constraint(equalToConstant: 12),
-            dot.heightAnchor.constraint(equalToConstant: 12),
+            dot.widthAnchor.constraint(equalToConstant: 10),
+            dot.heightAnchor.constraint(equalToConstant: 10),
             name.leadingAnchor.constraint(equalTo: dot.trailingAnchor, constant: 10),
             detail.leadingAnchor.constraint(greaterThanOrEqualTo: name.trailingAnchor, constant: 8),
             detail.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10)
@@ -213,8 +227,8 @@ private final class QuickSwitchRow: BaseControl {
     }
 
     override func handleHoverStateChanged() {
-        let opacity: CGFloat = isChosen ? 0.85 : (isHovered ? 0.1 : 0)
-        layer?.backgroundColor = ThemeConstants.Colors.darkGray.withAlphaComponent(opacity).cgColor
+        let color = isChosen ? Palette.selection : isHovered ? Palette.hover : .clear
+        layer?.backgroundColor = color.cgColor
     }
 
     override func performAction() { onClick() }

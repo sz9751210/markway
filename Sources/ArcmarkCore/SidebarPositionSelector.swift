@@ -255,7 +255,7 @@ final class SidebarPositionSelector: NSControl {
             // Text and icon color
             let foregroundColor: NSColor
             if isSelected {
-                foregroundColor = ThemeConstants.Colors.white
+                foregroundColor = Palette.onInk
             } else {
                 foregroundColor = darkGray.withAlphaComponent(self.isEnabled ? ThemeConstants.Opacity.high : ThemeConstants.Opacity.low)
             }

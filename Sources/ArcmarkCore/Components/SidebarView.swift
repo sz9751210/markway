@@ -49,7 +49,7 @@ final class SidebarView: NSView {
     var onTagToggled: ((String) -> Void)?
     var onSettingsSelected: (() -> Void)?
 
-    private let scrollView = NSScrollView()
+    private let scrollView = OverlayScrollView()
     private let stack = TopAlignedStackView()
     private let settingsHolder = NSStackView()
     private var content: SidebarContent?
@@ -105,13 +105,13 @@ final class SidebarView: NSView {
         let add = NSButton(image: NSImage(systemSymbolName: "plus", accessibilityDescription: "新增工作區")!,
                            target: self, action: #selector(addWorkspace))
         add.isBordered = false
-        add.contentTintColor = ThemeConstants.Colors.darkGray
+        add.contentTintColor = Palette.secondaryText
         add.toolTip = "新增工作區"
         addHeader("工作區", accessory: add)
         for block in new.blocks {
             if let group = block.group {
                 let row = SidebarRow(title: group, symbol: block.isCollapsed ? "chevron.right" : "chevron.down",
-                                     weight: .semibold, count: block.isCollapsed ? block.total : nil)
+                                     isGroup: true, count: block.isCollapsed ? block.total : nil)
                 row.onClick = { [weak self] in self?.onGroupToggled?(group) }
                 row.onMenu = { [weak self, weak row] event in
                     guard let row, let menu = self?.groupMenu?(group) else { return }
@@ -124,7 +124,7 @@ final class SidebarView: NSView {
             }
             for workspace in block.rows {
                 let row = SidebarRow(title: workspace.name, dot: workspace.colorId.color,
-                                     indent: block.group == nil ? 0 : 14, isOn: workspace.id == new.selectedId)
+                                     indent: block.group == nil ? 0 : 16, isOn: workspace.id == new.selectedId)
                 row.onClick = { [weak self] in self?.onWorkspaceSelected?(workspace.id) }
                 row.onMenu = { [weak self] in self?.onWorkspaceMenu?(workspace.id, $0.locationInWindow) }
                 row.onDrag = { [weak self] in self?.drag(.workspace(workspace.id), $0) }
@@ -135,11 +135,12 @@ final class SidebarView: NSView {
         }
 
         if !new.tags.isEmpty {
-            stack.setCustomSpacing(16, after: stack.arrangedSubviews.last!)
+            stack.setCustomSpacing(18, after: stack.arrangedSubviews.last!)
             addHeader("標籤", accessory: nil)
             for tag in new.tags {
-                let row = SidebarRow(title: (tag.depth == 0 ? "#" : "") + tag.name, indent: CGFloat(tag.depth) * 14,
-                                     isOn: tag.state == .on, count: tag.count)
+                let row = SidebarRow(title: tag.name, symbol: tag.depth == 0 ? "number" : nil,
+                                     indent: tag.depth == 0 ? 0 : 14 + CGFloat(tag.depth) * 16,
+                                     isOn: tag.state == .on, onColor: Palette.selection, count: tag.count)
                 row.onClick = { [weak self] in self?.onTagToggled?(tag.tag) }
                 row.toolTip = tag.depth > 0 ? "#\(tag.tag)" : nil
                 row.setAccessibilityLabel("標籤 \(tag.tag)，\(tag.count) 個連結\(tag.state == .on ? "，已選取" : "")")
@@ -205,10 +206,10 @@ final class SidebarView: NSView {
         let view = NSImageView(image: image)
         view.frame = part
         view.wantsLayer = true
-        view.layer?.backgroundColor = NSColor.white.cgColor
+        view.layer?.backgroundColor = Palette.raised.cgColor
         view.layer?.cornerRadius = ThemeConstants.CornerRadius.small
         view.layer?.borderWidth = 1
-        view.layer?.borderColor = NSColor.black.withAlphaComponent(0.2).cgColor
+        view.layer?.borderColor = Palette.hairline.cgColor
         view.alphaValue = 0.95
         host.addSubview(view)
         dragImage = view
@@ -236,7 +237,7 @@ final class SidebarView: NSView {
         case .line(let y, let isIndented):
             let x: CGFloat = isIndented ? 24 : 10
             dropLine.wantsLayer = true
-            dropLine.layer?.backgroundColor = ThemeConstants.Colors.darkGray.cgColor
+            dropLine.layer?.backgroundColor = Palette.accent.cgColor
             dropLine.layer?.cornerRadius = 1.5
             dropLine.frame = NSRect(x: x, y: y - 1.5, width: stack.bounds.width - x - 10, height: 3)
             stack.addSubview(dropLine)
@@ -253,7 +254,7 @@ final class SidebarView: NSView {
     private func addHeader(_ title: String, accessory: NSButton?) {
         let label = NSTextField(labelWithString: title)
         label.font = .systemFont(ofSize: 11, weight: .semibold)
-        label.textColor = ThemeConstants.Colors.darkGray.withAlphaComponent(0.6)
+        label.textColor = Palette.ink.withAlphaComponent(0.45)
         let header = NSView()
         for view in [label, accessory].compactMap({ $0 }) {
             view.translatesAutoresizingMaskIntoConstraints = false
@@ -290,26 +291,26 @@ private final class SidebarRow: BaseControl {
     }
 
     private let isOn: Bool
+    private let onColor: NSColor
     private let title = InlineEditableTextField()
 
     init(title text: String, symbol: String? = nil, dot: NSColor? = nil, indent: CGFloat = 0,
-         weight: NSFont.Weight = .regular, isOn: Bool = false, count: Int? = nil) {
+         isGroup: Bool = false, isOn: Bool = false, onColor: NSColor = Palette.sidebarSelection, count: Int? = nil) {
         self.isOn = isOn
+        self.onColor = onColor
         super.init(frame: .zero)
-        layer?.cornerRadius = ThemeConstants.CornerRadius.small
-        let color = isOn ? NSColor.white : ThemeConstants.Colors.darkGray
+        layer?.cornerRadius = 7
+        let color = Palette.ink.withAlphaComponent(isOn ? 1 : isGroup ? 0.6 : 0.82)
 
         let icon = NSView()
         if let dot {
             icon.wantsLayer = true
             icon.layer?.backgroundColor = dot.cgColor
-            icon.layer?.cornerRadius = 6
-            icon.layer?.borderWidth = 1.5
-            icon.layer?.borderColor = (isOn ? NSColor.white : .black).withAlphaComponent(isOn ? 0.5 : 0.2).cgColor
+            icon.layer?.cornerRadius = 5
         } else if let symbol {
             let image = NSImageView(image: NSImage(systemSymbolName: symbol, accessibilityDescription: nil) ?? NSImage())
-            image.symbolConfiguration = .init(pointSize: 11, weight: .semibold)
-            image.contentTintColor = color
+            image.symbolConfiguration = .init(pointSize: isGroup ? 9 : 11, weight: .semibold)
+            image.contentTintColor = color.withAlphaComponent(0.6)
             image.translatesAutoresizingMaskIntoConstraints = false
             icon.addSubview(image)
             NSLayoutConstraint.activate([
@@ -318,28 +319,29 @@ private final class SidebarRow: BaseControl {
             ])
         }
         let hasIcon = dot != nil || symbol != nil
+        let iconSize: CGFloat = dot == nil ? 12 : 10
 
         title.text = text
-        title.font = .systemFont(ofSize: 13, weight: weight)
+        title.font = .systemFont(ofSize: isGroup ? 12 : 13, weight: isGroup ? .semibold : isOn ? .medium : .regular)
         title.textColor = color
         title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         title.textField.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
         let countLabel = NSTextField(labelWithString: count.map(String.init) ?? "")
-        countLabel.font = .monospacedDigitSystemFont(ofSize: 12, weight: .regular)
-        countLabel.textColor = color.withAlphaComponent(0.6)
+        countLabel.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
+        countLabel.textColor = Palette.ink.withAlphaComponent(0.4)
 
         for view in [icon, title, countLabel] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
         NSLayoutConstraint.activate([
-            heightAnchor.constraint(equalToConstant: 28),
-            icon.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10 + indent),
+            heightAnchor.constraint(equalToConstant: 30),
+            icon.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10 + indent + (12 - iconSize) / 2),
             icon.centerYAnchor.constraint(equalTo: centerYAnchor),
-            icon.widthAnchor.constraint(equalToConstant: hasIcon ? 12 : 0),
-            icon.heightAnchor.constraint(equalToConstant: 12),
-            title.leadingAnchor.constraint(equalTo: icon.trailingAnchor, constant: hasIcon ? 8 : 0),
+            icon.widthAnchor.constraint(equalToConstant: hasIcon ? iconSize : 0),
+            icon.heightAnchor.constraint(equalToConstant: iconSize),
+            title.leadingAnchor.constraint(equalTo: icon.trailingAnchor, constant: hasIcon ? 8 + (12 - iconSize) / 2 : 0),
             title.centerYAnchor.constraint(equalTo: centerYAnchor),
             title.trailingAnchor.constraint(equalTo: countLabel.leadingAnchor, constant: -6),
             countLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
@@ -413,7 +415,7 @@ private final class SidebarRow: BaseControl {
     }
 
     private func updateBackground() {
-        let opacity: CGFloat = isOn ? 0.85 : (isDropTarget ? 0.25 : isHovered ? 0.1 : 0)
-        layer?.backgroundColor = ThemeConstants.Colors.darkGray.withAlphaComponent(opacity).cgColor
+        let color = isDropTarget ? Palette.selection : isOn ? onColor : isHovered ? Palette.hover : .clear
+        layer?.backgroundColor = color.cgColor
     }
 }
