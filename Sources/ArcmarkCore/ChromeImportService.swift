@@ -97,6 +97,8 @@ final class ChromeImportService: Sendable {
         // Regex patterns for matching bookmark elements
         let folderPattern = try NSRegularExpression(pattern: "<DT><H3[^>]*>(.*?)</H3>", options: .caseInsensitive)
         let linkPattern = try NSRegularExpression(pattern: "<DT><A\\s+HREF=\"([^\"]*)\"[^>]*>(.*?)</A>", options: .caseInsensitive)
+        // Written by Firefox, Raindrop and this app.
+        let tagsPattern = try NSRegularExpression(pattern: "^<DT><A\\s[^>]*\\bTAGS=\"([^\"]*)\"", options: .caseInsensitive)
         let dlOpenPattern = try NSRegularExpression(pattern: "<DL>", options: .caseInsensitive)
         let dlClosePattern = try NSRegularExpression(pattern: "</DL>", options: .caseInsensitive)
 
@@ -129,7 +131,10 @@ final class ChromeImportService: Sendable {
             if let linkMatch = linkPattern.firstMatch(in: trimmed, range: range) {
                 let urlRange = Range(linkMatch.range(at: 1), in: trimmed)!
                 let titleRange = Range(linkMatch.range(at: 2), in: trimmed)!
-                let urlString = String(trimmed[urlRange])
+                let urlString = decodeHTMLEntities(String(trimmed[urlRange]))
+                let element = String(trimmed[Range(linkMatch.range, in: trimmed)!])
+                let tagsMatch = tagsPattern.firstMatch(in: element, range: NSRange(element.startIndex..., in: element))
+                let tags = tagsMatch.map { decodeHTMLEntities(String(element[Range($0.range(at: 1), in: element)!])) } ?? ""
                 var title = decodeHTMLEntities(String(trimmed[titleRange]))
 
                 if title.isEmpty {
@@ -148,7 +153,8 @@ final class ChromeImportService: Sendable {
                     id: UUID(),
                     title: title,
                     url: urlString,
-                    faviconPath: nil
+                    faviconPath: nil,
+                    tags: Tags.normalize(tags.components(separatedBy: ","))
                 )
                 stack[stack.count - 1].append(.link(link))
                 continue

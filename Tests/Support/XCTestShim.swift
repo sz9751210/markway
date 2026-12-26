@@ -53,3 +53,9 @@ public func XCTUnwrap<T>(_ v: @autoclosure () throws -> T?, _ m: @autoclosure ()
     XCTFail("unexpected nil \(m())", file: file, line: line)
     throw UnwrapError()
 }
+
+public func XCTAssertThrowsError<T>(_ expression: @autoclosure () throws -> T, _ message: String = "", file: StaticString = #filePath, line: UInt = #line) {
+    let threw: Bool
+    do { _ = try expression(); threw = false } catch { threw = true }
+    XCTAssertTrue(threw, message.isEmpty ? "expected an error" : message, file: file, line: line)
+}

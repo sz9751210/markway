@@ -125,6 +125,12 @@ final class DataStore {
         }
     }
 
+    /// Named differently from the automatic backups, so it is never rotated away.
+    func saveBeforeRestore(_ data: Data) throws {
+        let name = "before-restore-\(backupTimestampFormatter.string(from: Date())).json"
+        try data.write(to: backupsDirectory().appendingPathComponent(name), options: [.atomic])
+    }
+
     private func backupsDirectory() -> URL {
         let backupsURL = baseDirectory.appendingPathComponent("Backups", isDirectory: true)
         if !fileManager.fileExists(atPath: backupsURL.path) {

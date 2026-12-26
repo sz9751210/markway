@@ -9,7 +9,7 @@
 </div>
 
 <p align="center">
-  <img src="./docs/images/markway.png" alt="Markway work and personal workspaces, and tag filtering" width="1000" />
+  <img src="./docs/images/markway.png" alt="Markway main window: workspace groups and tags on the left, bookmarks on the right" width="1000" />
 </p>
 
 > The app's interface is in Traditional Chinese. Menu names are shown below as they appear in the app.
@@ -21,6 +21,8 @@
 - **Search everywhere**: press `⌘F` to search every workspace, `↑` `↓` to choose and `Enter` to open in the right browser
 - **Direct import**: reads bookmarks from installed browsers without an export, and never changes them
 - **Sidebar mode**: attach to a browser window, or use it as a standalone window
+- **Workspace groups**: workspaces are listed on the left and can be grouped and collapsed
+- **Export and backup**: export HTML for any browser, or save a full backup to restore later
 - **Local data**: bookmarks live in one JSON file, with no account
 
 ## Quick Start

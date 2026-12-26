@@ -108,7 +108,7 @@ final class TutorialWindowController: NSWindowController {
             bodyLabel.stringValue = """
             Markway 用「工作區」分開不同用途的書籤，例如個人和公司。
 
-            點主視窗上方的名稱可以切換工作區，點書籤就會開啟網站。
+            點左側（視窗較窄時在上方）的名稱可以切換工作區，點書籤就會開啟網站。
 
             第一次使用時，已經放好一些常用網站當範例。不需要的話，在書籤上按右鍵就能刪除。
             """

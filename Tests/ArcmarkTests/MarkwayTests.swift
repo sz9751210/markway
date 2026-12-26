@@ -88,6 +88,114 @@ final class MarkwayTests: XCTestCase {
         XCTAssertEqual(titles(NodeFiltering.filter(nodes: nodes, query: "google 找不到")), [])
     }
 
+    // MARK: - Workspace groups
+
+    private func grouped() -> (AppModel, DataStore) {
+        let (model, store) = makeModel()
+        model.renameWorkspace(id: model.workspaces[0].id, newName: "A")
+        for name in ["B", "C", "D"] { model.createWorkspace(name: name, colorId: .ember) }
+        return (model, store)
+    }
+
+    private func id(_ name: String, _ model: AppModel) -> UUID { model.workspaces.first { $0.name == name }!.id }
+    private func order(_ model: AppModel) -> String { model.workspaces.map(\.name).joined() }
+
+    func testGroupMembersStayTogether() {
+        let (model, store) = grouped()
+        model.setWorkspaceGroup(id: id("A", model), group: "G")
+        XCTAssertEqual(order(model), "ABCD")
+        model.setWorkspaceGroup(id: id("D", model), group: "G")
+        XCTAssertEqual(order(model), "ADBC")
+        model.reorderWorkspace(id: id("C", model), toIndex: 1)
+        XCTAssertEqual(order(model), "ADCB")
+        XCTAssertEqual(store.load().workspaces.map(\.group), ["G", "G", nil, nil])
+        model.setWorkspaceGroup(id: id("A", model), group: nil)
+        XCTAssertEqual(order(model), "DACB")
+    }
+
+    func testMovingStepsOverGroupsAndStaysInside() {
+        let (model, _) = grouped()
+        model.setWorkspaceGroup(id: id("B", model), group: "G")
+        model.setWorkspaceGroup(id: id("C", model), group: "G")
+        model.moveWorkspace(id: id("A", model), direction: .right)
+        XCTAssertEqual(order(model), "BCAD")
+        model.moveWorkspace(id: id("A", model), direction: .left)
+        XCTAssertEqual(order(model), "ABCD")
+        XCTAssertFalse(model.canMoveWorkspace(id: id("B", model), direction: .left))
+        model.moveWorkspace(id: id("B", model), direction: .right)
+        XCTAssertEqual(order(model), "ACBD")
+        model.moveGroup("G", by: 1)
+        XCTAssertEqual(order(model), "ADCB")
+        XCTAssertFalse(model.canMoveGroup("G", by: 1))
+    }
+
+    func testRenameMergeAndDissolveGroups() {
+        let (model, _) = grouped()
+        model.setWorkspaceGroup(id: id("A", model), group: "G")
+        model.setWorkspaceGroup(id: id("D", model), group: "H")
+        model.toggleGroup("H")
+        model.renameGroup("H", to: "G")
+        XCTAssertEqual(order(model), "ADBC")
+        XCTAssertEqual(model.state.collapsedGroups, ["G"])
+        let blocks = SidebarContent.blocks(for: model.workspaces, collapsed: ["G"], selectedId: id("D", model))
+        XCTAssertEqual(blocks.map { $0.rows.map(\.name).joined() }, ["D", "B", "C"])
+        XCTAssertEqual(blocks[0].total, 2)
+        model.dissolveGroup("G")
+        XCTAssertTrue(model.state.collapsedGroups.isEmpty && model.workspaces.allSatisfy { $0.group == nil })
+        XCTAssertEqual(order(model), "ADBC")
+    }
+
+    // MARK: - Export and backup
+
+    func testExportedHTMLImportsBackWithFoldersAndTags() async throws {
+        let odd = link("A <b> & \"c\"", "https://example.com/?a=1&b=2", tags: ["開發/前端", "x"])
+        let pinned = Link(id: UUID(), title: "Pinned", url: "https://pin.example")
+        let workspace = Workspace(id: UUID(), name: "Work", colorId: .ember, items: [
+            .folder(Folder(id: UUID(), name: "F & G", children: [odd, .note(Note(id: UUID(), title: "Note"))], isExpanded: false)), link("Plain")
+        ], pinnedLinks: [pinned])
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).html")
+        func roundTrip(_ workspaces: [Workspace]) async throws -> [Node] {
+            try BookmarkExporter.html(for: workspaces).write(to: file, atomically: true, encoding: .utf8)
+            return try await ChromeImportService.shared.importFromChrome(fileURL: file).get().workspace.nodes
+        }
+        let nodes = try await roundTrip([workspace])
+        XCTAssertEqual(nodes.map(\.displayName), ["Pinned", "F & G", "Plain"])
+        let links = Tags.links(in: nodes)
+        XCTAssertEqual(links[1].title, "A <b> & \"c\"")
+        XCTAssertEqual(links[1].url, "https://example.com/?a=1&b=2")
+        XCTAssertEqual(links[1].tags, ["開發/前端", "x"])
+        XCTAssertEqual(BookmarkExporter.linkCount(in: [workspace]), 3)
+        let several = try await roundTrip([workspace, workspace])
+        XCTAssertEqual(several.map(\.displayName), ["Work", "Work"])
+    }
+
+    func testBackupRestoresEverythingAndKeepsPreviousData() throws {
+        let (source, _) = makeModel()
+        source.addSamplesIfUntouched()
+        source.setWorkspaceBrowser(id: source.workspaces[1].id, bundleId: "com.example", profile: "P")
+        source.setWorkspaceGroup(id: source.workspaces[0].id, group: "G")
+        let note = source.addNote(title: "N", parentId: nil)
+        try source.noteStorage.write(id: note, content: "hello")
+        let data = try source.makeBackup().encoded()
+
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let target = AppModel(store: DataStore(baseDirectory: directory))
+        target.addLink(urlString: "https://old.example", title: "Old", parentId: nil)
+        try target.restore(Backup.read(data))
+        XCTAssertEqual(target.workspaces, source.workspaces)
+        XCTAssertEqual(target.noteStorage.read(id: note), "hello")
+        XCTAssertEqual(DataStore(baseDirectory: directory).load().workspaces, source.workspaces)
+        let backups = try FileManager.default.contentsOfDirectory(at: directory.appendingPathComponent("Backups"), includingPropertiesForKeys: nil)
+        let saved = try Backup.read(Data(contentsOf: backups.first { $0.lastPathComponent.hasPrefix("before-restore-") }!))
+        XCTAssertEqual(Tags.links(in: saved.state.workspaces.flatMap(\.items)).map(\.title), ["Old"])
+    }
+
+    func testBackupRejectsOtherFiles() {
+        XCTAssertThrowsError(try Backup.read(Data("{}".utf8)))
+        XCTAssertThrowsError(try Backup.read(Data("{\"markwayBackup\": 99}".utf8)))
+        XCTAssertThrowsError(try Backup.read(Data("<html>".utf8)))
+    }
+
     // MARK: - Samples
 
     func testSamplesFillOnlyAnUntouchedInstallation() {

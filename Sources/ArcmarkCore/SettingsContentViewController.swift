@@ -58,6 +58,10 @@ final class SettingsContentViewController: NSViewController {
 
     // App Version section
     private let versionLabel = NSTextField(labelWithString: "")
+    private let exportButton = SettingsActionButton(title: "匯出成 HTML…")
+    private let backupButton = SettingsActionButton(title: "建立完整備份…")
+    private let restoreButton = SettingsActionButton(title: "從備份還原…")
+    private let exportStatusLabel = NSTextField(wrappingLabelWithString: "匯出的 HTML 檔可以匯入其他瀏覽器。完整備份還包含筆記、標籤、顏色和瀏覽器設定。")
     private let checkForUpdatesButton = SettingsActionButton(title: "檢查更新…")
     var updater: AppUpdater? {
         didSet { checkForUpdatesButton.isHidden = updater == nil }
@@ -393,6 +397,36 @@ final class SettingsContentViewController: NSViewController {
         let separator5 = createSeparator()
         let versionHeader = createSectionHeader("版本")
         contentView.addSubview(separator5)
+
+        let exportHeader = createSectionHeader("匯出與備份")
+        let separator6 = createSeparator()
+        for (button, action) in [(exportButton, #selector(exportHTML)), (backupButton, #selector(saveBackup)), (restoreButton, #selector(restoreBackup))] {
+            button.target = self
+            button.action = action
+        }
+        exportStatusLabel.font = NSFont.systemFont(ofSize: 11)
+        exportStatusLabel.textColor = regularTextColor
+        let exportViews: [NSView] = [exportHeader, exportButton, backupButton, restoreButton, exportStatusLabel, separator6]
+        for view in exportViews {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            contentView.addSubview(view)
+            view.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: horizontalPadding).isActive = true
+            if view !== exportHeader {
+                view.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -horizontalPadding).isActive = true
+            }
+        }
+        for button in [exportButton, backupButton, restoreButton] {
+            button.heightAnchor.constraint(equalToConstant: 36).isActive = true
+        }
+        NSLayoutConstraint.activate([
+            exportHeader.topAnchor.constraint(equalTo: separator5.bottomAnchor, constant: sectionSpacing),
+            exportButton.topAnchor.constraint(equalTo: exportHeader.bottomAnchor, constant: sectionHeaderSpacing),
+            backupButton.topAnchor.constraint(equalTo: exportButton.bottomAnchor, constant: itemSpacing),
+            restoreButton.topAnchor.constraint(equalTo: backupButton.bottomAnchor, constant: itemSpacing),
+            exportStatusLabel.topAnchor.constraint(equalTo: restoreButton.bottomAnchor, constant: itemSpacing),
+            separator6.topAnchor.constraint(equalTo: exportStatusLabel.bottomAnchor, constant: sectionSpacing),
+            separator6.heightAnchor.constraint(equalToConstant: 1)
+        ])
         contentView.addSubview(versionHeader)
         contentView.addSubview(versionLabel)
         checkForUpdatesButton.target = self
@@ -567,7 +601,7 @@ final class SettingsContentViewController: NSViewController {
 
             // App Version Header
             versionHeader.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: horizontalPadding),
-            versionHeader.topAnchor.constraint(equalTo: separator5.bottomAnchor, constant: sectionSpacing),
+            versionHeader.topAnchor.constraint(equalTo: separator6.bottomAnchor, constant: sectionSpacing),
 
             // Version Label
             versionLabel.leadingAnchor.constraint(equalTo: versionHeader.leadingAnchor),
@@ -877,6 +911,36 @@ final class SettingsContentViewController: NSViewController {
     }
 
 
+    @objc private func exportHTML() {
+        guard let appModel else { return }
+        let menu = NSMenu()
+        menu.addItem(ActionMenuItem(title: "所有工作區") { [weak self] in
+            self?.showExportStatus(ExportPanel.exportHTML(appModel.workspaces))
+        })
+        menu.addItem(.separator())
+        for workspace in appModel.workspaces {
+            menu.addItem(ActionMenuItem(title: workspace.name) { [weak self] in
+                self?.showExportStatus(ExportPanel.exportHTML([workspace]))
+            })
+        }
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: exportButton.bounds.maxY), in: exportButton)
+    }
+
+    @objc private func saveBackup() {
+        guard let appModel else { return }
+        showExportStatus(ExportPanel.saveBackup(of: appModel))
+    }
+
+    @objc private func restoreBackup() {
+        guard let appModel else { return }
+        showExportStatus(ExportPanel.restoreBackup(into: appModel))
+        reloadWorkspaces()
+    }
+
+    private func showExportStatus(_ message: String?) {
+        if let message { exportStatusLabel.stringValue = message }
+    }
+
     @objc private func checkForUpdates() {
         updater?.checkForUpdates()
     }
@@ -982,13 +1046,8 @@ final class SettingsContentViewController: NSViewController {
     private func applyChromeImport(_ result: ChromeImportResult) {
         guard let appModel = appModel else { return }
 
-        // Create the workspace (this internally selects it for node insertion)
-        _ = appModel.createWorkspace(name: result.workspace.name, colorId: result.workspace.colorId)
-
-        // Add all nodes to the new workspace
-        for node in result.workspace.nodes {
-            addNodeToWorkspace(node, parentId: nil, appModel: appModel)
-        }
+        appModel.createWorkspace(name: result.workspace.name, colorId: result.workspace.colorId,
+                                 items: result.workspace.nodes, browserBundleId: nil, profile: nil)
 
         // Don't call selectWorkspace — it sets isSettingsSelected=false and navigates away.
         // The new workspace is already selected; when the user leaves settings they'll see it.

@@ -164,6 +164,7 @@ final class AppModel {
     func deleteWorkspace(id: UUID) {
         guard state.workspaces.count > 1 else { return }
         state.workspaces.removeAll { $0.id == id }
+        dropUnusedCollapsedGroups()
         if state.selectedWorkspaceId == id {
             state.selectedWorkspaceId = state.workspaces.first?.id
             if let newId = state.selectedWorkspaceId {
@@ -173,21 +174,102 @@ final class AppModel {
         persist()
     }
 
+    func canMoveWorkspace(id: UUID, direction: WorkspaceMoveDirection) -> Bool {
+        WorkspaceGroups.moving(id, by: direction == .left ? -1 : 1, in: state.workspaces) != nil
+    }
+
     func moveWorkspace(id: UUID, direction: WorkspaceMoveDirection) {
-        guard let currentIndex = state.workspaces.firstIndex(where: { $0.id == id }) else { return }
+        guard let moved = WorkspaceGroups.moving(id, by: direction == .left ? -1 : 1, in: state.workspaces) else { return }
+        state.workspaces = moved
+        persist()
+    }
 
-        let newIndex: Int
-        switch direction {
-        case .left:
-            guard currentIndex > 0 else { return }
-            newIndex = currentIndex - 1
-        case .right:
-            guard currentIndex < state.workspaces.count - 1 else { return }
-            newIndex = currentIndex + 1
+    // MARK: - Workspace groups
+
+    /// Puts a workspace at the end of a group, creating the group if needed. `nil` takes it out of its group.
+    func setWorkspaceGroup(id: UUID, group: String?) {
+        guard let index = state.workspaces.firstIndex(where: { $0.id == id }), state.workspaces[index].group != group else { return }
+        var workspace = state.workspaces.remove(at: index)
+        // Joining goes after the group's last member; leaving goes after the old group's last member.
+        let neighbours = group ?? workspace.group
+        let last = state.workspaces.lastIndex { $0.group == neighbours }
+        workspace.group = group
+        state.workspaces.insert(workspace, at: last.map { $0 + 1 } ?? index)
+        if let group { state.collapsedGroups.remove(group) }
+        dropUnusedCollapsedGroups()
+        persist()
+    }
+
+    /// Renaming to an existing name merges the two groups.
+    func renameGroup(_ name: String, to newName: String) {
+        guard name != newName else { return }
+        for index in state.workspaces.indices where state.workspaces[index].group == name {
+            state.workspaces[index].group = newName
         }
+        if state.collapsedGroups.remove(name) != nil { state.collapsedGroups.insert(newName) }
+        state.workspaces = WorkspaceGroups.gathered(state.workspaces)
+        persist()
+    }
 
-        let workspace = state.workspaces.remove(at: currentIndex)
-        state.workspaces.insert(workspace, at: newIndex)
+    /// Removes the group and keeps its workspaces.
+    func dissolveGroup(_ name: String) {
+        for index in state.workspaces.indices where state.workspaces[index].group == name {
+            state.workspaces[index].group = nil
+        }
+        dropUnusedCollapsedGroups()
+        persist()
+    }
+
+    func toggleGroup(_ name: String) {
+        if state.collapsedGroups.remove(name) == nil { state.collapsedGroups.insert(name) }
+        persist()
+    }
+
+    func canMoveGroup(_ name: String, by offset: Int) -> Bool {
+        WorkspaceGroups.movingGroup(name, by: offset, in: state.workspaces) != nil
+    }
+
+    func moveGroup(_ name: String, by offset: Int) {
+        guard let moved = WorkspaceGroups.movingGroup(name, by: offset, in: state.workspaces) else { return }
+        state.workspaces = moved
+        persist()
+    }
+
+    private func dropUnusedCollapsedGroups() {
+        state.collapsedGroups.formIntersection(WorkspaceGroups.names(state.workspaces))
+    }
+
+    // MARK: - Backup
+
+    func makeBackup() -> Backup {
+        func noteIds(_ nodes: [Node]) -> [UUID] {
+            nodes.flatMap { node -> [UUID] in
+                switch node {
+                case .note(let note): return [note.id]
+                case .folder(let folder): return noteIds(folder.children)
+                case .link: return []
+                }
+            }
+        }
+        let ids = state.workspaces.flatMap { noteIds($0.items) }
+        let notes = ids.map { ($0.uuidString, noteStorage.read(id: $0)) }
+        return Backup(state: state, notes: Dictionary(notes, uniquingKeysWith: { first, _ in first }))
+    }
+
+    /// Replaces everything with the backup, after saving the current data next to the automatic backups.
+    func restore(_ backup: Backup) throws {
+        try store.saveBeforeRestore(makeBackup().encoded())
+        for (id, content) in backup.notes {
+            guard let id = UUID(uuidString: id) else { continue }
+            try noteStorage.write(id: id, content: content)
+        }
+        let staysInSettings = state.isSettingsSelected
+        state = backup.state
+        state.workspaces = WorkspaceGroups.gathered(state.workspaces)
+        state.isSettingsSelected = staysInSettings
+        let selected = state.workspaces.first { $0.id == state.selectedWorkspaceId } ?? state.workspaces.first
+        state.selectedWorkspaceId = staysInSettings ? nil : selected?.id
+        UserDefaults.standard.set(selected?.id.uuidString, forKey: UserDefaultsKeys.lastSelectedWorkspaceId)
         persist()
     }
 
@@ -198,6 +280,7 @@ final class AppModel {
 
         let workspace = state.workspaces.remove(at: currentIndex)
         state.workspaces.insert(workspace, at: toIndex)
+        state.workspaces = WorkspaceGroups.gathered(state.workspaces)
         persist()
     }
 

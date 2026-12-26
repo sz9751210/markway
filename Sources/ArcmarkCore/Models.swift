@@ -5,6 +5,8 @@ struct AppState: Codable, Equatable {
     var workspaces: [Workspace]
     var selectedWorkspaceId: UUID?
     var isSettingsSelected: Bool
+    /// Workspace groups shown closed in the sidebar.
+    var collapsedGroups: Set<String> = []
 
     init(schemaVersion: Int, workspaces: [Workspace], selectedWorkspaceId: UUID?, isSettingsSelected: Bool) {
         self.schemaVersion = schemaVersion
@@ -19,6 +21,7 @@ struct AppState: Codable, Equatable {
         workspaces = try container.decode([Workspace].self, forKey: .workspaces)
         selectedWorkspaceId = try container.decodeIfPresent(UUID.self, forKey: .selectedWorkspaceId)
         isSettingsSelected = try container.decodeIfPresent(Bool.self, forKey: .isSettingsSelected) ?? false
+        collapsedGroups = try container.decodeIfPresent(Set<String>.self, forKey: .collapsedGroups) ?? []
     }
 }
 
@@ -31,6 +34,8 @@ struct Workspace: Codable, Identifiable, Equatable {
     var browserProfiles: [String: String]
     /// Browser that opens this workspace's links. `nil` follows the app-wide default browser.
     var browserBundleId: String?
+    /// Name of the group it is listed under. Members of a group are kept next to each other.
+    var group: String?
 
     static let maxPinnedLinks = ThemeConstants.Sizing.pinnedTileColumns * ThemeConstants.Sizing.pinnedTileMaxRows
 
@@ -52,6 +57,7 @@ struct Workspace: Codable, Identifiable, Equatable {
         items = try container.decode([Node].self, forKey: .items)
         pinnedLinks = try container.decodeIfPresent([Link].self, forKey: .pinnedLinks) ?? []
         browserBundleId = try container.decodeIfPresent(String.self, forKey: .browserBundleId)
+        group = try container.decodeIfPresent(String.self, forKey: .group)
 
         // Support new format (browserProfiles dictionary) and migrate old format
         if let profiles = try container.decodeIfPresent([String: String].self, forKey: .browserProfiles) {
@@ -65,7 +71,7 @@ struct Workspace: Codable, Identifiable, Equatable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, colorId, items, pinnedLinks, browserProfiles, browserBundleId
+        case id, name, colorId, items, pinnedLinks, browserProfiles, browserBundleId, group
         // Legacy keys for backward compatibility decoding
         case browserProfile, browserProfileBundleId
     }
@@ -79,6 +85,7 @@ struct Workspace: Codable, Identifiable, Equatable {
         try container.encode(pinnedLinks, forKey: .pinnedLinks)
         try container.encode(browserProfiles, forKey: .browserProfiles)
         try container.encodeIfPresent(browserBundleId, forKey: .browserBundleId)
+        try container.encodeIfPresent(group, forKey: .group)
     }
 }
 

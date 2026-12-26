@@ -17,8 +17,11 @@ final class MainViewController: NSViewController {
     private let workspaceSwitcher = WorkspaceSwitcherView(style: .defaultStyle)
     private let searchField = SearchBarView(style: .defaultSearch)
     private let tagBar = TagBarView()
-    private let tagSidebar = TagSidebarView()
+    private let sidebar = SidebarView()
+    private let topBar = NSView()
     private var contentLeading: NSLayoutConstraint?
+    private var settingsTopNarrow: NSLayoutConstraint?
+    private var settingsTopWide: NSLayoutConstraint?
     private var isWide = false
     private let pinnedTabsView = PinnedTabsView()
     private let scheduledLinksAccordion = ScheduledLinksAccordionView()
@@ -128,9 +131,16 @@ final class MainViewController: NSViewController {
             self.searchField.text = ""
             _ = self.searchCoordinator.clearAll()
         }
-        tagSidebar.translatesAutoresizingMaskIntoConstraints = false
-        tagSidebar.isHidden = true
-        tagSidebar.onToggle = tagBar.onToggle
+        sidebar.translatesAutoresizingMaskIntoConstraints = false
+        sidebar.isHidden = true
+        sidebar.onTagToggled = tagBar.onToggle
+        sidebar.onWorkspaceSelected = workspaceSwitcher.onWorkspaceSelected
+        sidebar.onWorkspaceMenu = workspaceSwitcher.onWorkspaceRightClick
+        sidebar.onWorkspaceRename = workspaceSwitcher.onWorkspaceRename
+        sidebar.onAddWorkspace = workspaceSwitcher.onAddWorkspace
+        sidebar.onSettingsSelected = workspaceSwitcher.onSettingsSelected
+        sidebar.onGroupToggled = { [weak self] in self?.model.toggleGroup($0) }
+        sidebar.groupMenu = { [weak self] in self?.menu(forGroup: $0) ?? NSMenu() }
 
         // Pinned tabs
         pinnedTabsView.onLinkClicked = { [weak self] linkId in
@@ -155,7 +165,6 @@ final class MainViewController: NSViewController {
         settingsViewController.view.isHidden = true
 
         // Layout
-        let topBar = NSView()
         topBar.translatesAutoresizingMaskIntoConstraints = false
         topBar.addSubview(workspaceSwitcher)
 
@@ -197,10 +206,10 @@ final class MainViewController: NSViewController {
         stack.alignment = .centerX
 
         view.addSubview(stack)
-        view.addSubview(tagSidebar)
+        view.addSubview(sidebar)
         view.addSubview(settingsViewController.view)
 
-        let contentLeading = clipContainer.leadingAnchor.constraint(equalTo: stack.leadingAnchor)
+        let contentLeading = stack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: LayoutConstants.windowPadding)
         self.contentLeading = contentLeading
         // Fills the window up to a readable width.
         let settingsWidth = settingsViewController.view.widthAnchor.constraint(equalTo: stack.widthAnchor)
@@ -228,13 +237,13 @@ final class MainViewController: NSViewController {
             contentStack.bottomAnchor.constraint(equalTo: clipContainer.bottomAnchor),
 
             // Clip container fills width of outer stack
-            contentLeading,
-            tagSidebar.leadingAnchor.constraint(equalTo: stack.leadingAnchor),
-            tagSidebar.topAnchor.constraint(equalTo: clipContainer.topAnchor),
-            tagSidebar.bottomAnchor.constraint(equalTo: clipContainer.bottomAnchor),
+            clipContainer.leadingAnchor.constraint(equalTo: stack.leadingAnchor),
+            sidebar.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: LayoutConstants.windowPadding),
+            sidebar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: LayoutConstants.windowPadding),
+            sidebar.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -LayoutConstants.windowPadding),
             clipContainer.trailingAnchor.constraint(equalTo: stack.trailingAnchor),
 
-            stack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: LayoutConstants.windowPadding),
+            contentLeading,
             stack.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -LayoutConstants.windowPadding),
             stack.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: LayoutConstants.windowPadding),
             stack.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -LayoutConstants.windowPadding),
@@ -254,12 +263,16 @@ final class MainViewController: NSViewController {
             scheduledLinksAccordion.trailingAnchor.constraint(equalTo: contentStack.trailingAnchor, constant: -2),
         ])
 
+        settingsTopNarrow = settingsViewController.view.topAnchor.constraint(equalTo: topBar.bottomAnchor, constant: 10)
+        settingsTopWide = settingsViewController.view.topAnchor.constraint(
+            equalTo: view.safeAreaLayoutGuide.topAnchor, constant: LayoutConstants.windowPadding)
+        settingsTopNarrow?.isActive = true
+
         // Settings view constraints
         NSLayoutConstraint.activate([
             settingsViewController.view.centerXAnchor.constraint(equalTo: stack.centerXAnchor),
             settingsViewController.view.widthAnchor.constraint(lessThanOrEqualToConstant: LayoutConstants.settingsMaxWidth),
             settingsWidth,
-            settingsViewController.view.topAnchor.constraint(equalTo: topBar.bottomAnchor, constant: 10),
             settingsViewController.view.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -LayoutConstants.windowPadding)
         ])
     }
@@ -521,10 +534,26 @@ final class MainViewController: NSViewController {
     private func updateTags(_ tags: [TagCount]) {
         let picked = searchCoordinator.selectedTags
         tagBar.update(Tags.barItems(tags, picked: picked))
-        tagSidebar.update(Tags.barItems(tags, picked: picked, expandAll: true))
+        updateSidebar(tags: Tags.barItems(tags, picked: picked, expandAll: true))
         tagBar.isHidden = isWide || tags.isEmpty
-        tagSidebar.isHidden = !isWide || tags.isEmpty
-        contentLeading?.constant = tagSidebar.isHidden ? 0 : TagSidebarView.width + 12
+    }
+
+    private func updateSidebar(tags: [TagBarItem]) {
+        let selectedId = model.state.isSettingsSelected ? nil : model.currentWorkspace.id
+        sidebar.update(SidebarContent(
+            blocks: SidebarContent.blocks(for: model.workspaces, collapsed: model.state.collapsedGroups, selectedId: selectedId),
+            tags: tags, selectedId: selectedId
+        ))
+    }
+
+    /// Wide windows use the sidebar; narrow ones use the row of workspaces and tags at the top.
+    private func applyLayout() {
+        sidebar.isHidden = !isWide
+        topBar.isHidden = isWide
+        contentLeading?.constant = LayoutConstants.windowPadding + (isWide ? SidebarView.width + 12 : 0)
+        let (on, off) = isWide ? (settingsTopWide, settingsTopNarrow) : (settingsTopNarrow, settingsTopWide)
+        off?.isActive = false
+        on?.isActive = true
     }
 
     override func viewWillLayout() {
@@ -532,9 +561,8 @@ final class MainViewController: NSViewController {
         let wide = view.bounds.width >= LayoutConstants.wideLayoutWidth
         guard wide != isWide else { return }
         isWide = wide
-        if !model.state.isSettingsSelected {
-            updateTags(Tags.counts(in: model.currentWorkspace.items))
-        }
+        applyLayout()
+        tagBar.isHidden = wide || model.state.isSettingsSelected || Tags.counts(in: model.currentWorkspace.items).isEmpty
     }
 
     /// Goes to the search field, leaving Settings if it is open.
@@ -608,7 +636,7 @@ final class MainViewController: NSViewController {
         // Hide workspace content
         searchField.isHidden = true
         tagBar.isHidden = true
-        tagSidebar.isHidden = true
+        updateSidebar(tags: [])
         pinnedTabsView.isHidden = true
         scheduledLinksAccordion.isHidden = true
         pasteButton.isHidden = true
@@ -660,9 +688,9 @@ final class MainViewController: NSViewController {
 
         let menu = NSMenu()
         let canDelete = model.workspaces.count > 1
-        guard let workspaceIndex = model.workspaces.firstIndex(where: { $0.id == workspaceId }) else { return }
-        let canMoveLeft = workspaceIndex > 0
-        let canMoveRight = workspaceIndex < model.workspaces.count - 1
+        guard let workspace = model.workspaces.first(where: { $0.id == workspaceId }) else { return }
+        let canMoveLeft = model.canMoveWorkspace(id: workspaceId, direction: .left)
+        let canMoveRight = model.canMoveWorkspace(id: workspaceId, direction: .right)
 
         let renameItem = NSMenuItem(title: "重新命名工作區…", action: #selector(renameWorkspaceFromMenu), keyEquivalent: "")
         renameItem.target = self
@@ -689,17 +717,28 @@ final class MainViewController: NSViewController {
         }
         menu.addItem(browserItem)
 
+        let groupItem = NSMenuItem(title: "群組", action: nil, keyEquivalent: "")
+        groupItem.submenu = groupSubmenu(for: workspace)
+        menu.addItem(groupItem)
+
+        menu.addItem(ActionMenuItem(title: "匯出成 HTML…") { [weak self] in
+            guard let self, let message = ExportPanel.exportHTML([workspace]) else { return }
+            let alert = NSAlert()
+            alert.messageText = message
+            if let window = self.view.window { alert.beginSheetModal(for: window) } else { alert.runModal() }
+        })
+
         if canMoveLeft || canMoveRight {
             menu.addItem(NSMenuItem.separator())
 
             if canMoveLeft {
-                let moveLeftItem = NSMenuItem(title: "往左移", action: #selector(moveWorkspaceLeft), keyEquivalent: "")
+                let moveLeftItem = NSMenuItem(title: isWide ? "往上移" : "往左移", action: #selector(moveWorkspaceLeft), keyEquivalent: "")
                 moveLeftItem.target = self
                 menu.addItem(moveLeftItem)
             }
 
             if canMoveRight {
-                let moveRightItem = NSMenuItem(title: "往右移", action: #selector(moveWorkspaceRight), keyEquivalent: "")
+                let moveRightItem = NSMenuItem(title: isWide ? "往下移" : "往右移", action: #selector(moveWorkspaceRight), keyEquivalent: "")
                 moveRightItem.target = self
                 menu.addItem(moveRightItem)
             }
@@ -718,9 +757,56 @@ final class MainViewController: NSViewController {
         }
     }
 
+    private func groupSubmenu(for workspace: Workspace) -> NSMenu {
+        let menu = NSMenu()
+        menu.addItem(ActionMenuItem(title: "不分組", isOn: workspace.group == nil) { [weak self] in
+            self?.model.setWorkspaceGroup(id: workspace.id, group: nil)
+        })
+        let names = WorkspaceGroups.names(model.workspaces)
+        if !names.isEmpty { menu.addItem(.separator()) }
+        for name in names {
+            menu.addItem(ActionMenuItem(title: name, isOn: workspace.group == name) { [weak self] in
+                self?.model.setWorkspaceGroup(id: workspace.id, group: name)
+            })
+        }
+        menu.addItem(.separator())
+        menu.addItem(ActionMenuItem(title: "新增群組…") { [weak self] in
+            guard let name = TextPrompt.run(title: "新群組的名稱", confirm: "新增") else { return }
+            self?.model.setWorkspaceGroup(id: workspace.id, group: name)
+        })
+        return menu
+    }
+
+    private func menu(forGroup name: String) -> NSMenu {
+        let menu = NSMenu()
+        menu.addItem(ActionMenuItem(title: "在群組中新增工作區") { [weak self] in
+            guard let self else { return }
+            let id = self.model.createWorkspace(name: "未命名工作區", colorId: .randomColor())
+            self.scheduleWorkspaceInlineRename(for: id)
+            self.model.setWorkspaceGroup(id: id, group: name)
+        })
+        menu.addItem(ActionMenuItem(title: "重新命名群組…") { [weak self] in
+            guard let newName = TextPrompt.run(title: "群組名稱", value: name) else { return }
+            self?.model.renameGroup(name, to: newName)
+        })
+        menu.addItem(.separator())
+        for (title, offset) in [("往上移", -1), ("往下移", 1)] where model.canMoveGroup(name, by: offset) {
+            menu.addItem(ActionMenuItem(title: title) { [weak self] in self?.model.moveGroup(name, by: offset) })
+        }
+        menu.addItem(ActionMenuItem(title: "解散群組（保留工作區）") { [weak self] in self?.model.dissolveGroup(name) })
+        return menu
+    }
+
+    private func beginWorkspaceRename(_ id: UUID) {
+        if isWide {
+            sidebar.beginInlineRename(workspaceId: id)
+        } else {
+            workspaceSwitcher.beginInlineRename(workspaceId: id)
+        }
+    }
+
     @objc private func renameWorkspaceFromMenu() {
-        let workspace = model.currentWorkspace
-        workspaceSwitcher.beginInlineRename(workspaceId: workspace.id)
+        beginWorkspaceRename(model.currentWorkspace.id)
     }
 
     @objc private func changeColorTo(_ sender: NSMenuItem) {
@@ -822,7 +908,7 @@ final class MainViewController: NSViewController {
 
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
-            self.workspaceSwitcher.beginInlineRename(workspaceId: workspaceId)
+            self.beginWorkspaceRename(workspaceId)
         }
     }
 
