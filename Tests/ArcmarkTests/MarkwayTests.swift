@@ -341,6 +341,19 @@ final class MarkwayTests: XCTestCase {
         XCTAssertEqual(model.workspaces.first { $0.id == home }?.items.count, 0)
     }
 
+    func testTagDraftAddsAndSuggests() {
+        var draft = TagDraft(tags: ["Work"], known: ["開發", "開發/前端", "Work", "News", "Homework"])
+        XCTAssertEqual(draft.suggestions(""), ["開發", "開發/前端", "News", "Homework"])
+        XCTAssertEqual(draft.suggestions("work"), ["Homework"])
+        XCTAssertEqual(draft.suggestions("#前"), ["開發/前端"])
+        draft.add("news， #new/one、WORK,")
+        XCTAssertEqual(draft.tags, ["Work", "News", "new/one"])
+        draft.remove("Work")
+        XCTAssertEqual(draft.suggestions("w").first, "Work")
+        draft.add("  ")
+        XCTAssertEqual(draft.tags, ["News", "new/one"])
+    }
+
     // MARK: - Search window
 
     func testGlobalSearchFindsEverythingAndRanksTitles() {

@@ -47,6 +47,8 @@ final class MainViewController: NSViewController {
     private var isReloadScheduled = false
     private var hasLoaded = false
     private var lastWorkspaceId: UUID?
+    private(set) var dialog: CardDialog?
+    private var returnsToSearch = false
     private var pendingWorkspaceRenameId: UUID?
     private var isSwipeAnimating = false
     private var suppressNodeAnimations = false          // Suppresses collection view animations during swipe transitions
@@ -469,24 +471,25 @@ final class MainViewController: NSViewController {
         }
 
         nodeListViewController.onEditTags = { [weak self] id in
-            guard let self, let link = self.linkById(id),
-                  let tags = TagEditor.run(
-                    title: "「\(link.title)」的標籤",
-                    message: "用逗號分隔多個標籤，用「/」分層，例如 開發/前端。",
-                    tags: link.tags,
-                    suggestions: self.model.allTags
-                  ) else { return }
-            self.model.setLinkTags(id: id, tags: tags)
+            guard let self, let link = self.linkById(id) else { return }
+            self.present(TagDialog(title: "「\(link.title)」的標籤", message: nil, tags: link.tags, known: self.model.allTags) { [weak self] in
+                self?.model.setLinkTags(id: id, tags: $0)
+            })
         }
 
         nodeListViewController.onAddTags = { [weak self] ids in
-            guard let self, let tags = TagEditor.run(
-                title: "加上標籤",
-                message: "會加到所有選取的連結，包括資料夾裡的連結。原有的標籤會保留。",
-                tags: [],
-                suggestions: self.model.allTags
-            ) else { return }
-            self.model.addTags(tags, toNodeIds: ids)
+            guard let self else { return }
+            self.present(TagDialog(title: "加上標籤", message: "會加到所有選取的連結，包括資料夾裡的連結。原有的標籤會保留。",
+                                   tags: [], known: self.model.allTags) { [weak self] in
+                self?.model.addTags($0, toNodeIds: ids)
+            })
+        }
+
+        nodeListViewController.onEditUrlRequested = { [weak self] link in
+            self?.present(TextDialog(title: "編輯網址", value: link.url, placeholder: "https://example.com") { [weak self] url in
+                guard url != link.url else { return }
+                self?.nodeListViewController.onLinkUrlEdited?(link.id, url)
+            })
         }
 
         nodeListViewController.onOpenLinkIn = { [weak self] id, target in
@@ -638,7 +641,34 @@ final class MainViewController: NSViewController {
 
     // MARK: - Quick switch
 
+    private func present(_ new: CardDialog) {
+        closeQuickSwitch()
+        closeDialog()
+        // While searching, the cursor goes back to the search afterwards.
+        returnsToSearch = (view.window?.firstResponder as? NSView)?.isDescendant(of: searchField) ?? false
+        new.onClose = { [weak self] in self?.closeDialog() }
+        new.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(new)
+        NSLayoutConstraint.activate([
+            new.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            new.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            new.topAnchor.constraint(equalTo: view.topAnchor),
+            new.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
+        dialog = new
+        new.focus()
+    }
+
+    private func closeDialog() {
+        guard let old = dialog else { return }
+        dialog = nil
+        view.window?.makeFirstResponder(nil)
+        old.removeFromSuperview()
+        if returnsToSearch, !model.state.isSettingsSelected { focusSearchField() }
+    }
+
     func toggleQuickSwitch() {
+        closeDialog()
         guard quickSwitch == nil else {
             closeQuickSwitch()
             return
@@ -663,6 +693,7 @@ final class MainViewController: NSViewController {
 
     /// Selects a workspace and leaves the cursor in the search field.
     func jump(to id: UUID) {
+        closeDialog()
         closeQuickSwitch()
         model.selectWorkspace(id: id)
         workspaceSwitcher.scrollToWorkspace(id: id)
@@ -684,6 +715,7 @@ final class MainViewController: NSViewController {
 
     /// Goes to the search field, leaving Settings if it is open.
     func focusSearch() {
+        closeDialog()
         closeQuickSwitch()
         if model.state.isSettingsSelected {
             let last = UserDefaults.standard.string(forKey: UserDefaultsKeys.lastSelectedWorkspaceId).flatMap(UUID.init)
@@ -911,8 +943,9 @@ final class MainViewController: NSViewController {
         }
         menu.addItem(.separator())
         menu.addItem(ActionMenuItem(title: "新增群組…") { [weak self] in
-            guard let name = TextPrompt.run(title: "新群組的名稱", confirm: "新增") else { return }
-            self?.model.setWorkspaceGroup(id: workspace.id, group: name)
+            self?.present(TextDialog(title: "新增群組", placeholder: "群組名稱", confirm: "新增") { [weak self] in
+                self?.model.setWorkspaceGroup(id: workspace.id, group: $0)
+            })
         })
         return menu
     }
@@ -926,8 +959,9 @@ final class MainViewController: NSViewController {
             self.model.setWorkspaceGroup(id: id, group: name)
         })
         menu.addItem(ActionMenuItem(title: "重新命名群組…") { [weak self] in
-            guard let newName = TextPrompt.run(title: "群組名稱", value: name) else { return }
-            self?.model.renameGroup(name, to: newName)
+            self?.present(TextDialog(title: "重新命名群組", value: name, placeholder: "群組名稱") { [weak self] in
+                self?.model.renameGroup(name, to: $0)
+            })
         })
         menu.addItem(.separator())
         for (title, offset) in [("往上移", -1), ("往下移", 1)] where model.canMoveGroup(name, by: offset) {

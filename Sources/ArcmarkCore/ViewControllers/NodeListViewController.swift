@@ -66,6 +66,7 @@ final class NodeListViewController: NSViewController {
     var onLinkScheduled: ((UUID, Date) -> Void)?
     var onLinkScheduleCleared: ((UUID) -> Void)?
     var onEditTags: ((UUID) -> Void)?
+    var onEditUrlRequested: ((Link) -> Void)?
     var onAddTags: (([UUID]) -> Void)?
     var onOpenLinkIn: ((UUID, BrowserTarget) -> Void)?
     var onShowWorkspace: ((UUID) -> Void)?
@@ -1150,29 +1151,7 @@ extension NodeListViewController: NSMenuDelegate {
         guard let nodeId = sender.representedObject as? UUID,
               let node = findNodeById?(nodeId),
               case .link(let link) = node else { return }
-
-        let alert = NSAlert()
-        alert.messageText = "編輯網址"
-        alert.informativeText = "輸入這個連結的新網址。"
-        alert.addButton(withTitle: "儲存")
-        alert.addButton(withTitle: "取消")
-
-        let textField = NSTextField(frame: NSRect(x: 0, y: 0, width: 300, height: 24))
-        textField.stringValue = link.url
-        textField.placeholderString = "https://example.com"
-        textField.usesSingleLineMode = true
-        textField.cell?.wraps = false
-        textField.cell?.isScrollable = true
-        textField.lineBreakMode = .byTruncatingTail
-        alert.accessoryView = textField
-        alert.window.initialFirstResponder = textField
-
-        let response = alert.runModal()
-        if response == .alertFirstButtonReturn {
-            let newUrl = textField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !newUrl.isEmpty, newUrl != link.url else { return }
-            onLinkUrlEdited?(nodeId, newUrl)
-        }
+        onEditUrlRequested?(link)
     }
 
     @objc private func contextDelete(_ sender: NSMenuItem) {
