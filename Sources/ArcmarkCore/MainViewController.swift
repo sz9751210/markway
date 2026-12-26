@@ -139,6 +139,12 @@ final class MainViewController: NSViewController {
         sidebar.onWorkspaceRename = workspaceSwitcher.onWorkspaceRename
         sidebar.onAddWorkspace = workspaceSwitcher.onAddWorkspace
         sidebar.onSettingsSelected = workspaceSwitcher.onSettingsSelected
+        sidebar.onDrop = { [weak self] item, drop in
+            switch item {
+            case .workspace(let id): self?.model.placeWorkspace(id: id, group: drop.group, before: drop.before)
+            case .group(let name): self?.model.placeGroup(name, before: drop.before)
+            }
+        }
         sidebar.onGroupToggled = { [weak self] in self?.model.toggleGroup($0) }
         sidebar.groupMenu = { [weak self] in self?.menu(forGroup: $0) ?? NSMenu() }
 

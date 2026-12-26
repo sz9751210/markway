@@ -13,6 +13,8 @@ struct SidebarContent: Equatable {
         let isCollapsed: Bool
         let rows: [WorkspaceRow]
         let total: Int
+        /// First workspace of the block, even if it is hidden.
+        let firstId: UUID
     }
 
     var blocks: [Block] = []
@@ -27,7 +29,7 @@ struct SidebarContent: Equatable {
             let shown = isCollapsed ? block.workspaces.filter { $0.id == selectedId } : block.workspaces
             return Block(group: block.group, isCollapsed: isCollapsed,
                          rows: shown.map { WorkspaceRow(id: $0.id, name: $0.name, colorId: $0.colorId) },
-                         total: block.workspaces.count)
+                         total: block.workspaces.count, firstId: block.workspaces[0].id)
         }
     }
 }
@@ -42,6 +44,7 @@ final class SidebarView: NSView {
     var onWorkspaceRename: ((UUID, String) -> Void)?
     var onAddWorkspace: (() -> Void)?
     var onGroupToggled: ((String) -> Void)?
+    var onDrop: ((SidebarDragItem, SidebarDrop) -> Void)?
     var groupMenu: ((String) -> NSMenu)?
     var onTagToggled: ((String) -> Void)?
     var onSettingsSelected: (() -> Void)?
@@ -51,6 +54,10 @@ final class SidebarView: NSView {
     private let settingsHolder = NSStackView()
     private var content: SidebarContent?
     private var workspaceRows: [UUID: SidebarRow] = [:]
+    private var groupRows: [String: SidebarRow] = [:]
+    private var drop: SidebarDrop?
+    private var dragImage: NSImageView?
+    private let dropLine = NSView()
 
     init() {
         super.init(frame: .zero)
@@ -93,6 +100,7 @@ final class SidebarView: NSView {
         content = new
         stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         workspaceRows = [:]
+        groupRows = [:]
 
         let add = NSButton(image: NSImage(systemSymbolName: "plus", accessibilityDescription: "新增工作區")!,
                            target: self, action: #selector(addWorkspace))
@@ -109,6 +117,8 @@ final class SidebarView: NSView {
                     guard let row, let menu = self?.groupMenu?(group) else { return }
                     NSMenu.popUpContextMenu(menu, with: event, for: row)
                 }
+                row.onDrag = { [weak self] in self?.drag(.group(group), $0) }
+                groupRows[group] = row
                 row.setAccessibilityLabel("群組 \(group)，\(block.isCollapsed ? "已收合" : "已展開")")
                 addRow(row)
             }
@@ -117,6 +127,7 @@ final class SidebarView: NSView {
                                      indent: block.group == nil ? 0 : 14, isOn: workspace.id == new.selectedId)
                 row.onClick = { [weak self] in self?.onWorkspaceSelected?(workspace.id) }
                 row.onMenu = { [weak self] in self?.onWorkspaceMenu?(workspace.id, $0.locationInWindow) }
+                row.onDrag = { [weak self] in self?.drag(.workspace(workspace.id), $0) }
                 row.setAccessibilityLabel("工作區 \(workspace.name)\(workspace.id == new.selectedId ? "，已選取" : "")")
                 workspaceRows[workspace.id] = row
                 addRow(row)
@@ -153,6 +164,87 @@ final class SidebarView: NSView {
         workspaceRows[workspaceId]?.beginRename { [weak self] name in self?.onWorkspaceRename?(workspaceId, name) }
     }
 
+    // MARK: - Dragging
+
+    private func drag(_ item: SidebarDragItem, _ phase: SidebarRow.DragPhase) {
+        let row: SidebarRow?
+        switch item {
+        case .workspace(let id): row = workspaceRows[id]
+        case .group(let name): row = groupRows[name]
+        }
+        switch phase {
+        case .moved(let event):
+            stack.autoscroll(with: event)
+            if dragImage == nil, let row { beginDrag(row) }
+            row?.alphaValue = 0.35
+            let point = convert(event.locationInWindow, from: nil)
+            if let dragImage, let host = dragImage.superview {
+                // Beside the pointer, so the drop mark stays readable.
+                let pointer = host.convert(event.locationInWindow, from: nil)
+                dragImage.setFrameOrigin(NSPoint(x: pointer.x + 14, y: pointer.y - dragImage.frame.height / 2))
+            }
+            // Leaving the column means "put it back".
+            show(bounds.contains(point) ? SidebarDrop.find(for: item, y: stack.convert(event.locationInWindow, from: nil).y,
+                                                           in: blockFrames()) : nil)
+        case .ended(let isCancelled):
+            let target = drop
+            show(nil)
+            dragImage?.removeFromSuperview()
+            dragImage = nil
+            row?.alphaValue = 1
+            if let target, !isCancelled { onDrop?(item, target) }
+        }
+    }
+
+    private func beginDrag(_ row: SidebarRow) {
+        let part = NSRect(x: 0, y: 0, width: min(row.bounds.width, 150), height: row.bounds.height)
+        guard let host = window?.contentView, let picture = row.bitmapImageRepForCachingDisplay(in: part) else { return }
+        row.cacheDisplay(in: part, to: picture)
+        let image = NSImage(size: part.size)
+        image.addRepresentation(picture)
+        let view = NSImageView(image: image)
+        view.frame = part
+        view.wantsLayer = true
+        view.layer?.backgroundColor = NSColor.white.cgColor
+        view.layer?.cornerRadius = ThemeConstants.CornerRadius.small
+        view.layer?.borderWidth = 1
+        view.layer?.borderColor = NSColor.black.withAlphaComponent(0.2).cgColor
+        view.alphaValue = 0.95
+        host.addSubview(view)
+        dragImage = view
+    }
+
+    private func blockFrames() -> [SidebarDrop.BlockFrame] {
+        func extent(_ row: SidebarRow) -> ClosedRange<CGFloat> { row.frame.minY...row.frame.maxY }
+        return (content?.blocks ?? []).map { block in
+            SidebarDrop.BlockFrame(
+                group: block.group, isCollapsed: block.isCollapsed, firstId: block.firstId,
+                header: block.group.flatMap { groupRows[$0] }.map(extent),
+                rows: block.rows.compactMap { row in workspaceRows[row.id].map { (row.id, extent($0)) } }
+            )
+        }
+    }
+
+    private func show(_ new: SidebarDrop?) {
+        guard new != drop else { return }
+        drop = new
+        groupRows.values.forEach { $0.isDropTarget = false }
+        dropLine.removeFromSuperview()
+        switch new?.mark {
+        case .group(let name):
+            groupRows[name]?.isDropTarget = true
+        case .line(let y, let isIndented):
+            let x: CGFloat = isIndented ? 24 : 10
+            dropLine.wantsLayer = true
+            dropLine.layer?.backgroundColor = ThemeConstants.Colors.darkGray.cgColor
+            dropLine.layer?.cornerRadius = 1.5
+            dropLine.frame = NSRect(x: x, y: y - 1.5, width: stack.bounds.width - x - 10, height: 3)
+            stack.addSubview(dropLine)
+        case nil:
+            break
+        }
+    }
+
     private func addRow(_ row: NSView) {
         stack.addArrangedSubview(row)
         row.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
@@ -186,6 +278,16 @@ private final class TopAlignedStackView: NSStackView {
 private final class SidebarRow: BaseControl {
     var onClick: (() -> Void)?
     var onMenu: ((NSEvent) -> Void)?
+    /// Rows without a handler cannot be dragged.
+    var onDrag: ((DragPhase) -> Void)?
+    var isDropTarget = false {
+        didSet { updateBackground() }
+    }
+
+    enum DragPhase {
+        case moved(NSEvent)
+        case ended(isCancelled: Bool)
+    }
 
     private let isOn: Bool
     private let title = InlineEditableTextField()
@@ -267,6 +369,42 @@ private final class SidebarRow: BaseControl {
 
     override func performAction() { onClick?() }
 
+    override func mouseDown(with event: NSEvent) {
+        guard let onDrag, let window else { return super.mouseDown(with: event) }
+        let start = event.locationInWindow
+        var lastDrag: NSEvent?
+        var isCancelled = false
+        // Periodic events keep the list scrolling while the pointer rests at its edge.
+        defer { NSEvent.stopPeriodicEvents() }
+        while let next = window.nextEvent(matching: [.leftMouseDragged, .leftMouseUp, .keyDown, .periodic]) {
+            switch next.type {
+            case .leftMouseDragged where !isCancelled:
+                let point = next.locationInWindow
+                if lastDrag == nil {
+                    guard hypot(point.x - start.x, point.y - start.y) > 4 else { continue }
+                    NSEvent.startPeriodicEvents(afterDelay: 0.1, withPeriod: 0.05)
+                }
+                lastDrag = next
+                onDrag(.moved(next))
+            case .periodic where !isCancelled:
+                if let lastDrag { onDrag(.moved(lastDrag)) }
+            case .keyDown where next.keyCode == 53 && lastDrag != nil && !isCancelled:
+                isCancelled = true
+                onDrag(.ended(isCancelled: true))
+            case .leftMouseUp:
+                if lastDrag == nil {
+                    performAction()
+                } else if !isCancelled {
+                    onDrag(.ended(isCancelled: false))
+                }
+                refreshHoverState()
+                return
+            default:
+                break
+            }
+        }
+    }
+
     override func rightMouseDown(with event: NSEvent) { onMenu?(event) }
 
     override func accessibilityPerformPress() -> Bool {
@@ -275,7 +413,7 @@ private final class SidebarRow: BaseControl {
     }
 
     private func updateBackground() {
-        let opacity: CGFloat = isOn ? 0.85 : (isHovered ? 0.1 : 0)
+        let opacity: CGFloat = isOn ? 0.85 : (isDropTarget ? 0.25 : isHovered ? 0.1 : 0)
         layer?.backgroundColor = ThemeConstants.Colors.darkGray.withAlphaComponent(opacity).cgColor
     }
 }

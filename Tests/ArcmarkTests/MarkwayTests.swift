@@ -129,6 +129,58 @@ final class MarkwayTests: XCTestCase {
         XCTAssertFalse(model.canMoveGroup("G", by: 1))
     }
 
+    func testPlacingWorkspacesAndGroups() {
+        let (model, _) = grouped()
+        model.setWorkspaceGroup(id: id("B", model), group: "G")
+        model.setWorkspaceGroup(id: id("C", model), group: "G")
+        model.toggleGroup("G")
+        model.placeWorkspace(id: id("D", model), group: "G", before: id("C", model))
+        XCTAssertEqual(order(model), "ABDC")
+        XCTAssertTrue(model.state.collapsedGroups.isEmpty)
+        // The first member leaves to the gap above its own group.
+        model.placeWorkspace(id: id("B", model), group: nil, before: id("B", model))
+        XCTAssertEqual(order(model), "ABDC")
+        XCTAssertEqual(model.workspaces.map(\.group), [nil, nil, "G", "G"])
+        model.placeWorkspace(id: id("A", model), group: nil, before: nil)
+        XCTAssertEqual(order(model), "BDCA")
+        model.placeWorkspace(id: id("B", model), group: "G", before: nil)
+        XCTAssertEqual(order(model), "DCBA")
+        model.placeGroup("G", before: nil)
+        XCTAssertEqual(order(model), "ADCB")
+        model.placeGroup("G", before: id("A", model))
+        XCTAssertEqual(order(model), "DCBA")
+        model.placeGroup("G", before: id("D", model))
+        XCTAssertEqual(order(model), "DCBA")
+    }
+
+    func testDropPositions() {
+        let (a, b, c, d) = (UUID(), UUID(), UUID(), UUID())
+        // A, group G (B, C), collapsed group H (D): rows are 10 high.
+        let blocks = [
+            SidebarDrop.BlockFrame(group: nil, isCollapsed: false, firstId: a, header: nil, rows: [(a, 0...10)]),
+            SidebarDrop.BlockFrame(group: "G", isCollapsed: false, firstId: b, header: 12...22, rows: [(b, 24...34), (c, 36...46)]),
+            SidebarDrop.BlockFrame(group: "H", isCollapsed: true, firstId: d, header: 48...58, rows: [])
+        ]
+        func target(_ y: CGFloat, _ item: SidebarDragItem = .workspace(UUID())) -> [String?] {
+            let names = [a: "a", b: "b", c: "c", d: "d"]
+            let drop = SidebarDrop.find(for: item, y: y, in: blocks)!
+            return [drop.group, drop.before.flatMap { names[$0] }]
+        }
+        XCTAssertEqual(target(-5), [nil, "a"])
+        XCTAssertEqual(target(8), [nil, "b"])
+        XCTAssertEqual(target(13), [nil, "b"])
+        XCTAssertEqual(target(20), ["G", nil])
+        XCTAssertEqual(target(26), ["G", "b"])
+        XCTAssertEqual(target(33), ["G", "c"])
+        XCTAssertEqual(target(45), ["G", nil])
+        XCTAssertEqual(target(49), [nil, "d"])
+        XCTAssertEqual(target(55), ["H", nil])
+        XCTAssertEqual(target(90), [nil, nil])
+        XCTAssertEqual(target(20, .group("H")), [nil, "b"])
+        XCTAssertEqual(target(40, .group("H")), [nil, "d"])
+        XCTAssertEqual(target(57, .group("G")), [nil, nil])
+    }
+
     func testRenameMergeAndDissolveGroups() {
         let (model, _) = grouped()
         model.setWorkspaceGroup(id: id("A", model), group: "G")

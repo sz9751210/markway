@@ -21,7 +21,7 @@
 - **Search everywhere**: press `⌘F` to search every workspace, `↑` `↓` to choose and `Enter` to open in the right browser
 - **Direct import**: reads bookmarks from installed browsers without an export, and never changes them
 - **Sidebar mode**: attach to a browser window, or use it as a standalone window
-- **Workspace groups**: workspaces are listed on the left and can be grouped and collapsed
+- **Workspace groups**: workspaces are listed on the left and can be grouped, collapsed and rearranged by dragging
 - **Export and backup**: export HTML for any browser, or save a full backup to restore later
 - **Local data**: bookmarks live in one JSON file, with no account
 

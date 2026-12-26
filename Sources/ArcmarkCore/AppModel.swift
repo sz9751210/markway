@@ -200,6 +200,39 @@ final class AppModel {
         persist()
     }
 
+    /// Moves a workspace into `group` (`nil` is the top level), in front of `before` or at the end.
+    func placeWorkspace(id: UUID, group: String?, before: UUID?) {
+        guard let current = state.workspaces.firstIndex(where: { $0.id == id }) else { return }
+        let old = state.workspaces
+        let target: Int
+        if let before {
+            guard let index = old.firstIndex(where: { $0.id == before }) else { return }
+            target = index
+        } else {
+            target = group.flatMap { group in old.lastIndex { $0.group == group }.map { $0 + 1 } } ?? old.count
+        }
+        var workspace = state.workspaces.remove(at: current)
+        workspace.group = group
+        state.workspaces.insert(workspace, at: current < target ? target - 1 : target)
+        state.workspaces = WorkspaceGroups.gathered(state.workspaces)
+        guard state.workspaces != old else { return }
+        if let group, old[current].group != group { state.collapsedGroups.remove(group) }
+        dropUnusedCollapsedGroups()
+        persist()
+    }
+
+    /// Moves a whole group in front of the block starting with `before`, or to the end.
+    func placeGroup(_ name: String, before: UUID?) {
+        let members = state.workspaces.filter { $0.group == name }
+        guard !members.isEmpty, !members.contains(where: { $0.id == before }) else { return }
+        var rest = state.workspaces.filter { $0.group != name }
+        rest.insert(contentsOf: members, at: rest.firstIndex { $0.id == before } ?? rest.count)
+        let placed = WorkspaceGroups.gathered(rest)
+        guard placed != state.workspaces else { return }
+        state.workspaces = placed
+        persist()
+    }
+
     /// Renaming to an existing name merges the two groups.
     func renameGroup(_ name: String, to newName: String) {
         guard name != newName else { return }
