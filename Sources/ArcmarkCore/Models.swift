@@ -26,6 +26,8 @@ struct AppState: Codable, Equatable {
         isSettingsSelected = try container.decodeIfPresent(Bool.self, forKey: .isSettingsSelected) ?? false
         collapsedGroups = try container.decodeIfPresent(Set<String>.self, forKey: .collapsedGroups) ?? []
         shared = try container.decodeIfPresent(Workspace.self, forKey: .shared) ?? .emptyShared
+        // Its name follows the language, whatever it was saved as.
+        shared.name = Workspace.emptyShared.name
         isSharedCollapsed = try container.decodeIfPresent(Bool.self, forKey: .isSharedCollapsed) ?? false
     }
 }
@@ -51,7 +53,7 @@ struct Workspace: Codable, Identifiable, Equatable {
 
     /// The id of `AppState.shared`, which is stored like a workspace but never listed as one.
     static let sharedId = UUID(uuidString: "5A4ED000-0000-4000-8000-000000000001")!
-    static var emptyShared: Workspace { Workspace(id: sharedId, name: "共用", colorId: .defaultColor(), items: []) }
+    static var emptyShared: Workspace { Workspace(id: sharedId, name: tr("共用", "Shared"), colorId: .defaultColor(), items: []) }
 
     static let maxPinnedLinks = ThemeConstants.Sizing.pinnedTileColumns * ThemeConstants.Sizing.pinnedTileMaxRows
 

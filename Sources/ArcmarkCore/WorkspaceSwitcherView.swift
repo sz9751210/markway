@@ -249,7 +249,7 @@ final class WorkspaceSwitcherView: NSView {
 
         // Create "新增工作區" button
         let addBtn = IconTitleButton(
-            title: "新增工作區",
+            title: tr("新增工作區", "New Workspace"),
             symbolName: "plus",
             style: .addWorkspace
         )
@@ -420,7 +420,7 @@ final class WorkspaceSwitcherView: NSView {
 
 private final class SettingsButton: BaseControl {
     private let iconView = NSImageView()
-    private let titleLabel = NSTextField(string: "設定")
+    private let titleLabel = NSTextField(string: tr("設定", "Settings"))
     private let style: WorkspaceSwitcherView.Style
 
     var isSelected = false {
@@ -439,7 +439,7 @@ private final class SettingsButton: BaseControl {
 
         // Setup icon
         iconView.translatesAutoresizingMaskIntoConstraints = false
-        iconView.image = NSImage(systemSymbolName: "gearshape.fill", accessibilityDescription: "設定")
+        iconView.image = NSImage(systemSymbolName: "gearshape.fill", accessibilityDescription: tr("設定", "Settings"))
         iconView.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: style.circleSize, weight: .regular)
 
         // Setup title
@@ -450,7 +450,7 @@ private final class SettingsButton: BaseControl {
         titleLabel.isBordered = false
         titleLabel.drawsBackground = false
         titleLabel.focusRingType = .none
-        titleLabel.stringValue = "設定"
+        titleLabel.stringValue = tr("設定", "Settings")
         titleLabel.font = NSFont.systemFont(ofSize: style.textSize, weight: style.textWeight)
 
         addSubview(iconView)

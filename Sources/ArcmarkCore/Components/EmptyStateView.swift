@@ -32,10 +32,10 @@ final class EmptyStateView: NSStackView {
 
     func show(isSearching: Bool, isShared: Bool = false) {
         icon.image = NSImage(systemSymbolName: isSearching ? "magnifyingglass" : "bookmark", accessibilityDescription: nil)
-        title.stringValue = isSearching ? "找不到符合的書籤" : "這裡還沒有書籤"
-        hint.stringValue = isSearching ? "試試其他關鍵字，或按 Esc 清除搜尋。" : "複製網址後按 ⌘V，\n或到「設定」匯入瀏覽器的書籤。"
+        title.stringValue = isSearching ? tr("找不到符合的書籤", "No matching bookmarks") : tr("這裡還沒有書籤", "No bookmarks yet")
+        hint.stringValue = isSearching ? tr("試試其他關鍵字，或按 Esc 清除搜尋。", "Try other words, or press Esc to clear the search.") : tr("複製網址後按 ⌘V，\n或到「設定」匯入瀏覽器的書籤。", "Copy an address and press ⌘V,\nor import your browser's bookmarks in Settings.")
         guard isShared, !isSearching else { return }
-        title.stringValue = "還沒有共用書籤"
-        hint.stringValue = "在任何書籤上按右鍵 →「移到共用」，\n每個工作區就都看得到。"
+        title.stringValue = tr("還沒有共用書籤", "No shared bookmarks yet")
+        hint.stringValue = tr("在任何書籤上按右鍵 →「移到共用」，\n每個工作區就都看得到。", "Right-click any bookmark → “Move to Shared”\nto list it in every workspace.")
     }
 }

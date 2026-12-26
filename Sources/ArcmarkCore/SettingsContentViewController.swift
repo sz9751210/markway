@@ -17,15 +17,15 @@ final class SettingsContentViewController: NSViewController {
     private var browsers: [BrowserInfo] = []
 
     // Window settings section - custom components
-    private let alwaysOnTopToggle = CustomToggle(title: "視窗保持在最上層")
-    private let attachSidebarToggle = CustomToggle(title: "以側邊欄貼齊瀏覽器視窗")
+    private let alwaysOnTopToggle = CustomToggle(title: tr("視窗保持在最上層", "Keep window on top"))
+    private let attachSidebarToggle = CustomToggle(title: tr("以側邊欄貼齊瀏覽器視窗", "Attach to the browser window as a sidebar"))
     private let sidebarPositionSelector = SidebarPositionSelector()
 
     // Display section
-    private let tooltipsToggle = CustomToggle(title: "滑鼠停留時顯示完整網址")
-    private let loginToggle = CustomToggle(title: "登入 Mac 時自動啟動")
-    private let collapseToggle = CustomToggle(title: "開啟 Markway 時收合所有資料夾")
-    private let swipeToSwitchToggle = CustomToggle(title: "滑動切換工作區")
+    private let tooltipsToggle = CustomToggle(title: tr("滑鼠停留時顯示完整網址", "Show the full address on hover"))
+    private let loginToggle = CustomToggle(title: tr("登入 Mac 時自動啟動", "Open at login"))
+    private let collapseToggle = CustomToggle(title: tr("開啟 Markway 時收合所有資料夾", "Collapse all folders when Markway opens"))
+    private let swipeToSwitchToggle = CustomToggle(title: tr("滑動切換工作區", "Swipe to switch workspaces"))
 
     // Keyboard Shortcuts section
     private let shortcutRecorder = ShortcutRecorderView()
@@ -41,25 +41,25 @@ final class SettingsContentViewController: NSViewController {
 
     // Permissions section
     private let permissionStatusLabel = NSTextField(labelWithString: "")
-    private let openSettingsButton = SettingsActionButton(title: "打開系統設定", symbol: "gearshape")
-    private let refreshStatusButton = SettingsActionButton(title: "重新整理狀態", symbol: "arrow.clockwise")
+    private let openSettingsButton = SettingsActionButton(title: tr("打開系統設定", "Open System Settings"), symbol: "gearshape")
+    private let refreshStatusButton = SettingsActionButton(title: tr("重新整理狀態", "Refresh Status"), symbol: "arrow.clockwise")
 
     // Import & Export section
-    private let browserImportButton = SettingsActionButton(title: "從已安裝的瀏覽器匯入…", symbol: "globe")
-    private let importButton = SettingsActionButton(title: "從 Arc 瀏覽器匯入", symbol: "square.and.arrow.down")
-    private let chromeImportButton = SettingsActionButton(title: "從匯出的 HTML 檔匯入…", symbol: "doc.text")
-    private let chromeHelpButton = CustomTextButton(title: "如何從瀏覽器匯出書籤（英文）")
+    private let browserImportButton = SettingsActionButton(title: tr("從已安裝的瀏覽器匯入…", "Import from an Installed Browser…"), symbol: "globe")
+    private let importButton = SettingsActionButton(title: tr("從 Arc 瀏覽器匯入", "Import from Arc"), symbol: "square.and.arrow.down")
+    private let chromeImportButton = SettingsActionButton(title: tr("從匯出的 HTML 檔匯入…", "Import an Exported HTML File…"), symbol: "doc.text")
+    private let chromeHelpButton = CustomTextButton(title: tr("如何從瀏覽器匯出書籤（英文）", "How to export bookmarks from a browser"))
     private let chromeHelpIcon = NSImageView()
     private let importStatusLabel = NSTextField(labelWithString: "")
 
     // App Version section
     private let versionLabel = NSTextField(labelWithString: "")
-    private let cleanupButton = SettingsActionButton(title: "找出重複與失效的書籤…", symbol: "sparkles")
-    private let exportButton = SettingsActionButton(title: "匯出成 HTML…", symbol: "square.and.arrow.up")
-    private let backupButton = SettingsActionButton(title: "建立完整備份…", symbol: "externaldrive")
-    private let restoreButton = SettingsActionButton(title: "從備份還原…", symbol: "clock.arrow.circlepath")
-    private let exportStatusLabel = NSTextField(wrappingLabelWithString: "匯出的 HTML 檔可以匯入其他瀏覽器。完整備份還包含筆記、標籤、顏色和瀏覽器設定。")
-    private let checkForUpdatesButton = SettingsActionButton(title: "檢查更新…", symbol: "arrow.triangle.2.circlepath")
+    private let cleanupButton = SettingsActionButton(title: tr("找出重複與失效的書籤…", "Find Duplicates and Dead Links…"), symbol: "sparkles")
+    private let exportButton = SettingsActionButton(title: tr("匯出成 HTML…", "Export as HTML…"), symbol: "square.and.arrow.up")
+    private let backupButton = SettingsActionButton(title: tr("建立完整備份…", "Create a Full Backup…"), symbol: "externaldrive")
+    private let restoreButton = SettingsActionButton(title: tr("從備份還原…", "Restore from a Backup…"), symbol: "clock.arrow.circlepath")
+    private let exportStatusLabel = NSTextField(wrappingLabelWithString: tr("匯出的 HTML 檔可以匯入其他瀏覽器。完整備份還包含筆記、標籤、顏色和瀏覽器設定。", "HTML files can be imported into other browsers. A full backup also has notes, tags, colors and browser choices."))
+    private let checkForUpdatesButton = SettingsActionButton(title: tr("檢查更新…", "Check for Updates…"), symbol: "arrow.triangle.2.circlepath")
     var updater: AppUpdater? {
         didSet { checkForUpdatesButton.setRowHidden(updater == nil) }
     }
@@ -203,11 +203,11 @@ final class SettingsContentViewController: NSViewController {
             button.action = action
         }
         sidebarPositionSelector.onPositionChanged = { [weak self] _ in self?.sidebarPositionChanged() }
-        shortcutRecorder.title = "顯示或隱藏視窗"
+        shortcutRecorder.title = tr("顯示或隱藏視窗", "Show or hide the window")
         shortcutRecorder.onShortcutChanged = { GlobalShortcut.toggleWindow.save($0) }
-        searchShortcutRecorder.title = "全域搜尋視窗"
+        searchShortcutRecorder.title = tr("全域搜尋視窗", "Search window")
         searchShortcutRecorder.onShortcutChanged = { GlobalShortcut.search.save($0) }
-        captureShortcutRecorder.title = "收藏瀏覽器目前的網頁"
+        captureShortcutRecorder.title = tr("收藏瀏覽器目前的網頁", "Save the browser's current page")
         captureShortcutRecorder.onShortcutChanged = { GlobalShortcut.capture.save($0) }
 
         browserPopup.target = self
@@ -217,7 +217,7 @@ final class SettingsContentViewController: NSViewController {
         if #available(macOS 14.0, *) {
             browserPopup.contentTintColor = regularTextColor
         }
-        let browserLabel = NSTextField(labelWithString: "沒有另外指定的工作區使用")
+        let browserLabel = NSTextField(labelWithString: tr("沒有另外指定的工作區使用", "Used by workspaces without their own"))
         browserLabel.font = .systemFont(ofSize: 13)
         browserLabel.textColor = regularTextColor
         browserLabel.lineBreakMode = .byTruncatingTail
@@ -226,7 +226,7 @@ final class SettingsContentViewController: NSViewController {
         let browserRow = NSStackView(views: [browserLabel, browserPopup])
 
         permissionStatusLabel.font = .systemFont(ofSize: 13, weight: .medium)
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "未知"
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? tr("未知", "Unknown")
         versionLabel.stringValue = "Markway \(version)"
         versionLabel.font = .systemFont(ofSize: 13)
         versionLabel.textColor = regularTextColor
@@ -251,21 +251,21 @@ final class SettingsContentViewController: NSViewController {
         importFooter.alignment = .leading
         importFooter.spacing = 6
 
-        let title = NSTextField(labelWithString: "設定")
+        let title = NSTextField(labelWithString: tr("設定", "Settings"))
         title.font = .systemFont(ofSize: 21, weight: .bold)
         title.textColor = regularTextColor
 
         let sections: [NSView] = [
             title,
-            SettingsSection("視窗", rows: [alwaysOnTopToggle, attachSidebarToggle, sidebarPositionSelector]),
-            SettingsSection("快捷鍵與顯示", rows: [shortcutRecorder, searchShortcutRecorder, captureShortcutRecorder, loginToggle, collapseToggle, tooltipsToggle, swipeToSwitchToggle]),
-            SettingsSection("管理工作區", rows: [workspaceCollectionView]),
-            SettingsSection("預設瀏覽器", rows: [browserRow]),
-            SettingsSection("匯入", rows: [browserImportButton, importButton, chromeImportButton], footer: importFooter),
-            SettingsSection("整理", rows: [cleanupButton]),
-            SettingsSection("匯出與備份", rows: [exportButton, backupButton, restoreButton], footer: exportStatusLabel),
-            SettingsSection("權限", rows: [permissionStatusLabel, refreshStatusButton, openSettingsButton]),
-            SettingsSection("版本", rows: [versionLabel, checkForUpdatesButton])
+            SettingsSection(tr("視窗", "Window"), rows: [alwaysOnTopToggle, attachSidebarToggle, sidebarPositionSelector]),
+            SettingsSection(tr("快捷鍵與顯示", "Shortcuts and display"), rows: [shortcutRecorder, searchShortcutRecorder, captureShortcutRecorder, loginToggle, collapseToggle, tooltipsToggle, swipeToSwitchToggle]),
+            SettingsSection(tr("管理工作區", "Manage workspaces"), rows: [workspaceCollectionView]),
+            SettingsSection(tr("預設瀏覽器", "Default browser"), rows: [browserRow]),
+            SettingsSection(tr("匯入", "Import"), rows: [browserImportButton, importButton, chromeImportButton], footer: importFooter),
+            SettingsSection(tr("整理", "Clean up"), rows: [cleanupButton]),
+            SettingsSection(tr("匯出與備份", "Export and backup"), rows: [exportButton, backupButton, restoreButton], footer: exportStatusLabel),
+            SettingsSection(tr("權限", "Permissions"), rows: [permissionStatusLabel, refreshStatusButton, openSettingsButton]),
+            SettingsSection(tr("版本", "Version"), rows: [versionLabel, checkForUpdatesButton])
         ]
         checkForUpdatesButton.setRowHidden(updater == nil)
         let stack = NSStackView(views: sections)
@@ -367,12 +367,12 @@ final class SettingsContentViewController: NSViewController {
         let hasPermission = WindowAttachmentService.shared.checkAccessibilityPermissions()
 
         if hasPermission {
-            permissionStatusLabel.stringValue = "輔助使用權限：✓ 已允許"
+            permissionStatusLabel.stringValue = tr("輔助使用權限：✓ 已允許", "Accessibility: ✓ Allowed")
             // Use a darker green for better readability
             permissionStatusLabel.textColor = NSColor(calibratedRed: 0.13, green: 0.67, blue: 0.29, alpha: 1.0)
             openSettingsButton.setRowHidden(true)
         } else {
-            permissionStatusLabel.stringValue = "輔助使用權限：✗ 未允許"
+            permissionStatusLabel.stringValue = tr("輔助使用權限：✗ 未允許", "Accessibility: ✗ Not allowed")
             // Use a darker red for better readability
             permissionStatusLabel.textColor = NSColor(calibratedRed: 0.85, green: 0.23, blue: 0.23, alpha: 1.0)
             openSettingsButton.setRowHidden(false)
@@ -432,10 +432,10 @@ final class SettingsContentViewController: NSViewController {
         // Check permissions
         if enabled && !WindowAttachmentService.shared.checkAccessibilityPermissions() {
             let alert = NSAlert()
-            alert.messageText = "需要輔助使用權限"
-            alert.informativeText = "Markway 需要輔助使用權限才能貼齊視窗，請在「系統設定」中允許。"
+            alert.messageText = tr("需要輔助使用權限", "Accessibility permission needed")
+            alert.informativeText = tr("Markway 需要輔助使用權限才能貼齊視窗，請在「系統設定」中允許。", "Markway needs the Accessibility permission to attach to windows. Allow it in System Settings.")
             alert.alertStyle = .warning
-            alert.addButton(withTitle: "好")
+            alert.addButton(withTitle: tr("好", "OK"))
             alert.runModal()
 
             attachSidebarToggle.isOn = false
@@ -490,8 +490,8 @@ final class SettingsContentViewController: NSViewController {
             try LoginItem.set(loginToggle.isOn)
         } catch where !LoginItem.needsApproval {
             let alert = NSAlert()
-            alert.messageText = "無法變更登入時自動啟動"
-            alert.informativeText = "請先把 Markway 移到「應用程式」資料夾再試一次。\n\(error.localizedDescription)"
+            alert.messageText = tr("無法變更登入時自動啟動", "Could not change opening at login")
+            alert.informativeText = tr("請先把 Markway 移到「應用程式」資料夾再試一次。\n\(error.localizedDescription)", "Move Markway to the Applications folder and try again.\n\(error.localizedDescription)")
             alert.runModal()
         } catch {}
         if loginToggle.isOn, LoginItem.needsApproval { SMAppService.openSystemSettingsLoginItems() }
@@ -537,10 +537,10 @@ final class SettingsContentViewController: NSViewController {
         WindowAttachmentService.shared.requestAccessibilityPermissions()
 
         let alert = NSAlert()
-        alert.messageText = "允許輔助使用權限"
-        alert.informativeText = "請到「系統設定」>「隱私權與安全性」>「輔助使用」允許 Markway，再回到這個視窗。"
+        alert.messageText = tr("允許輔助使用權限", "Allow Accessibility access")
+        alert.informativeText = tr("請到「系統設定」>「隱私權與安全性」>「輔助使用」允許 Markway，再回到這個視窗。", "Allow Markway in System Settings > Privacy & Security > Accessibility, then come back to this window.")
         alert.alertStyle = .informational
-        alert.addButton(withTitle: "好")
+        alert.addButton(withTitle: tr("好", "OK"))
         alert.runModal()
     }
 
@@ -552,7 +552,7 @@ final class SettingsContentViewController: NSViewController {
     @objc private func exportHTML() {
         guard let appModel else { return }
         let menu = NSMenu()
-        menu.addItem(ActionMenuItem(title: "所有工作區") { [weak self] in
+        menu.addItem(ActionMenuItem(title: tr("所有工作區", "All Workspaces")) { [weak self] in
             self?.showExportStatus(ExportPanel.exportHTML(appModel.workspacesAndShared))
         })
         menu.addItem(.separator())
@@ -595,7 +595,7 @@ final class SettingsContentViewController: NSViewController {
 
         // Check if file exists
         guard FileManager.default.fileExists(atPath: arcPath.path) else {
-            showImportStatus("找不到 Arc 瀏覽器或書籤，請確認已安裝 Arc 並有書籤。", isError: true)
+            showImportStatus(tr("找不到 Arc 瀏覽器或書籤，請確認已安裝 Arc 並有書籤。", "Arc or its bookmarks were not found. Check that Arc is installed and has bookmarks."), isError: true)
             return
         }
 
@@ -616,14 +616,14 @@ final class SettingsContentViewController: NSViewController {
         do {
             let count = try appModel?.importBookmarks(from: directory, title: title, target: target) ?? 0
             guard count > 0 else {
-                showImportStatus("「\(title)」裡沒有書籤。", isError: true)
+                showImportStatus(tr("「\(title)」裡沒有書籤。", "There are no bookmarks in \(title)."), isError: true)
                 return
             }
             // Keep showing Settings, like the other imports, so the result is visible.
             reloadWorkspaces()
-            showImportStatus("已匯入 \(count) 個連結到工作區「\(title)」。", isError: false)
+            showImportStatus(tr("已匯入 \(count) 個連結到工作區「\(title)」。", "Imported " + plural(count, "link") + " into the workspace “\(title)”."), isError: false)
         } catch {
-            showImportStatus("無法讀取書籤：\(error.localizedDescription)", isError: true)
+            showImportStatus(tr("無法讀取書籤：\(error.localizedDescription)", "Could not read the bookmarks: \(error.localizedDescription)"), isError: true)
         }
     }
 
@@ -637,7 +637,7 @@ final class SettingsContentViewController: NSViewController {
         panel.allowedContentTypes = [.html]
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
-        panel.message = "選擇匯出的書籤 HTML 檔"
+        panel.message = tr("選擇匯出的書籤 HTML 檔", "Choose an exported bookmarks HTML file")
 
         panel.begin { [weak self] response in
             guard response == .OK, let fileURL = panel.url else { return }
@@ -650,7 +650,7 @@ final class SettingsContentViewController: NSViewController {
     private func handleChromeImport(fileURL: URL) async {
         // Show loading state
         chromeImportButton.setLoading(true)
-        showImportStatus("正在匯入書籤…", isError: false)
+        showImportStatus(tr("正在匯入書籤…", "Importing bookmarks…"), isError: false)
 
         // Perform import
         let result = await ChromeImportService.shared.importFromChrome(fileURL: fileURL)
@@ -664,11 +664,9 @@ final class SettingsContentViewController: NSViewController {
             applyChromeImport(importResult)
 
             // Show success message
-            let message = """
-            匯入完成：
-            • \(importResult.linksImported) 個連結
-            • \(importResult.foldersImported) 個資料夾
-            """
+            let message = tr("匯入完成：", "Import complete:")
+                + "\n• " + tr("\(importResult.linksImported) 個連結", plural(importResult.linksImported, "link"))
+                + "\n• " + tr("\(importResult.foldersImported) 個資料夾", plural(importResult.foldersImported, "folder"))
             showImportStatus(message, isError: false)
 
             // Hide message after 5 seconds
@@ -703,7 +701,7 @@ final class SettingsContentViewController: NSViewController {
     private func handleArcImport(fileURL: URL) async {
         // Show loading state
         importButton.setLoading(true)
-        showImportStatus("正在從 Arc 匯入…", isError: false)
+        showImportStatus(tr("正在從 Arc 匯入…", "Importing from Arc…"), isError: false)
 
         // Perform import
         let result = await ArcImportService.shared.importFromArc(fileURL: fileURL)
@@ -714,15 +712,13 @@ final class SettingsContentViewController: NSViewController {
         switch result {
         case .success(let importResult):
             // Apply to AppModel
-            appModel?.asOneChange("匯入") { applyImport(importResult) }
+            appModel?.asOneChange(tr("匯入", "Import")) { applyImport(importResult) }
 
             // Show success message
-            let message = """
-            匯入完成：
-            • \(importResult.workspacesCreated) 個工作區
-            • \(importResult.linksImported) 個連結
-            • \(importResult.foldersImported) 個資料夾
-            """
+            let message = tr("匯入完成：", "Import complete:")
+                + "\n• " + tr("\(importResult.workspacesCreated) 個工作區", plural(importResult.workspacesCreated, "workspace"))
+                + "\n• " + tr("\(importResult.linksImported) 個連結", plural(importResult.linksImported, "link"))
+                + "\n• " + tr("\(importResult.foldersImported) 個資料夾", plural(importResult.foldersImported, "folder"))
             showImportStatus(message, isError: false)
 
             // Hide message after 5 seconds
@@ -812,11 +808,11 @@ final class SettingsContentViewController: NSViewController {
 
         // Show confirmation alert
         let alert = NSAlert()
-        alert.messageText = "要刪除工作區嗎？"
-        alert.informativeText = "確定要刪除這個工作區嗎？裡面所有的連結和資料夾都會刪除，可以按 ⌘Z 還原。"
+        alert.messageText = tr("要刪除工作區嗎？", "Delete this workspace?")
+        alert.informativeText = tr("確定要刪除這個工作區嗎？裡面所有的連結和資料夾都會刪除，可以按 ⌘Z 還原。", "All links and folders in it are deleted. You can undo this with ⌘Z.")
         alert.alertStyle = .informational
-        alert.addButton(withTitle: "取消")
-        alert.addButton(withTitle: "刪除")
+        alert.addButton(withTitle: tr("取消", "Cancel"))
+        alert.addButton(withTitle: tr("刪除", "Delete"))
 
         // Make Delete button destructive
         if let deleteButton = alert.buttons.last {
@@ -851,7 +847,7 @@ final class SettingsContentViewController: NSViewController {
         let menu = NSMenu()
 
         // Rename option
-        let renameItem = NSMenuItem(title: "重新命名工作區…", action: #selector(beginInlineRenameForContextWorkspace), keyEquivalent: "")
+        let renameItem = NSMenuItem(title: tr("重新命名工作區…", "Rename Workspace…"), action: #selector(beginInlineRenameForContextWorkspace), keyEquivalent: "")
         renameItem.target = self
         menu.addItem(renameItem)
 
@@ -879,17 +875,17 @@ final class SettingsContentViewController: NSViewController {
             colorSubmenu.addItem(item)
         }
 
-        let colorItem = NSMenuItem(title: "變更顏色", action: nil, keyEquivalent: "")
+        let colorItem = NSMenuItem(title: tr("變更顏色", "Change Color"), action: nil, keyEquivalent: "")
         colorItem.submenu = colorSubmenu
         menu.addItem(colorItem)
 
-        let browserItem = NSMenuItem(title: "連結開啟方式", action: nil, keyEquivalent: "")
+        let browserItem = NSMenuItem(title: tr("連結開啟方式", "Open Links With"), action: nil, keyEquivalent: "")
         browserItem.submenu = browserMenu(for: workspace)
         menu.addItem(browserItem)
 
         // Delete option
         menu.addItem(.separator())
-        let deleteItem = NSMenuItem(title: "刪除工作區…", action: #selector(deleteContextWorkspace), keyEquivalent: "")
+        let deleteItem = NSMenuItem(title: tr("刪除工作區…", "Delete Workspace…"), action: #selector(deleteContextWorkspace), keyEquivalent: "")
         deleteItem.target = self
         deleteItem.isEnabled = appModel.workspaces.count > 1
         menu.addItem(deleteItem)

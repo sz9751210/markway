@@ -37,7 +37,7 @@ enum BrowserBookmarkImporter {
             switch child["type"] as? String {
             case "folder":
                 return .folder(Folder(
-                    id: UUID(), name: name.isEmpty ? "未命名" : name,
+                    id: UUID(), name: name.isEmpty ? tr("未命名", "Untitled") : name,
                     children: nodes(from: child["children"]), isExpanded: false
                 ))
             case "url":

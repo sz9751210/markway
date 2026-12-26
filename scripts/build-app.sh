@@ -61,15 +61,18 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$VERSION</string>
-  <key>CFBundleDevelopmentRegion</key><string>zh-Hant</string>
-  <key>CFBundleLocalizations</key><array><string>zh-Hant</string></array>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleLocalizations</key><array><string>en</string><string>zh-Hant</string></array>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSAppleEventsUsageDescription</key><string>按下收藏快捷鍵時，用來讀取瀏覽器目前網頁的名稱和網址。</string>
+  <key>NSAppleEventsUsageDescription</key><string>Used to read the title and address of your browser's current page when you press the save shortcut.</string>
   <key>NSPrincipalClass</key><string>NSApplication</string>
 </dict></plist>
 PLIST
+mkdir -p "$APP/Contents/Resources/en.lproj" "$APP/Contents/Resources/zh-Hant.lproj"
+echo '"NSAppleEventsUsageDescription" = "Used to read the title and address of your browser'"'"'s current page when you press the save shortcut.";' > "$APP/Contents/Resources/en.lproj/InfoPlist.strings"
+echo '"NSAppleEventsUsageDescription" = "按下收藏快捷鍵時，用來讀取瀏覽器目前網頁的名稱和網址。";' > "$APP/Contents/Resources/zh-Hant.lproj/InfoPlist.strings"
 if [ -n "$PUBLIC_KEY" ]; then
   plutil -insert SUFeedURL -string "$FEED_URL" "$APP/Contents/Info.plist"
   plutil -insert SUPublicEDKey -string "$PUBLIC_KEY" "$APP/Contents/Info.plist"

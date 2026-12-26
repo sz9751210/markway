@@ -159,14 +159,14 @@ final class ScheduledLinkRowView: BaseControl {
 
     private static let relativeFormatter: RelativeDateTimeFormatter = {
         let formatter = RelativeDateTimeFormatter()
-        formatter.locale = Locale(identifier: "zh_TW")
+        formatter.locale = AppLanguage.locale
         formatter.unitsStyle = .abbreviated
         return formatter
     }()
 
     private static let absoluteFormatter: DateFormatter = {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_TW")
+        formatter.locale = AppLanguage.locale
         formatter.dateStyle = .medium
         formatter.timeStyle = .none
         return formatter
@@ -174,15 +174,15 @@ final class ScheduledLinkRowView: BaseControl {
 
     private static let dayTimeFormatter: DateFormatter = {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_TW")
-        formatter.dateFormat = "EEE ah:mm"
+        formatter.locale = AppLanguage.locale
+        formatter.dateFormat = AppLanguage.isChinese ? "EEE ah:mm" : "EEE h:mm a"
         return formatter
     }()
 
     static func formattedFireDate(_ date: Date, now: Date = Date()) -> String {
         let interval = date.timeIntervalSince(now)
         if interval <= 0 {
-            return "現在"
+            return tr("現在", "Now")
         }
         let oneWeek: TimeInterval = 60 * 60 * 24 * 7
         if interval < oneWeek {

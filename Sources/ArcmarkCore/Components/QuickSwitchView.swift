@@ -59,7 +59,7 @@ final class QuickSwitchView: NSView, NSTextFieldDelegate {
         let divider = NSView()
         divider.wantsLayer = true
         divider.layer?.backgroundColor = Palette.hairline.cgColor
-        field.placeholderAttributedString = NSAttributedString(string: "輸入工作區或群組名稱", attributes: [
+        field.placeholderAttributedString = NSAttributedString(string: tr("輸入工作區或群組名稱", "Workspace or group name"), attributes: [
             .font: NSFont.systemFont(ofSize: 16), .foregroundColor: Palette.ink.withAlphaComponent(0.5)
         ])
         field.font = .systemFont(ofSize: 16)
@@ -68,7 +68,7 @@ final class QuickSwitchView: NSView, NSTextFieldDelegate {
         field.drawsBackground = false
         field.focusRingType = .none
         field.delegate = self
-        field.setAccessibilityLabel("快速切換工作區")
+        field.setAccessibilityLabel(tr("快速切換工作區", "Switch workspace"))
         rows.orientation = .vertical
         rows.alignment = .leading
         rows.spacing = 2
@@ -151,7 +151,7 @@ final class QuickSwitchView: NSView, NSTextFieldDelegate {
             row.widthAnchor.constraint(equalTo: rows.widthAnchor).isActive = true
         }
         if results.isEmpty {
-            let label = NSTextField(labelWithString: "  找不到符合的工作區")
+            let label = NSTextField(labelWithString: tr("  找不到符合的工作區", "  No matching workspaces"))
             label.textColor = Palette.ink.withAlphaComponent(0.6)
             label.heightAnchor.constraint(equalToConstant: 26).isActive = true
             rows.addArrangedSubview(label)
@@ -214,7 +214,7 @@ private final class QuickSwitchRow: BaseControl {
         ])
         setAccessibilityElement(true)
         setAccessibilityRole(.button)
-        setAccessibilityLabel("工作區 \(workspace.name)\(isHighlighted ? "，已選取" : "")")
+        setAccessibilityLabel(tr("工作區 \(workspace.name)\(isHighlighted ? "，已選取" : "")", "Workspace \(workspace.name)\(isHighlighted ? ", selected" : "")"))
         handleHoverStateChanged()
     }
 

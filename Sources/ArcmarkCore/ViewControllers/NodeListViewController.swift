@@ -213,14 +213,14 @@ final class NodeListViewController: NSViewController {
         var newRows = buildVisibleRows(nodes: nodes, depth: 0, forceExpand: forceExpand)
         sharedDetail = shared?.detail
         if let shared {
-            let header = Folder(id: Workspace.sharedId, name: "共用", children: shared.nodes, isExpanded: shared.isExpanded)
+            let header = Folder(id: Workspace.sharedId, name: tr("共用", "Shared"), children: shared.nodes, isExpanded: shared.isExpanded)
             newRows += buildVisibleRows(nodes: [.folder(header)], depth: 0, forceExpand: forceExpand).map {
                 NodeListRow(node: $0.node, depth: $0.depth, isShared: true)
             }
         }
         otherWorkspaceIds = Set(elsewhere.map(\.id))
         for matches in elsewhere {
-            let header = Folder(id: matches.id, name: "在「\(matches.name)」", children: matches.nodes, isExpanded: true)
+            let header = Folder(id: matches.id, name: tr("在「\(matches.name)」", "In “\(matches.name)”"), children: matches.nodes, isExpanded: true)
             newRows += buildVisibleRows(nodes: [.folder(header)], depth: 0, forceExpand: true).map {
                 NodeListRow(node: $0.node, depth: $0.depth, otherWorkspaceId: matches.id)
             }
@@ -974,11 +974,11 @@ extension NodeListViewController: NSMenuDelegate {
 
         guard let indexPath = contextIndexPath,
               let row = row(at: indexPath) else {
-            let newFolder = NSMenuItem(title: "新增資料夾…", action: #selector(contextNewFolder), keyEquivalent: "")
+            let newFolder = NSMenuItem(title: tr("新增資料夾…", "New Folder…"), action: #selector(contextNewFolder), keyEquivalent: "")
             newFolder.target = self
             menu.addItem(newFolder)
 
-            let newNote = NSMenuItem(title: "新增筆記…", action: #selector(contextNewNote), keyEquivalent: "")
+            let newNote = NSMenuItem(title: tr("新增筆記…", "New Note…"), action: #selector(contextNewNote), keyEquivalent: "")
             newNote.target = self
             menu.addItem(newNote)
             addFolderStateItems(to: menu)
@@ -989,37 +989,37 @@ extension NodeListViewController: NSMenuDelegate {
 
         if let workspaceId = row.otherWorkspaceId {
             if case .link = node {
-                menu.addItem(ActionMenuItem(title: "開啟") { [weak self] in self?.onNodeSelected?(node.id) })
-                let openIn = NSMenuItem(title: "這次改用其他瀏覽器開啟", action: nil, keyEquivalent: "")
+                menu.addItem(ActionMenuItem(title: tr("開啟", "Open")) { [weak self] in self?.onNodeSelected?(node.id) })
+                let openIn = NSMenuItem(title: tr("這次改用其他瀏覽器開啟", "Open Once In"), action: nil, keyEquivalent: "")
                 openIn.submenu = BrowserMenu.targets { [weak self] in self?.onOpenLinkIn?(node.id, $0) }
                 menu.addItem(openIn)
             }
-            menu.addItem(ActionMenuItem(title: "切換到這個工作區") { [weak self] in self?.onShowWorkspace?(workspaceId) })
+            menu.addItem(ActionMenuItem(title: tr("切換到這個工作區", "Go to This Workspace")) { [weak self] in self?.onShowWorkspace?(workspaceId) })
             return
         }
 
         if row.isSharedHeader {
-            menu.addItem(ActionMenuItem(title: "管理共用書籤") { [weak self] in self?.onManageShared?() })
+            menu.addItem(ActionMenuItem(title: tr("管理共用書籤", "Manage Shared Bookmarks")) { [weak self] in self?.onManageShared?() })
             menu.addItem(.separator())
-            menu.addItem(ActionMenuItem(title: "在共用中新增資料夾…") { [weak self] in self?.onNewFolderRequested?(node.id) })
-            menu.addItem(ActionMenuItem(title: "在共用中新增筆記…") { [weak self] in self?.onNewNoteRequested?(node.id) })
+            menu.addItem(ActionMenuItem(title: tr("在共用中新增資料夾…", "New Folder in Shared…")) { [weak self] in self?.onNewFolderRequested?(node.id) })
+            menu.addItem(ActionMenuItem(title: tr("在共用中新增筆記…", "New Note in Shared…")) { [weak self] in self?.onNewNoteRequested?(node.id) })
             return
         }
 
         switch node {
         case .folder(let folder):
-            let newNested = NSMenuItem(title: "新增子資料夾…", action: #selector(contextNewNestedFolder(_:)), keyEquivalent: "")
+            let newNested = NSMenuItem(title: tr("新增子資料夾…", "New Subfolder…"), action: #selector(contextNewNestedFolder(_:)), keyEquivalent: "")
             newNested.target = self
             newNested.representedObject = node.id
             menu.addItem(newNested)
 
-            let newNoteInFolder = NSMenuItem(title: "在資料夾中新增筆記…", action: #selector(contextNewNoteInFolder(_:)), keyEquivalent: "")
+            let newNoteInFolder = NSMenuItem(title: tr("在資料夾中新增筆記…", "New Note in Folder…"), action: #selector(contextNewNoteInFolder(_:)), keyEquivalent: "")
             newNoteInFolder.target = self
             newNoteInFolder.representedObject = node.id
             menu.addItem(newNoteInFolder)
 
             let hasLinks = folder.children.contains { if case .link = $0 { return true } else { return false } }
-            let openLinks = NSMenuItem(title: "開啟所有連結", action: hasLinks ? #selector(contextOpenFolderLinks(_:)) : nil, keyEquivalent: "")
+            let openLinks = NSMenuItem(title: tr("開啟所有連結", "Open All Links"), action: hasLinks ? #selector(contextOpenFolderLinks(_:)) : nil, keyEquivalent: "")
             openLinks.target = self
             openLinks.representedObject = node.id
             if !hasLinks {
@@ -1028,58 +1028,58 @@ extension NodeListViewController: NSMenuDelegate {
             menu.addItem(openLinks)
 
             let folderId = node.id
-            menu.addItem(ActionMenuItem(title: "為所有連結加上標籤…") { [weak self] in self?.onAddTags?([folderId]) })
+            menu.addItem(ActionMenuItem(title: tr("為所有連結加上標籤…", "Add Tags to All Links…")) { [weak self] in self?.onAddTags?([folderId]) })
 
             menu.addItem(NSMenuItem.separator())
 
-            let rename = NSMenuItem(title: "重新命名…", action: #selector(contextRename), keyEquivalent: "")
+            let rename = NSMenuItem(title: tr("重新命名…", "Rename…"), action: #selector(contextRename), keyEquivalent: "")
             rename.target = self
             menu.addItem(rename)
 
             addMoveItems(to: menu, isShared: row.isShared) { [weak self] in self?.onNodeMovedToWorkspace?(node.id, $0) }
 
-            let delete = NSMenuItem(title: "刪除", action: #selector(contextDelete), keyEquivalent: "")
+            let delete = NSMenuItem(title: tr("刪除", "Delete"), action: #selector(contextDelete), keyEquivalent: "")
             delete.target = self
             delete.representedObject = node.id
             menu.addItem(delete)
         case .link:
             // Pins belong to one workspace, so shared links have none.
             if !row.isShared, currentWorkspaceIdProvider?() != Workspace.sharedId {
-                let pinItem = NSMenuItem(title: "釘選此連結", action: #selector(contextPinLink(_:)), keyEquivalent: "")
+                let pinItem = NSMenuItem(title: tr("釘選此連結", "Pin This Link"), action: #selector(contextPinLink(_:)), keyEquivalent: "")
                 pinItem.target = self
                 pinItem.representedObject = node.id
                 if let canPin = canPinLink, !canPin() {
                     pinItem.isEnabled = false
-                    pinItem.title = "已達釘選上限"
+                    pinItem.title = tr("已達釘選上限", "No More Room for Pins")
                 }
                 menu.addItem(pinItem)
                 menu.addItem(NSMenuItem.separator())
             }
 
-            let rename = NSMenuItem(title: "重新命名…", action: #selector(contextRename), keyEquivalent: "")
+            let rename = NSMenuItem(title: tr("重新命名…", "Rename…"), action: #selector(contextRename), keyEquivalent: "")
             rename.target = self
             menu.addItem(rename)
 
-            let editUrl = NSMenuItem(title: "編輯網址…", action: #selector(contextEditUrl(_:)), keyEquivalent: "")
+            let editUrl = NSMenuItem(title: tr("編輯網址…", "Edit Address…"), action: #selector(contextEditUrl(_:)), keyEquivalent: "")
             editUrl.target = self
             editUrl.representedObject = node.id
             menu.addItem(editUrl)
 
             let linkId = node.id
-            menu.addItem(ActionMenuItem(title: "編輯標籤…") { [weak self] in self?.onEditTags?(linkId) })
+            menu.addItem(ActionMenuItem(title: tr("編輯標籤…", "Edit Tags…")) { [weak self] in self?.onEditTags?(linkId) })
 
-            let openIn = NSMenuItem(title: "這次改用其他瀏覽器開啟", action: nil, keyEquivalent: "")
+            let openIn = NSMenuItem(title: tr("這次改用其他瀏覽器開啟", "Open Once In"), action: nil, keyEquivalent: "")
             openIn.submenu = BrowserMenu.targets { [weak self] target in self?.onOpenLinkIn?(linkId, target) }
             menu.addItem(openIn)
 
             menu.addItem(NSMenuItem.separator())
 
-            let changeIcon = NSMenuItem(title: "更換圖示…", action: #selector(contextChangeIcon(_:)), keyEquivalent: "")
+            let changeIcon = NSMenuItem(title: tr("更換圖示…", "Change Icon…"), action: #selector(contextChangeIcon(_:)), keyEquivalent: "")
             changeIcon.target = self
             changeIcon.representedObject = node.id
             menu.addItem(changeIcon)
 
-            let scheduleItem = NSMenuItem(title: "排程開啟", action: nil, keyEquivalent: "")
+            let scheduleItem = NSMenuItem(title: tr("排程開啟", "Schedule"), action: nil, keyEquivalent: "")
             let scheduleSubmenu = NSMenu()
 
             for preset in SchedulePresets.all {
@@ -1090,7 +1090,7 @@ extension NodeListViewController: NSMenuDelegate {
             }
             if case .link(let link) = node, link.scheduledOpenAt != nil {
                 scheduleSubmenu.addItem(.separator())
-                let clear = NSMenuItem(title: "清除排程", action: #selector(contextClearSchedule(_:)), keyEquivalent: "")
+                let clear = NSMenuItem(title: tr("清除排程", "Clear Schedule"), action: #selector(contextClearSchedule(_:)), keyEquivalent: "")
                 clear.target = self
                 clear.representedObject = node.id
                 scheduleSubmenu.addItem(clear)
@@ -1100,25 +1100,25 @@ extension NodeListViewController: NSMenuDelegate {
 
             addMoveItems(to: menu, isShared: row.isShared) { [weak self] in self?.onNodeMovedToWorkspace?(node.id, $0) }
 
-            let delete = NSMenuItem(title: "刪除", action: #selector(contextDelete), keyEquivalent: "")
+            let delete = NSMenuItem(title: tr("刪除", "Delete"), action: #selector(contextDelete), keyEquivalent: "")
             delete.target = self
             delete.representedObject = node.id
             menu.addItem(delete)
         case .note:
-            let rename = NSMenuItem(title: "重新命名…", action: #selector(contextRename), keyEquivalent: "")
+            let rename = NSMenuItem(title: tr("重新命名…", "Rename…"), action: #selector(contextRename), keyEquivalent: "")
             rename.target = self
             menu.addItem(rename)
 
             menu.addItem(NSMenuItem.separator())
 
-            let changeIcon = NSMenuItem(title: "更換圖示…", action: #selector(contextChangeIcon(_:)), keyEquivalent: "")
+            let changeIcon = NSMenuItem(title: tr("更換圖示…", "Change Icon…"), action: #selector(contextChangeIcon(_:)), keyEquivalent: "")
             changeIcon.target = self
             changeIcon.representedObject = node.id
             menu.addItem(changeIcon)
 
             addMoveItems(to: menu, isShared: row.isShared) { [weak self] in self?.onNodeMovedToWorkspace?(node.id, $0) }
 
-            let delete = NSMenuItem(title: "刪除", action: #selector(contextDelete), keyEquivalent: "")
+            let delete = NSMenuItem(title: tr("刪除", "Delete"), action: #selector(contextDelete), keyEquivalent: "")
             delete.target = self
             delete.representedObject = node.id
             menu.addItem(delete)
@@ -1164,8 +1164,8 @@ extension NodeListViewController: NSMenuDelegate {
     private func addFolderStateItems(to menu: NSMenu) {
         guard visibleRows.contains(where: { if case .folder = $0.node { return true }; return false }) else { return }
         menu.addItem(.separator())
-        menu.addItem(ActionMenuItem(title: "全部收合") { [weak self] in self?.onAllFoldersExpanded?(false) })
-        menu.addItem(ActionMenuItem(title: "全部展開") { [weak self] in self?.onAllFoldersExpanded?(true) })
+        menu.addItem(ActionMenuItem(title: tr("全部收合", "Collapse All")) { [weak self] in self?.onAllFoldersExpanded?(false) })
+        menu.addItem(ActionMenuItem(title: tr("全部展開", "Expand All")) { [weak self] in self?.onAllFoldersExpanded?(true) })
     }
 
     /// What dragging a row moves: the whole selection if the row is part of one.
@@ -1178,13 +1178,13 @@ extension NodeListViewController: NSMenuDelegate {
         let currentId = currentWorkspaceIdProvider?()
         let isShared = isShared || currentId == Workspace.sharedId
         if !isShared {
-            menu.addItem(ActionMenuItem(title: "移到共用") { move(Workspace.sharedId) })
+            menu.addItem(ActionMenuItem(title: tr("移到共用", "Move to Shared")) { move(Workspace.sharedId) })
         }
         let submenu = NSMenu()
         for workspace in workspacesProvider?() ?? [] where isShared || workspace.id != currentId {
             submenu.addItem(ActionMenuItem(title: workspace.name) { move(workspace.id) })
         }
-        let item = NSMenuItem(title: "移到", action: nil, keyEquivalent: "")
+        let item = NSMenuItem(title: tr("移到", "Move to"), action: nil, keyEquivalent: "")
         item.submenu = submenu
         menu.addItem(item)
     }
@@ -1234,12 +1234,12 @@ extension NodeListViewController: NSMenuDelegate {
         }
 
         // 2. Group in New Folder
-        let groupItem = NSMenuItem(title: "放進新資料夾", action: #selector(bulkGroupInFolder), keyEquivalent: "")
+        let groupItem = NSMenuItem(title: tr("放進新資料夾", "Put in New Folder"), action: #selector(bulkGroupInFolder), keyEquivalent: "")
         groupItem.target = self
         menu.addItem(groupItem)
 
         let taggedIds = Array(selectedNodeIds)
-        menu.addItem(ActionMenuItem(title: "加上標籤…") { [weak self] in self?.onAddTags?(taggedIds) })
+        menu.addItem(ActionMenuItem(title: tr("加上標籤…", "Add Tags…")) { [weak self] in self?.onAddTags?(taggedIds) })
 
         // 3. Open Links (selected links + root-level links from selected folders)
         var openableLinkCount = 0
@@ -1255,7 +1255,7 @@ extension NodeListViewController: NSMenuDelegate {
         }
 
         if openableLinkCount > 0 {
-            let openItem = NSMenuItem(title: "開啟 \(openableLinkCount) 個連結", action: #selector(bulkOpenLinks), keyEquivalent: "")
+            let openItem = NSMenuItem(title: tr("開啟 \(openableLinkCount) 個連結", "Open " + plural(openableLinkCount, "Link")), action: #selector(bulkOpenLinks), keyEquivalent: "")
             openItem.target = self
             menu.addItem(openItem)
         }
@@ -1267,7 +1267,7 @@ extension NodeListViewController: NSMenuDelegate {
         }.count
 
         if linkCount > 0 {
-            let copyItem = NSMenuItem(title: "複製 \(linkCount) 個連結", action: #selector(bulkCopyLinks), keyEquivalent: "")
+            let copyItem = NSMenuItem(title: tr("複製 \(linkCount) 個連結", "Copy " + plural(linkCount, "Link")), action: #selector(bulkCopyLinks), keyEquivalent: "")
             copyItem.target = self
             menu.addItem(copyItem)
         }
@@ -1275,7 +1275,7 @@ extension NodeListViewController: NSMenuDelegate {
         menu.addItem(NSMenuItem.separator())
 
         // 5. Delete All
-        let deleteItem = NSMenuItem(title: "刪除 \(count) 個項目…", action: #selector(bulkDelete), keyEquivalent: "")
+        let deleteItem = NSMenuItem(title: tr("刪除 \(count) 個項目…", "Delete " + plural(count, "Item") + "…"), action: #selector(bulkDelete), keyEquivalent: "")
         deleteItem.target = self
         menu.addItem(deleteItem)
     }
@@ -1284,7 +1284,7 @@ extension NodeListViewController: NSMenuDelegate {
         let nodeIds = Array(selectedNodeIds)
         guard !nodeIds.isEmpty else { return }
 
-        if let folderId = onBulkNodesGrouped?(nodeIds, "未命名") {
+        if let folderId = onBulkNodesGrouped?(nodeIds, tr("未命名", "Untitled")) {
             DispatchQueue.main.async { [weak self] in
                 self?.clearSelections()
             }
@@ -1307,10 +1307,10 @@ extension NodeListViewController: NSMenuDelegate {
         guard count > 0 else { return }
 
         let alert = NSAlert()
-        alert.messageText = "刪除 \(count) 個項目"
-        alert.informativeText = "可以按 ⌘Z 還原。"
-        alert.addButton(withTitle: "刪除")
-        alert.addButton(withTitle: "取消")
+        alert.messageText = tr("刪除 \(count) 個項目", "Delete " + plural(count, "Item"))
+        alert.informativeText = tr("可以按 ⌘Z 還原。", "You can undo this with ⌘Z.")
+        alert.addButton(withTitle: tr("刪除", "Delete"))
+        alert.addButton(withTitle: tr("取消", "Cancel"))
         alert.alertStyle = .warning
 
         if alert.runModal() == .alertFirstButtonReturn {

@@ -60,6 +60,6 @@ enum Duplicates {
                 }
             }
         }
-        return workspace.pinnedLinks.map { .init(link: $0, path: "釘選", isPinned: true) } + walk(workspace.items, [])
+        return workspace.pinnedLinks.map { .init(link: $0, path: tr("釘選", "Pin"), isPinned: true) } + walk(workspace.items, [])
     }
 }

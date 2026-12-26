@@ -27,7 +27,7 @@ final class CapturePanelController {
         }
         let key = Duplicates.key(page.url)
         let places = page.url.isEmpty ? [] : workspaces.filter { Duplicates.entries(in: $0).contains { Duplicates.key($0.link.url) == key } }
-        let notice = places.isEmpty ? page.notice : "這個網址已經在「\(places.map(\.name).joined(separator: "」、「"))」裡了。"
+        let notice = places.isEmpty ? page.notice : tr("這個網址已經在「\(places.map(\.name).joined(separator: "」、「"))」裡了。", "This address is already in \(places.map(\.name).joined(separator: ", ")).")
         let dialog = CaptureDialog(page: page, notice: notice, workspaces: workspaces, selected: suggested, known: model.allTags) { [weak self] in
             self?.add($0)
         }
@@ -85,7 +85,7 @@ final class CaptureDialog: TagDialog {
     init(page: BrowserPage, notice: String?, workspaces: [Workspace], selected: UUID, known: [String], onAdd: @escaping (Entry) -> Void) {
         self.workspaces = workspaces
         self.onAdd = onAdd
-        let titleBox = Self.makeBox(titleField, placeholder: "名稱（留空會自動取得）", isAccented: false)
+        let titleBox = Self.makeBox(titleField, placeholder: tr("名稱（留空會自動取得）", "Title (leave empty to get it from the page)"), isAccented: false)
         let urlBox = Self.makeBox(urlField, placeholder: "https://example.com", isAccented: false)
         titleField.stringValue = page.title
         urlField.stringValue = page.url
@@ -99,12 +99,12 @@ final class CaptureDialog: TagDialog {
             workspacePopup.menu?.addItem(item)
         }
         workspacePopup.selectItem(at: workspaces.firstIndex { $0.id == selected } ?? 0)
-        workspacePopup.setAccessibilityLabel("存到哪個工作區")
-        let label = NSTextField(labelWithString: "存到")
+        workspacePopup.setAccessibilityLabel(tr("存到哪個工作區", "Workspace to save to"))
+        let label = NSTextField(labelWithString: tr("存到", "Save to"))
         label.font = .systemFont(ofSize: 13)
         label.textColor = Palette.secondaryText
         let row = NSStackView(views: [label, workspacePopup])
-        super.init(title: "收藏網頁", message: notice, tags: [], known: known, above: [titleBox, urlBox, row], isOverlay: false, onSave: { _ in })
+        super.init(title: tr("收藏網頁", "Save Page"), message: notice, tags: [], known: known, above: [titleBox, urlBox, row], isOverlay: false, onSave: { _ in })
         titleField.delegate = self
         urlField.delegate = self
         titleField.nextKeyView = urlField

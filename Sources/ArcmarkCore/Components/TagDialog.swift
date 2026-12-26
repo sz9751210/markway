@@ -42,12 +42,12 @@ class TagDialog: CardDialog {
          isOverlay: Bool = true, onSave: @escaping ([String]) -> Void) {
         draft = TagDraft(tags: tags, known: known)
         self.onSave = onSave
-        super.init(title: title, message: message, confirm: "儲存", isOverlay: isOverlay)
+        super.init(title: title, message: message, confirm: tr("儲存", "Save"), isOverlay: isOverlay)
         above.forEach(add)
         suggestedTitle.font = .systemFont(ofSize: 11, weight: .semibold)
         suggestedTitle.textColor = Palette.secondaryText
         add(chosen)
-        let box = makeFieldBox(placeholder: above.isEmpty ? "輸入標籤，例如 開發/前端" : "標籤，例如 開發/前端")
+        let box = makeFieldBox(placeholder: above.isEmpty ? tr("輸入標籤，例如 開發/前端", "Type a tag, such as dev/web") : tr("標籤，例如 開發/前端", "Tags, such as dev/web"))
         add(box)
         content.setCustomSpacing(16, after: box)
         add(suggestedTitle)
@@ -81,10 +81,10 @@ class TagDialog: CardDialog {
         var chips = matches.map { tag in TagChip(tag, isChosen: false) { [weak self] in self?.commit(tag) } }
         let typed = Tags.normalize([text]).first
         if let typed, !(draft.known + draft.tags).contains(where: { $0.lowercased() == typed.lowercased() }) {
-            chips.append(TagChip("新增「\(typed)」", isChosen: false) { [weak self] in self?.commit(typed) })
+            chips.append(TagChip(tr("新增「\(typed)」", "Add “\(typed)”"), isChosen: false) { [weak self] in self?.commit(typed) })
         }
         suggested.chips = chips
-        suggestedTitle.stringValue = typed == nil ? "點選現有標籤" : "符合的標籤"
+        suggestedTitle.stringValue = typed == nil ? tr("點選現有標籤", "Your tags") : tr("符合的標籤", "Matching tags")
         suggestedTitle.isHidden = chips.isEmpty
         suggested.isHidden = chips.isEmpty
     }
@@ -216,7 +216,7 @@ private final class TagChip: BaseControl {
         }
         setAccessibilityElement(true)
         setAccessibilityRole(.button)
-        setAccessibilityLabel(isChosen ? "移除標籤 \(text)" : "加上標籤 \(text)")
+        setAccessibilityLabel(isChosen ? tr("移除標籤 \(text)", "Remove tag \(text)") : tr("加上標籤 \(text)", "Add tag \(text)"))
         handleHoverStateChanged()
     }
 

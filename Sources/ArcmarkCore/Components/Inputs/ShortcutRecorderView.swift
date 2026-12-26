@@ -94,7 +94,7 @@ private final class RecorderBoxView: BaseView {
         shortcutLabel.alignment = .center
         shortcutLabel.translatesAutoresizingMaskIntoConstraints = false
 
-        clearButton.image = NSImage(systemSymbolName: "xmark.circle.fill", accessibilityDescription: "清除快捷鍵")
+        clearButton.image = NSImage(systemSymbolName: "xmark.circle.fill", accessibilityDescription: tr("清除快捷鍵", "Clear shortcut"))
         clearButton.imageScaling = .scaleProportionallyDown
         clearButton.isBordered = false
         clearButton.target = self
@@ -121,7 +121,7 @@ private final class RecorderBoxView: BaseView {
 
     private func updateDisplay() {
         if isRecording {
-            shortcutLabel.stringValue = "按下快捷鍵…"
+            shortcutLabel.stringValue = tr("按下快捷鍵…", "Press keys…")
             shortcutLabel.textColor = ThemeConstants.Colors.darkGray.withAlphaComponent(0.5)
             clearButton.isHidden = true
             layer?.borderWidth = 1.5
@@ -132,7 +132,7 @@ private final class RecorderBoxView: BaseView {
             clearButton.isHidden = false
             layer?.borderWidth = 0
         } else {
-            shortcutLabel.stringValue = "點一下設定"
+            shortcutLabel.stringValue = tr("點一下設定", "Click to set")
             shortcutLabel.textColor = ThemeConstants.Colors.darkGray.withAlphaComponent(ThemeConstants.Opacity.low)
             clearButton.isHidden = true
             layer?.borderWidth = 0

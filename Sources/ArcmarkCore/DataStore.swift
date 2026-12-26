@@ -162,7 +162,7 @@ final class DataStore {
         }
     }
 
-    static let defaultWorkspaceName = "收件匣"
+    static let defaultWorkspaceName = tr("收件匣", "Inbox")
 
     static func defaultState() -> AppState {
         let workspace = Workspace(

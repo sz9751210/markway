@@ -4,27 +4,27 @@ import Foundation
 enum SampleBookmarks {
     static func workspaces() -> [Workspace] {
         [
-            Workspace(id: UUID(), name: "個人", colorId: .ruby, items: [
-                folder("每天會用", [
-                    link("Google", "https://www.google.com", ["工具/搜尋"]),
-                    link("Gmail", "https://mail.google.com", ["工具/信箱"]),
-                    link("Google 地圖", "https://www.google.com/maps", ["生活/地圖"])
+            Workspace(id: UUID(), name: tr("個人", "Personal"), colorId: .ruby, items: [
+                folder(tr("每天會用", "Every day"), [
+                    link("Google", "https://www.google.com", [tr("工具/搜尋", "tools/search")]),
+                    link("Gmail", "https://mail.google.com", [tr("工具/信箱", "tools/mail")]),
+                    link(tr("Google 地圖", "Google Maps"), "https://www.google.com/maps", [tr("生活/地圖", "life/maps")])
                 ]),
-                folder("影音", [
-                    link("YouTube", "https://www.youtube.com", ["影音/影片"]),
-                    link("Spotify", "https://open.spotify.com", ["影音/音樂"])
+                folder(tr("影音", "Media"), [
+                    link("YouTube", "https://www.youtube.com", [tr("影音/影片", "media/video")]),
+                    link("Spotify", "https://open.spotify.com", [tr("影音/音樂", "media/music")])
                 ]),
-                link("維基百科", "https://zh.wikipedia.org", ["學習"])
+                link(tr("維基百科", "Wikipedia"), tr("https://zh.wikipedia.org", "https://en.wikipedia.org"), [tr("學習", "learning")])
             ]),
-            Workspace(id: UUID(), name: "公司", colorId: .ocean, items: [
-                folder("日常工作", [
-                    link("Google 日曆", "https://calendar.google.com", ["工作/行程"]),
-                    link("Google 雲端硬碟", "https://drive.google.com", ["工作/文件"]),
-                    link("Google Meet", "https://meet.google.com", ["工作/會議"])
+            Workspace(id: UUID(), name: tr("公司", "Work"), colorId: .ocean, items: [
+                folder(tr("日常工作", "Daily work"), [
+                    link(tr("Google 日曆", "Google Calendar"), "https://calendar.google.com", [tr("工作/行程", "work/schedule")]),
+                    link(tr("Google 雲端硬碟", "Google Drive"), "https://drive.google.com", [tr("工作/文件", "work/docs")]),
+                    link("Google Meet", "https://meet.google.com", [tr("工作/會議", "work/meetings")])
                 ]),
-                folder("開發", [
-                    link("GitHub", "https://github.com", ["開發/程式碼"]),
-                    link("MDN", "https://developer.mozilla.org", ["開發/前端", "學習"])
+                folder(tr("開發", "Development"), [
+                    link("GitHub", "https://github.com", [tr("開發/程式碼", "dev/code")]),
+                    link("MDN", "https://developer.mozilla.org", [tr("開發/前端", "dev/web"), tr("學習", "learning")])
                 ])
             ])
         ]

@@ -39,7 +39,7 @@ class CardDialog: NSView, NSTextFieldDelegate {
             content.setCustomSpacing(4, after: titleLabel)
         }
 
-        let cancel = PillButton(title: "取消", symbol: nil)
+        let cancel = PillButton(title: tr("取消", "Cancel"), symbol: nil)
         cancel.image = nil
         cancel.onClick = { [weak self] in self?.close() }
         let save = PillButton(title: confirm, symbol: nil, isProminent: true)
@@ -145,7 +145,7 @@ class CardDialog: NSView, NSTextFieldDelegate {
 final class TextDialog: CardDialog {
     private let onSave: (String) -> Void
 
-    init(title: String, message: String? = nil, value: String = "", placeholder: String, confirm: String = "儲存", onSave: @escaping (String) -> Void) {
+    init(title: String, message: String? = nil, value: String = "", placeholder: String, confirm: String = tr("儲存", "Save"), onSave: @escaping (String) -> Void) {
         self.onSave = onSave
         super.init(title: title, message: message, confirm: confirm)
         add(makeFieldBox(placeholder: placeholder))

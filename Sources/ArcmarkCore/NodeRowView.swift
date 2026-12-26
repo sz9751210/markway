@@ -237,7 +237,7 @@ final class NodeRowView: BaseView {
         guard let folder else { return }
         folderCount.stringValue = "\(folder.count)"
         disclosure.image = NSImage(systemSymbolName: folder.isExpanded ? "chevron.down" : "chevron.right",
-                                   accessibilityDescription: folder.isExpanded ? "已展開" : "已收合")
+                                   accessibilityDescription: folder.isExpanded ? tr("已展開", "Expanded") : tr("已收合", "Collapsed"))
     }
 
     override func layout() {
@@ -337,7 +337,7 @@ final class NodeRowView: BaseView {
     private func configureClockBadge() {
         guard isScheduled else { return }
         let config = NSImage.SymbolConfiguration(pointSize: Self.scheduleBadgeIconSize, weight: .bold)
-        clockIconView.image = NSImage(systemSymbolName: "clock.fill", accessibilityDescription: "已排程")?
+        clockIconView.image = NSImage(systemSymbolName: "clock.fill", accessibilityDescription: tr("已排程", "Scheduled"))?
             .withSymbolConfiguration(config)
         clockIconView.contentTintColor = ThemeConstants.Colors.darkGray
             .withAlphaComponent(ThemeConstants.Opacity.high)

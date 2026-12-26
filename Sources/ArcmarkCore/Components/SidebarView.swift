@@ -112,12 +112,12 @@ final class SidebarView: NSView {
         workspaceRows = [:]
         groupRows = [:]
 
-        let add = NSButton(image: NSImage(systemSymbolName: "plus", accessibilityDescription: "新增工作區")!,
+        let add = NSButton(image: NSImage(systemSymbolName: "plus", accessibilityDescription: tr("新增工作區", "New Workspace"))!,
                            target: self, action: #selector(addWorkspace))
         add.isBordered = false
         add.contentTintColor = Palette.secondaryText
-        add.toolTip = "新增工作區"
-        addHeader("工作區", accessory: add)
+        add.toolTip = tr("新增工作區", "New Workspace")
+        addHeader(tr("工作區", "Workspaces"), accessory: add)
         for block in new.blocks {
             if let group = block.group {
                 let row = SidebarRow(title: group, symbol: block.isCollapsed ? "chevron.right" : "chevron.down",
@@ -129,7 +129,7 @@ final class SidebarView: NSView {
                 }
                 row.onDrag = { [weak self] in self?.drag(.group(group), $0) }
                 groupRows[group] = row
-                row.setAccessibilityLabel("群組 \(group)，\(block.isCollapsed ? "已收合" : "已展開")")
+                row.setAccessibilityLabel(tr("群組 \(group)，\(block.isCollapsed ? "已收合" : "已展開")", "Group \(group), \(block.isCollapsed ? "collapsed" : "expanded")"))
                 addRow(row)
             }
             for workspace in block.rows {
@@ -138,25 +138,25 @@ final class SidebarView: NSView {
                 row.onClick = { [weak self] in self?.onWorkspaceSelected?(workspace.id) }
                 row.onMenu = { [weak self] in self?.onWorkspaceMenu?(workspace.id, $0.locationInWindow) }
                 row.onDrag = { [weak self] in self?.drag(.workspace(workspace.id), $0) }
-                row.setAccessibilityLabel("工作區 \(workspace.name)\(workspace.id == new.selectedId ? "，已選取" : "")")
+                row.setAccessibilityLabel(tr("工作區 \(workspace.name)\(workspace.id == new.selectedId ? "，已選取" : "")", "Workspace \(workspace.name)\(workspace.id == new.selectedId ? ", selected" : "")"))
                 workspaceRows[workspace.id] = row
                 addRow(row)
             }
         }
 
         let isShared = new.selectedId == Workspace.sharedId
-        let shared = SidebarRow(title: "共用", symbol: "square.on.square", isOn: isShared, count: new.sharedCount)
+        let shared = SidebarRow(title: tr("共用", "Shared"), symbol: "square.on.square", isOn: isShared, count: new.sharedCount)
         shared.onClick = { [weak self] in self?.onWorkspaceSelected?(Workspace.sharedId) }
         shared.onMenu = { [weak self] in self?.onWorkspaceMenu?(Workspace.sharedId, $0.locationInWindow) }
-        shared.toolTip = "管理每個工作區都看得到的書籤"
-        shared.setAccessibilityLabel("共用書籤，\(new.sharedCount) 個\(isShared ? "，已選取" : "")")
+        shared.toolTip = tr("管理每個工作區都看得到的書籤", "Manage the bookmarks listed in every workspace")
+        shared.setAccessibilityLabel(tr("共用書籤，\(new.sharedCount) 個\(isShared ? "，已選取" : "")", "Shared bookmarks, \(new.sharedCount)\(isShared ? ", selected" : "")"))
         stack.arrangedSubviews.last.map { stack.setCustomSpacing(8, after: $0) }
         workspaceRows[Workspace.sharedId] = shared
         addRow(shared)
 
         if !new.tags.isEmpty {
             stack.setCustomSpacing(18, after: stack.arrangedSubviews.last!)
-            addHeader("標籤", accessory: nil)
+            addHeader(tr("標籤", "Tags"), accessory: nil)
             for tag in new.tags {
                 let row = SidebarRow(title: tag.name, symbol: tag.hasChildren ? (tag.isExpanded ? "chevron.down" : "chevron.right")
                                         : tag.depth == 0 ? "number" : nil,
@@ -169,15 +169,15 @@ final class SidebarView: NSView {
                     NSMenu.popUpContextMenu(menu, with: event, for: row)
                 }
                 row.toolTip = tag.depth > 0 ? "#\(tag.tag)" : nil
-                row.setAccessibilityLabel("標籤 \(tag.tag)，\(tag.count) 個連結\(tag.state == .on ? "，已選取" : "")")
+                row.setAccessibilityLabel(tr("標籤 \(tag.tag)，\(tag.count) 個連結\(tag.state == .on ? "，已選取" : "")", "Tag \(tag.tag), \(plural(tag.count, "link"))\(tag.state == .on ? ", selected" : "")"))
                 addRow(row)
             }
         }
 
         settingsHolder.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        let settings = SidebarRow(title: "設定", symbol: "gearshape.fill", isOn: new.selectedId == nil)
+        let settings = SidebarRow(title: tr("設定", "Settings"), symbol: "gearshape.fill", isOn: new.selectedId == nil)
         settings.onClick = { [weak self] in self?.onSettingsSelected?() }
-        settings.setAccessibilityLabel("設定")
+        settings.setAccessibilityLabel(tr("設定", "Settings"))
         settingsHolder.addArrangedSubview(settings)
         settings.widthAnchor.constraint(equalTo: settingsHolder.widthAnchor).isActive = true
 

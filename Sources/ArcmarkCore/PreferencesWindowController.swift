@@ -9,7 +9,7 @@ final class PreferencesWindowController: NSWindowController {
     init() {
         let viewController = PreferencesViewController()
         let window = NSWindow(contentViewController: viewController)
-        window.title = "偏好設定"
+        window.title = tr("偏好設定", "Settings")
         window.styleMask = [.titled, .closable]
         window.setContentSize(NSSize(width: 360, height: 450))
         window.isReleasedWhenClosed = false

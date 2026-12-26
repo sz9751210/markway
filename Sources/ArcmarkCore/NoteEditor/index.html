@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <title>Markway 筆記</title>
+  <title>Markway</title>
   <link rel="stylesheet" href="/editor/editor.css">
 </head>
 <body>
@@ -15,18 +15,18 @@
     </div>
     <nav class="tabs" role="tablist">
       <button id="tab-edit" class="tab active" role="tab" aria-selected="true" aria-controls="pane-edit">
-        <span class="tab-label">編輯</span>
+        <span class="tab-label" data-zh="編輯">Edit</span>
         <span class="shortcut" data-key="E"></span>
       </button>
       <button id="tab-preview" class="tab" role="tab" aria-selected="false" aria-controls="pane-preview">
-        <span class="tab-label">預覽</span>
+        <span class="tab-label" data-zh="預覽">Preview</span>
         <span class="shortcut" data-key="L"></span>
       </button>
     </nav>
   </header>
   <main class="content">
     <div id="pane-edit" class="pane edit-pane" role="tabpanel" aria-labelledby="tab-edit">
-      <div id="editor" class="editor" contenteditable="plaintext-only" spellcheck="false" data-placeholder="開始輸入…"></div>
+      <div id="editor" class="editor" contenteditable="plaintext-only" spellcheck="false" data-placeholder="Start typing…" data-zh-placeholder="開始輸入…"></div>
     </div>
     <div id="pane-preview" class="pane preview-pane" role="tabpanel" aria-labelledby="tab-preview" hidden></div>
   </main>

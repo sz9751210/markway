@@ -6,7 +6,7 @@ final class WorkspaceHeaderView: NSView {
     var onChooseBrowser: ((NSView) -> Void)?
     /// Closes the open folders, or opens all if none is open.
     let foldersButton = PillButton(title: "", symbol: "arrow.down.and.line.horizontal.and.arrow.up")
-    let addButton = PillButton(title: "貼上連結", symbol: "plus", isProminent: true)
+    let addButton = PillButton(title: tr("貼上連結", "Paste Link"), symbol: "plus", isProminent: true)
 
     private let title = NSTextField(labelWithString: "")
     private let subtitle = NSTextField(labelWithString: "")
@@ -22,12 +22,12 @@ final class WorkspaceHeaderView: NSView {
             label.lineBreakMode = .byTruncatingTail
             label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         }
-        browserButton.toolTip = "這個工作區的連結用哪個瀏覽器開啟"
+        browserButton.toolTip = tr("這個工作區的連結用哪個瀏覽器開啟", "The browser that opens this workspace's links")
         browserButton.onClick = { [weak self] in
             guard let self else { return }
             self.onChooseBrowser?(self.browserButton)
         }
-        addButton.toolTip = "把剪貼簿裡的網址加入書籤"
+        addButton.toolTip = tr("把剪貼簿裡的網址加入書籤", "Add the copied address as a bookmark")
 
         let text = NSStackView(views: [title, subtitle])
         text.orientation = .vertical
@@ -58,21 +58,21 @@ final class WorkspaceHeaderView: NSView {
 
     func updateFolders(hasFolders: Bool, hasExpanded: Bool) {
         foldersButton.isHidden = !hasFolders
-        let title = hasExpanded ? "全部收合" : "全部展開"
+        let title = hasExpanded ? tr("全部收合資料夾", "Collapse all folders") : tr("全部展開資料夾", "Expand all folders")
         foldersButton.image = NSImage(systemSymbolName: hasExpanded ? "arrow.down.and.line.horizontal.and.arrow.up" : "arrow.up.and.line.horizontal.and.arrow.down",
                                       accessibilityDescription: nil)
-        foldersButton.toolTip = title + "資料夾"
-        foldersButton.setAccessibilityLabel(title + "資料夾")
+        foldersButton.toolTip = title
+        foldersButton.setAccessibilityLabel(title)
     }
 
     func update(_ workspace: Workspace) {
         title.stringValue = workspace.name
-        subtitle.stringValue = "\(BookmarkExporter.linkCount(in: [workspace])) 個書籤" + (workspace.id == Workspace.sharedId ? "，每個工作區都看得到" : "")
+        subtitle.stringValue = tr("\(BookmarkExporter.linkCount(in: [workspace])) 個書籤", plural(BookmarkExporter.linkCount(in: [workspace]), "bookmark")) + (workspace.id == Workspace.sharedId ? tr("，每個工作區都看得到", ", listed in every workspace") : "")
         let target = BrowserManager.target(for: workspace)
-        browserButton.title = target.map(BrowserManager.displayName) ?? "預設瀏覽器"
+        browserButton.title = target.map(BrowserManager.displayName) ?? tr("預設瀏覽器", "Default browser")
         let app = target.flatMap { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0.bundleId) }
         browserButton.image = app.map { NSWorkspace.shared.icon(forFile: $0.path) }
-        browserButton.setAccessibilityLabel("連結開啟方式：\(browserButton.title)")
+        browserButton.setAccessibilityLabel(tr("連結開啟方式：\(browserButton.title)", "Links open in \(browserButton.title)"))
     }
 }
 

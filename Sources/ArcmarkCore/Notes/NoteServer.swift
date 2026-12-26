@@ -837,10 +837,12 @@ final class NoteServer {
         let assetURL = resourcesURL
             .appendingPathComponent("NoteEditor", isDirectory: true)
             .appendingPathComponent("index.html")
-        guard let html = try? String(contentsOf: assetURL, encoding: .utf8) else {
+        guard var html = try? String(contentsOf: assetURL, encoding: .utf8) else {
             sendStatus(404, message: "Asset Missing", on: connection)
             return
         }
+        // The page takes its language from this attribute.
+        if AppLanguage.isChinese { html = html.replacingOccurrences(of: "<html lang=\"en\">", with: "<html lang=\"zh-Hant\">") }
         sendResponse(status: 200, statusMessage: "OK", contentType: "text/html; charset=utf-8", body: Data(html.utf8), on: connection)
     }
 

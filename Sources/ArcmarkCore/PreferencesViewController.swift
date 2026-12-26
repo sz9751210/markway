@@ -11,18 +11,18 @@ final class PreferencesViewController: NSViewController {
     private var browsers: [BrowserInfo] = []
 
     // Window settings section
-    private let alwaysOnTopCheckbox = NSButton(checkboxWithTitle: "視窗保持在最上層", target: nil, action: nil)
-    private let attachSidebarCheckbox = NSButton(checkboxWithTitle: "以側邊欄貼齊瀏覽器視窗", target: nil, action: nil)
-    private let attachmentInfoLabel = NSTextField(labelWithString: "「視窗保持在最上層」開啟時無法使用")
-    private let sidebarPositionLabel = NSTextField(labelWithString: "側邊欄位置：")
-    private let leftSideRadio = NSButton(radioButtonWithTitle: "左側", target: nil, action: nil)
-    private let rightSideRadio = NSButton(radioButtonWithTitle: "右側", target: nil, action: nil)
+    private let alwaysOnTopCheckbox = NSButton(checkboxWithTitle: tr("視窗保持在最上層", "Keep window on top"), target: nil, action: nil)
+    private let attachSidebarCheckbox = NSButton(checkboxWithTitle: tr("以側邊欄貼齊瀏覽器視窗", "Attach to the browser window as a sidebar"), target: nil, action: nil)
+    private let attachmentInfoLabel = NSTextField(labelWithString: tr("「視窗保持在最上層」開啟時無法使用", "Not available while the window is kept on top"))
+    private let sidebarPositionLabel = NSTextField(labelWithString: tr("側邊欄位置：", "Sidebar position:"))
+    private let leftSideRadio = NSButton(radioButtonWithTitle: tr("左側", "Left"), target: nil, action: nil)
+    private let rightSideRadio = NSButton(radioButtonWithTitle: tr("右側", "Right"), target: nil, action: nil)
 
     // Permissions section
     private let permissionStatusLabel = NSTextField(labelWithString: "")
-    private let openSettingsButton = NSButton(title: "打開系統設定", target: nil, action: nil)
-    private let refreshStatusButton = NSButton(title: "重新整理狀態", target: nil, action: nil)
-    private let permissionInfoLabel = NSTextField(labelWithString: "貼齊視窗時需要")
+    private let openSettingsButton = NSButton(title: tr("打開系統設定", "Open System Settings"), target: nil, action: nil)
+    private let refreshStatusButton = NSButton(title: tr("重新整理狀態", "Refresh Status"), target: nil, action: nil)
+    private let permissionInfoLabel = NSTextField(labelWithString: tr("貼齊視窗時需要", "Needed to attach to windows"))
 
     override func loadView() {
         let view = NSView()
@@ -77,7 +77,7 @@ final class PreferencesViewController: NSViewController {
 
     private func setupUI() {
         // Window Settings Section
-        let windowSettingsHeader = createSectionHeader("視窗")
+        let windowSettingsHeader = createSectionHeader(tr("視窗", "Window"))
 
         alwaysOnTopCheckbox.target = self
         alwaysOnTopCheckbox.action = #selector(alwaysOnTopChanged)
@@ -104,9 +104,9 @@ final class PreferencesViewController: NSViewController {
         let separator1 = createSeparator()
 
         // Browser Section
-        let browserHeader = createSectionHeader("預設瀏覽器")
+        let browserHeader = createSectionHeader(tr("預設瀏覽器", "Default browser"))
 
-        let browserLabel = NSTextField(labelWithString: "預設瀏覽器")
+        let browserLabel = NSTextField(labelWithString: tr("預設瀏覽器", "Default browser"))
         browserLabel.translatesAutoresizingMaskIntoConstraints = false
 
         browserPopup.translatesAutoresizingMaskIntoConstraints = false
@@ -116,7 +116,7 @@ final class PreferencesViewController: NSViewController {
         let separator2 = createSeparator()
 
         // Permissions Section
-        let permissionsHeader = createSectionHeader("權限")
+        let permissionsHeader = createSectionHeader(tr("權限", "Permissions"))
 
         permissionStatusLabel.translatesAutoresizingMaskIntoConstraints = false
 
@@ -281,11 +281,11 @@ final class PreferencesViewController: NSViewController {
         let hasPermission = WindowAttachmentService.shared.checkAccessibilityPermissions()
 
         if hasPermission {
-            permissionStatusLabel.stringValue = "輔助使用權限：✓ 已允許"
+            permissionStatusLabel.stringValue = tr("輔助使用權限：✓ 已允許", "Accessibility: ✓ Allowed")
             permissionStatusLabel.textColor = NSColor.systemGreen
             openSettingsButton.isHidden = true
         } else {
-            permissionStatusLabel.stringValue = "輔助使用權限：✗ 未允許"
+            permissionStatusLabel.stringValue = tr("輔助使用權限：✗ 未允許", "Accessibility: ✗ Not allowed")
             permissionStatusLabel.textColor = NSColor.systemRed
             openSettingsButton.isHidden = false
         }
@@ -343,10 +343,10 @@ final class PreferencesViewController: NSViewController {
         // Check permissions
         if enabled && !WindowAttachmentService.shared.checkAccessibilityPermissions() {
             let alert = NSAlert()
-            alert.messageText = "需要輔助使用權限"
-            alert.informativeText = "Markway 需要輔助使用權限才能貼齊視窗，請在「系統設定」中允許。"
+            alert.messageText = tr("需要輔助使用權限", "Accessibility permission needed")
+            alert.informativeText = tr("Markway 需要輔助使用權限才能貼齊視窗，請在「系統設定」中允許。", "Markway needs the Accessibility permission to attach to windows. Allow it in System Settings.")
             alert.alertStyle = .warning
-            alert.addButton(withTitle: "好")
+            alert.addButton(withTitle: tr("好", "OK"))
             alert.runModal()
 
             attachSidebarCheckbox.state = .off
@@ -419,10 +419,10 @@ final class PreferencesViewController: NSViewController {
         WindowAttachmentService.shared.requestAccessibilityPermissions()
 
         let alert = NSAlert()
-        alert.messageText = "允許輔助使用權限"
-        alert.informativeText = "請到「系統設定」>「隱私權與安全性」>「輔助使用」允許 Markway，再回到這個視窗。"
+        alert.messageText = tr("允許輔助使用權限", "Allow Accessibility access")
+        alert.informativeText = tr("請到「系統設定」>「隱私權與安全性」>「輔助使用」允許 Markway，再回到這個視窗。", "Allow Markway in System Settings > Privacy & Security > Accessibility, then come back to this window.")
         alert.alertStyle = .informational
-        alert.addButton(withTitle: "好")
+        alert.addButton(withTitle: tr("好", "OK"))
         alert.runModal()
     }
 

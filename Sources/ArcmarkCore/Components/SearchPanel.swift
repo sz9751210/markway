@@ -180,12 +180,12 @@ final class SearchPanelView: NSView, NSTextFieldDelegate {
         let placeholder: String
         if let choosing {
             results = QuickSwitch.matches(field.stringValue, in: model.workspaces).map(Result.workspace)
-            placeholder = "用哪個工作區開啟「\(choosing.hit.title)」？"
-            hint.stringValue = "↩ 開啟　esc 返回"
+            placeholder = tr("用哪個工作區開啟「\(choosing.hit.title)」？", "Open “\(choosing.hit.title)” with which workspace?")
+            hint.stringValue = tr("↩ 開啟　esc 返回", "↩ open　esc back")
         } else {
             results = GlobalSearch.hits(field.stringValue, in: model.selectableWorkspaces, currentId: model.activeWorkspace.id).map(Result.hit)
-            placeholder = "搜尋所有書籤"
-            hint.stringValue = "↩ 開啟　⌥↩ 選擇用哪個工作區開啟　esc 關閉"
+            placeholder = tr("搜尋所有書籤", "Search all bookmarks")
+            hint.stringValue = tr("↩ 開啟　⌥↩ 選擇用哪個工作區開啟　esc 關閉", "↩ open　⌥↩ choose a workspace to open with　esc close")
         }
         field.placeholderAttributedString = NSAttributedString(string: placeholder, attributes: [
             .font: NSFont.systemFont(ofSize: 20), .foregroundColor: Palette.ink.withAlphaComponent(0.4)
@@ -205,8 +205,8 @@ final class SearchPanelView: NSView, NSTextFieldDelegate {
             row.widthAnchor.constraint(equalTo: rows.widthAnchor).isActive = true
         }
         if results.isEmpty {
-            let label = NSTextField(labelWithString: "   " + (choosing != nil ? "找不到符合的工作區"
-                : field.stringValue.isEmpty ? "輸入關鍵字，或用 #標籤 搜尋" : "找不到符合的書籤"))
+            let label = NSTextField(labelWithString: "   " + (choosing != nil ? tr("找不到符合的工作區", "No matching workspaces")
+                : field.stringValue.isEmpty ? tr("輸入關鍵字，或用 #標籤 搜尋", "Type to search, or use #tag") : tr("找不到符合的書籤", "No matching bookmarks")))
             label.textColor = Palette.secondaryText
             label.heightAnchor.constraint(equalToConstant: 32).isActive = true
             rows.addArrangedSubview(label)
@@ -220,7 +220,7 @@ final class SearchPanelView: NSView, NSTextFieldDelegate {
 
     private func browserName(_ workspace: Workspace) -> String {
         if let name = browserNames[workspace.id] { return name }
-        let name = BrowserManager.target(for: workspace).map(BrowserManager.displayName) ?? "預設瀏覽器"
+        let name = BrowserManager.target(for: workspace).map(BrowserManager.displayName) ?? tr("預設瀏覽器", "Default browser")
         browserNames[workspace.id] = name
         return name
     }
@@ -229,15 +229,15 @@ final class SearchPanelView: NSView, NSTextFieldDelegate {
         switch result {
         case .workspace(let workspace):
             return .init(icon: nil, dot: workspace.colorId.color, title: workspace.name, subtitle: workspace.group ?? "",
-                         detail: "用 \(browserName(workspace)) 開啟")
+                         detail: tr("用 \(browserName(workspace)) 開啟", "Opens in \(browserName(workspace))"))
         case .hit(let hit):
             guard case .link(let link) = hit.node else {
-                return .init(icon: NodeIcon.image(for: hit.node), dot: nil, title: hit.title, subtitle: "筆記", detail: hit.workspaceName)
+                return .init(icon: NodeIcon.image(for: hit.node), dot: nil, title: hit.title, subtitle: tr("筆記", "Note"), detail: hit.workspaceName)
             }
             let host = URL(string: link.url)?.host ?? ""
             return .init(icon: NodeIcon.image(for: hit.node), dot: nil, title: hit.title,
                          subtitle: host.hasPrefix("www.") ? String(host.dropFirst(4)) : host,
-                         detail: "\(hit.workspaceName) · 用 \(browserName(workspace(for: hit))) 開啟")
+                         detail: tr("\(hit.workspaceName) · 用 \(browserName(workspace(for: hit))) 開啟", "\(hit.workspaceName) · opens in \(browserName(workspace(for: hit)))"))
         }
     }
 
@@ -351,7 +351,7 @@ private final class SearchPanelRow: BaseControl {
         ])
         setAccessibilityElement(true)
         setAccessibilityRole(.button)
-        setAccessibilityLabel("\(content.title)，\(content.detail)\(isHighlighted ? "，已選取" : "")")
+        setAccessibilityLabel(tr("\(content.title)，\(content.detail)\(isHighlighted ? "，已選取" : "")", "\(content.title), \(content.detail)\(isHighlighted ? ", selected" : "")"))
         handleHoverStateChanged()
     }
 

@@ -5,9 +5,9 @@ final class SidebarPositionSelector: NSControl {
     private let leftButton = NSView()
     private let rightButton = NSView()
     private let leftIcon = NSImageView()
-    private let leftLabel = NSTextField(labelWithString: "左側")
+    private let leftLabel = NSTextField(labelWithString: tr("左側", "Left"))
     private let rightIcon = NSImageView()
-    private let rightLabel = NSTextField(labelWithString: "右側")
+    private let rightLabel = NSTextField(labelWithString: tr("右側", "Right"))
 
     private var trackingArea: NSTrackingArea?
     private var hoveredButton: NSView?
@@ -44,7 +44,7 @@ final class SidebarPositionSelector: NSControl {
     private func setupView() {
         wantsLayer = true
         setAccessibilityRole(.radioGroup)
-        setAccessibilityLabel("側邊欄位置")
+        setAccessibilityLabel(tr("側邊欄位置", "Sidebar position"))
 
         // Left button setup
         leftButton.translatesAutoresizingMaskIntoConstraints = false

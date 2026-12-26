@@ -298,47 +298,47 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         mainMenu.addItem(appMenuItem)
         let appMenu = NSMenu()
         appMenuItem.submenu = appMenu
-        appMenu.addItem(withTitle: "偏好設定…", action: #selector(openPreferences), keyEquivalent: ",")
+        appMenu.addItem(withTitle: tr("偏好設定…", "Settings…"), action: #selector(openPreferences), keyEquivalent: ",")
         if let updater {
-            appMenu.addItem(ActionMenuItem(title: "檢查更新…") { updater.checkForUpdates() })
+            appMenu.addItem(ActionMenuItem(title: tr("檢查更新…", "Check for Updates…")) { updater.checkForUpdates() })
         }
         appMenu.addItem(NSMenuItem.separator())
-        appMenu.addItem(withTitle: "結束 Markway", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: tr("結束 Markway", "Quit Markway"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 
         let fileMenuItem = NSMenuItem()
         mainMenu.addItem(fileMenuItem)
-        let fileMenu = NSMenu(title: "檔案")
+        let fileMenu = NSMenu(title: tr("檔案", "File"))
         fileMenuItem.submenu = fileMenu
-        fileMenu.addItem(withTitle: "新增工作區…", action: #selector(newWorkspace), keyEquivalent: "n")
-        let newFolderItem = NSMenuItem(title: "新增資料夾…", action: #selector(newFolder), keyEquivalent: "N")
+        fileMenu.addItem(withTitle: tr("新增工作區…", "New Workspace…"), action: #selector(newWorkspace), keyEquivalent: "n")
+        let newFolderItem = NSMenuItem(title: tr("新增資料夾…", "New Folder…"), action: #selector(newFolder), keyEquivalent: "N")
         newFolderItem.keyEquivalentModifierMask = [.command, .shift]
         fileMenu.addItem(newFolderItem)
         fileMenu.addItem(.separator())
-        fileMenu.addItem(withTitle: "整理書籤…", action: #selector(openCleanup), keyEquivalent: "")
+        fileMenu.addItem(withTitle: tr("整理書籤…", "Clean Up Bookmarks…"), action: #selector(openCleanup), keyEquivalent: "")
 
         let editMenuItem = NSMenuItem()
         mainMenu.addItem(editMenuItem)
-        let editMenu = NSMenu(title: "編輯")
+        let editMenu = NSMenu(title: tr("編輯", "Edit"))
         editMenuItem.submenu = editMenu
-        editMenu.addItem(withTitle: "還原", action: #selector(undoChange), keyEquivalent: "z")
-        editMenu.addItem(withTitle: "重做", action: #selector(redoChange), keyEquivalent: "Z")
+        editMenu.addItem(withTitle: tr("還原", "Undo"), action: #selector(undoChange), keyEquivalent: "z")
+        editMenu.addItem(withTitle: tr("重做", "Redo"), action: #selector(redoChange), keyEquivalent: "Z")
         editMenu.addItem(NSMenuItem.separator())
-        editMenu.addItem(withTitle: "剪下", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-        editMenu.addItem(withTitle: "拷貝", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-        editMenu.addItem(withTitle: "貼上", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
-        editMenu.addItem(withTitle: "全選", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editMenu.addItem(withTitle: tr("剪下", "Cut"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        editMenu.addItem(withTitle: tr("拷貝", "Copy"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(withTitle: tr("貼上", "Paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        editMenu.addItem(withTitle: tr("全選", "Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         editMenu.addItem(NSMenuItem.separator())
-        editMenu.addItem(withTitle: "搜尋", action: #selector(focusSearch), keyEquivalent: "f")
+        editMenu.addItem(withTitle: tr("搜尋", "Find"), action: #selector(focusSearch), keyEquivalent: "f")
 
         let windowMenuItem = NSMenuItem()
         mainMenu.addItem(windowMenuItem)
-        let windowMenu = NSMenu(title: "視窗")
+        let windowMenu = NSMenu(title: tr("視窗", "Window"))
         windowMenuItem.submenu = windowMenu
         NSApplication.shared.windowsMenu = windowMenu
-        let showWindowItem = NSMenuItem(title: "顯示 Markway", action: #selector(showMainWindow), keyEquivalent: "")
+        let showWindowItem = NSMenuItem(title: tr("顯示 Markway", "Show Markway"), action: #selector(showMainWindow), keyEquivalent: "")
         showWindowItem.target = self
         windowMenu.addItem(showWindowItem)
-        let alwaysOnTopItem = NSMenuItem(title: "視窗保持在最上層", action: #selector(toggleAlwaysOnTop), keyEquivalent: "t")
+        let alwaysOnTopItem = NSMenuItem(title: tr("視窗保持在最上層", "Keep Window on Top"), action: #selector(toggleAlwaysOnTop), keyEquivalent: "t")
         alwaysOnTopItem.keyEquivalentModifierMask = [.command, .option]
         windowMenu.addItem(alwaysOnTopItem)
         alwaysOnTopMenuItem = alwaysOnTopItem
@@ -346,7 +346,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         windowMenu.addItem(NSMenuItem.separator())
 
         let prevWorkspaceItem = NSMenuItem(
-            title: "上一個工作區",
+            title: tr("上一個工作區", "Previous Workspace"),
             action: #selector(navigateToPreviousWorkspace),
             keyEquivalent: String(Character(UnicodeScalar(NSLeftArrowFunctionKey)!))
         )
@@ -354,19 +354,19 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         windowMenu.addItem(prevWorkspaceItem)
 
         let nextWorkspaceItem = NSMenuItem(
-            title: "下一個工作區",
+            title: tr("下一個工作區", "Next Workspace"),
             action: #selector(navigateToNextWorkspace),
             keyEquivalent: String(Character(UnicodeScalar(NSRightArrowFunctionKey)!))
         )
         nextWorkspaceItem.keyEquivalentModifierMask = [.command, .option]
         windowMenu.addItem(nextWorkspaceItem)
-        windowMenu.addItem(withTitle: "快速切換工作區…", action: #selector(quickSwitch), keyEquivalent: "k")
-        windowMenu.addItem(withTitle: "全域搜尋視窗", action: #selector(toggleSearchPanel), keyEquivalent: "")
-        let jumpItem = NSMenuItem(title: "前往工作區", action: nil, keyEquivalent: "")
-        let jumpMenu = NSMenu(title: "前往工作區")
+        windowMenu.addItem(withTitle: tr("快速切換工作區…", "Switch Workspace…"), action: #selector(quickSwitch), keyEquivalent: "k")
+        windowMenu.addItem(withTitle: tr("全域搜尋視窗", "Search Window"), action: #selector(toggleSearchPanel), keyEquivalent: "")
+        let jumpItem = NSMenuItem(title: tr("前往工作區", "Go to Workspace"), action: nil, keyEquivalent: "")
+        let jumpMenu = NSMenu(title: tr("前往工作區", "Go to Workspace"))
         for number in 1...9 {
             // Titles are filled in by validateMenuItem.
-            let item = NSMenuItem(title: "第 \(number) 個工作區", action: #selector(jumpToWorkspace(_:)), keyEquivalent: "\(number)")
+            let item = NSMenuItem(title: tr("第 \(number) 個工作區", "Workspace \(number)"), action: #selector(jumpToWorkspace(_:)), keyEquivalent: "\(number)")
             item.tag = number
             jumpMenu.addItem(item)
         }
@@ -374,14 +374,14 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         windowMenu.addItem(jumpItem)
 
         windowMenu.addItem(NSMenuItem.separator())
-        windowMenu.addItem(withTitle: "縮到最小", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
-        windowMenu.addItem(withTitle: "縮放", action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
+        windowMenu.addItem(withTitle: tr("縮到最小", "Minimize"), action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        windowMenu.addItem(withTitle: tr("縮放", "Zoom"), action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
 
         let helpMenuItem = NSMenuItem()
         mainMenu.addItem(helpMenuItem)
-        let helpMenu = NSMenu(title: "說明")
+        let helpMenu = NSMenu(title: tr("說明", "Help"))
         helpMenuItem.submenu = helpMenu
-        helpMenu.addItem(withTitle: "使用教學…", action: #selector(showTutorial), keyEquivalent: "")
+        helpMenu.addItem(withTitle: tr("使用教學…", "Tutorial…"), action: #selector(showTutorial), keyEquivalent: "")
 
         NSApplication.shared.mainMenu = mainMenu
     }
@@ -491,18 +491,18 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
     public func validateMenuItem(_ item: NSMenuItem) -> Bool {
         if item.action == #selector(undoChange) || item.action == #selector(redoChange) {
             let isUndo = item.action == #selector(undoChange)
-            let title = isUndo ? "還原" : "重做"
+            let title = isUndo ? tr("還原", "Undo") : tr("重做", "Redo")
             item.title = title
             if let manager = typingUndoManager { return isUndo ? manager.canUndo : manager.canRedo }
             let model = mainViewController?.model
             guard let name = isUndo ? model?.undoName : model?.redoName else { return false }
-            item.title = "\(title)「\(name)」"
+            item.title = tr("\(title)「\(name)」", "\(title) \(name)")
             return true
         }
         guard item.action == #selector(jumpToWorkspace(_:)) else { return true }
         let workspaces = mainViewController?.model.workspaces ?? []
         guard workspaces.indices.contains(item.tag - 1) else {
-            item.title = "第 \(item.tag) 個工作區"
+            item.title = tr("第 \(item.tag) 個工作區", "Workspace \(item.tag)")
             return false
         }
         item.title = workspaces[item.tag - 1].name

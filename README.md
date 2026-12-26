@@ -17,9 +17,6 @@
   </picture>
 </p>
 
-> [!NOTE]
-> The interface is currently in Traditional Chinese only. This page gives each menu name in both languages.
-
 ## Why Markway
 
 You use one browser or profile for work and another for yourself, but your bookmarks don't know that. Click a link in the wrong place and you land in the wrong account.
@@ -38,6 +35,7 @@ In Markway, each **workspace** has its own browser and profile. Click a bookmark
 - **Undo**: `⌘Z` brings back deleted, moved or renamed bookmarks
 - **Direct import**: reads bookmarks from Chromium browsers without changing them
 - **Export and backup**: HTML for any browser, or a full backup to move to another Mac
+- **English and Traditional Chinese**: follows your system language
 - **Your data stays on your Mac**: one JSON file, no account, no tracking
 
 <table>
@@ -86,10 +84,10 @@ ditto build/Markway.app /Applications/Markway.app
 
 The first launch adds a few sample bookmarks and shows a five-step tutorial. To split bookmarks that are mixed together:
 
-1. **Import**: 設定 (Settings) → 從已安裝的瀏覽器匯入… (Import from an installed browser), and pick the profile
-2. **Choose a browser**: right-click the 公司 (Work) workspace → 連結開啟方式 (Open links with), and pick your work browser and profile
+1. **Import**: Settings → **Import from an Installed Browser…**, and pick the profile
+2. **Choose a browser**: right-click the Work workspace → **Open Links With**, and pick your work browser and profile
 3. **Move**: select your work bookmarks or folders and drag them onto the Work workspace
-4. **Share**: right-click a site you use in both → 移到共用 (Move to Shared)
+4. **Share**: right-click a site you use in both → **Move to Shared**
 
 ## Guide
 
@@ -101,7 +99,7 @@ The first launch adds a few sample bookmarks and shows a five-step tutorial. To 
 | Firefox | ✓ | ✓ | copy the address first | HTML file |
 | Safari | ✓ | – | ✓ | HTML file |
 
-You can also click the browser name at the top right of the window. To use another browser just once, right-click a bookmark → 這次改用其他瀏覽器開啟 (Open once in another browser).
+You can also click the browser name at the top right of the window. To use another browser just once, right-click a bookmark → **Open Once In**.
 
 ### Search
 
@@ -116,11 +114,11 @@ You can also click the browser name at the top right of the window. To use anoth
 
 ### Tags
 
-Right-click a bookmark → 編輯標籤… (Edit tags). Select several bookmarks, or right-click a folder, to tag them together. Right-click a tag in the sidebar to rename, merge or delete it in every workspace.
+Right-click a bookmark → **Edit Tags…**. Select several bookmarks, or right-click a folder, to tag them together. Right-click a tag in the sidebar to rename, merge or delete it in every workspace.
 
 ### Shared bookmarks
 
-They are listed below the bookmarks of every workspace. The 共用 (Shared) page in the sidebar is where you organize them. Drag bookmarks onto it, or onto any workspace, to move them.
+They are listed below the bookmarks of every workspace. The **Shared** page in the sidebar is where you organize them. Drag bookmarks onto it, or onto any workspace, to move them.
 
 ### Quick save
 
@@ -128,14 +126,14 @@ The first time you use it in each browser, macOS asks whether Markway may contro
 
 ### Clean up
 
-Open 檔案 (File) → 整理書籤… (Clean up bookmarks):
+Open **File → Clean Up Bookmarks…**:
 
 - **Duplicates** are compared within a workspace, ignoring `www.`, trailing slashes and tracking parameters. Tags are merged into the bookmark you keep
 - **Dead links** lists pages and sites that cannot be found. Nothing is deleted unless you choose it. Company sites can show up here when you are off the company network
 
 ### Export and backup
 
-Both are in 設定 (Settings) → 匯出與備份 (Export and backup).
+Both are in **Settings → Export and backup**.
 
 | | HTML export | Full backup |
 |---|---|---|
@@ -188,8 +186,8 @@ No. Import only reads them. Later changes on either side are not synced.
 **Do I need to make Markway my default browser?**
 No. It only decides how the bookmarks you open from Markway are opened.
 
-**Will there be an English interface?**
-Not yet. If you would use one, please say so in [Issues](https://github.com/sz9751210/markway/issues).
+**How do I change the language?**
+Markway follows your system language. To choose another one just for Markway, go to System Settings → General → Language & Region → Applications, then reopen Markway.
 
 ## Contributing
 

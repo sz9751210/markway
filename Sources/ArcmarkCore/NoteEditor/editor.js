@@ -1,6 +1,13 @@
 (function () {
   "use strict";
 
+  const isChinese = document.documentElement.lang.startsWith("zh");
+  const tr = (chinese, english) => (isChinese ? chinese : english);
+  if (isChinese) {
+    document.querySelectorAll("[data-zh]").forEach((el) => { el.textContent = el.dataset.zh; });
+    document.querySelectorAll("[data-zh-placeholder]").forEach((el) => { el.dataset.placeholder = el.dataset.zhPlaceholder; });
+  }
+
   const params = new URLSearchParams(window.location.search);
   const noteId = params.get("id");
 
@@ -50,7 +57,7 @@
 
   function refreshTitle() {
     const fromContent = extractTitleFromContent(getContent());
-    const resolved = fromContent || serverTitle || "未命名";
+    const resolved = fromContent || serverTitle || tr("未命名", "Untitled");
     titleEl.textContent = resolved;
     document.title = `${resolved} — Markway`;
   }
@@ -59,12 +66,12 @@
     if (!lastSavedAt) return;
     const seconds = Math.max(0, Math.round((Date.now() - lastSavedAt) / 1000));
     if (seconds < 5) {
-      setStatus("已儲存");
+      setStatus(tr("已儲存", "Saved"));
     } else if (seconds < 60) {
-      setStatus(`已儲存 · ${seconds} 秒前`);
+      setStatus(tr(`已儲存 · ${seconds} 秒前`, `Saved · ${seconds}s ago`));
     } else {
       const minutes = Math.round(seconds / 60);
-      setStatus(`已儲存 · ${minutes} 分鐘前`);
+      setStatus(tr(`已儲存 · ${minutes} 分鐘前`, `Saved · ${minutes} min ago`));
     }
   }
 
@@ -97,15 +104,15 @@
       const card = document.createElement("div");
       card.className = "empty-state";
       const heading = document.createElement("h2");
-      heading.textContent = "筆記已不存在";
+      heading.textContent = tr("筆記已不存在", "This note no longer exists");
       const blurb = document.createElement("p");
-      blurb.textContent = "這則筆記已在 Markway 中刪除，可以關閉這個分頁。";
+      blurb.textContent = tr("這則筆記已在 Markway 中刪除，可以關閉這個分頁。", "It was deleted in Markway. You can close this tab.");
       card.appendChild(heading);
       card.appendChild(blurb);
       main.appendChild(card);
     }
-    setStatus("已刪除");
-    document.title = "筆記已刪除 — Markway";
+    setStatus(tr("已刪除", "Deleted"));
+    document.title = tr("筆記已刪除 — Markway", "Note deleted — Markway");
   }
 
   function enterDisconnectedState() {
@@ -125,20 +132,20 @@
       const card = document.createElement("div");
       card.className = "empty-state";
       const heading = document.createElement("h2");
-      heading.textContent = "編輯器已中斷連線";
+      heading.textContent = tr("編輯器已中斷連線", "The editor is disconnected");
       const blurb = document.createElement("p");
-      blurb.textContent = "Markway 已重新啟動，這個分頁無法再連到編輯器。請從 Markway 重新開啟這則筆記。";
+      blurb.textContent = tr("Markway 已重新啟動，這個分頁無法再連到編輯器。請從 Markway 重新開啟這則筆記。", "Markway was restarted, so this tab can no longer reach the editor. Open the note again from Markway.");
       card.appendChild(heading);
       card.appendChild(blurb);
       main.appendChild(card);
     }
-    setStatus("已中斷連線");
-    document.title = "已中斷連線 — Markway";
+    setStatus(tr("已中斷連線", "Disconnected"));
+    document.title = tr("已中斷連線 — Markway", "Disconnected — Markway");
   }
 
   async function loadNote() {
     if (!noteId) {
-      setStatus("缺少筆記編號");
+      setStatus(tr("缺少筆記編號", "Missing note ID"));
       return;
     }
     try {
@@ -150,7 +157,7 @@
         return;
       }
       if (!response.ok) {
-        setStatus(`載入失敗 (${response.status})`);
+        setStatus(tr(`載入失敗 (${response.status})`, `Could not load (${response.status})`));
         return;
       }
       const data = await response.json();
@@ -158,7 +165,7 @@
       serverTitle = data.title || "";
       refreshTitle();
       lastSavedAt = Date.now();
-      setStatus("已儲存");
+      setStatus(tr("已儲存", "Saved"));
       scheduleSavedTicker();
     } catch (err) {
       enterDisconnectedState();
@@ -167,7 +174,7 @@
 
   async function saveNote() {
     if (!noteId || noteDeleted || serverDisconnected) return;
-    setStatus("儲存中…");
+    setStatus(tr("儲存中…", "Saving…"));
     try {
       const response = await fetch(`/api/notes/${noteId}`, {
         method: "PUT",
@@ -181,11 +188,11 @@
       }
       if (!response.ok) {
         stopSavedTicker();
-        setStatus(`儲存失敗 (${response.status})`);
+        setStatus(tr(`儲存失敗 (${response.status})`, `Could not save (${response.status})`));
         return;
       }
       lastSavedAt = Date.now();
-      setStatus("已儲存");
+      setStatus(tr("已儲存", "Saved"));
       scheduleSavedTicker();
     } catch (err) {
       enterDisconnectedState();
@@ -195,7 +202,7 @@
   function scheduleSave() {
     if (noteDeleted || serverDisconnected) return;
     if (saveTimer) clearTimeout(saveTimer);
-    setStatus("編輯中…");
+    setStatus(tr("編輯中…", "Editing…"));
     saveTimer = setTimeout(saveNote, 500);
   }
 

@@ -85,7 +85,7 @@ private final class TagChipButton: NSButton {
             .foregroundColor: isOn ? Palette.ink : Palette.ink.withAlphaComponent(0.75)
         ])
         toolTip = item.depth > 0 ? "#\(item.tag)" : nil
-        setAccessibilityLabel("標籤 \(item.tag)，\(item.count) 個連結\(isOn ? "，已選取" : "")")
+        setAccessibilityLabel(tr("標籤 \(item.tag)，\(item.count) 個連結\(isOn ? "，已選取" : "")", "Tag \(item.tag), \(plural(item.count, "link"))\(isOn ? ", selected" : "")"))
         heightAnchor.constraint(equalToConstant: TagBarView.height).isActive = true
     }
 

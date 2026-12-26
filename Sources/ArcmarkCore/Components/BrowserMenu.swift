@@ -29,7 +29,7 @@ enum BrowserMenu {
             BrowserTarget(bundleId: $0, profile: workspace.browserProfiles[$0])
         }
         let menu = targets(current: current) { onSelect($0) }
-        let followsDefault = ActionMenuItem(title: "預設瀏覽器", isOn: current == nil) { onSelect(nil) }
+        let followsDefault = ActionMenuItem(title: tr("預設瀏覽器", "Default browser"), isOn: current == nil) { onSelect(nil) }
         menu.insertItem(followsDefault, at: 0)
         menu.insertItem(.separator(), at: 1)
         return menu
@@ -49,7 +49,7 @@ enum BrowserMenu {
                 item.state = isCurrentBrowser ? .on : .off
                 let submenu = NSMenu()
                 let lastUsed = BrowserTarget(bundleId: browser.bundleId, profile: nil)
-                submenu.addItem(ActionMenuItem(title: "上次使用的設定檔", isOn: current == lastUsed) { onSelect(lastUsed) })
+                submenu.addItem(ActionMenuItem(title: tr("上次使用的設定檔", "Last used profile"), isOn: current == lastUsed) { onSelect(lastUsed) })
                 submenu.addItem(.separator())
                 for profile in profiles {
                     let target = BrowserTarget(bundleId: browser.bundleId, profile: profile.id)
@@ -86,7 +86,7 @@ enum BrowserMenu {
             }
         }
         if menu.items.isEmpty {
-            menu.addItem(NSMenuItem(title: "找不到瀏覽器書籤", action: nil, keyEquivalent: ""))
+            menu.addItem(NSMenuItem(title: tr("找不到瀏覽器書籤", "No browser bookmarks found"), action: nil, keyEquivalent: ""))
         }
         return menu
     }

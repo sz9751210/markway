@@ -70,9 +70,9 @@ struct Backup: Codable {
 
         var errorDescription: String? {
             switch self {
-            case .notABackup: return "這不是 Markway 的備份檔，或檔案已損壞。"
-            case .tooNew: return "這個備份來自較新的 Markway，請先更新。"
-            case .empty: return "這個備份裡沒有工作區。"
+            case .notABackup: return tr("這不是 Markway 的備份檔，或檔案已損壞。", "This is not a Markway backup, or the file is damaged.")
+            case .tooNew: return tr("這個備份來自較新的 Markway，請先更新。", "This backup comes from a newer version of Markway. Update first.")
+            case .empty: return tr("這個備份裡沒有工作區。", "This backup has no workspaces.")
             }
         }
     }

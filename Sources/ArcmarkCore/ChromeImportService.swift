@@ -23,13 +23,13 @@ extension ChromeImportError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .fileNotFound:
-            return "找不到選取的檔案。"
+            return tr("找不到選取的檔案。", "The selected file was not found.")
         case .invalidHTML:
-            return "選取的檔案不是有效的書籤 HTML 檔。"
+            return tr("選取的檔案不是有效的書籤 HTML 檔。", "The selected file is not a valid bookmarks HTML file.")
         case .noBookmarksFound:
-            return "檔案裡沒有書籤。"
+            return tr("檔案裡沒有書籤。", "The file has no bookmarks.")
         case .parsingFailed(let detail):
-            return "無法解析書籤：\(detail)"
+            return tr("無法解析書籤：\(detail)", "The bookmarks could not be read: \(detail)")
         }
     }
 }
@@ -69,7 +69,7 @@ final class ChromeImportService: Sendable {
                 let stats = self.countNodes(nodes)
 
                 let workspace = ImportWorkspace(
-                    name: "匯入的書籤",
+                    name: tr("匯入的書籤", "Imported Bookmarks"),
                     colorId: .ember,
                     nodes: nodes
                 )
@@ -138,7 +138,7 @@ final class ChromeImportService: Sendable {
                 var title = decodeHTMLEntities(String(trimmed[titleRange]))
 
                 if title.isEmpty {
-                    title = "未命名"
+                    title = tr("未命名", "Untitled")
                 }
 
                 // Skip invalid URLs

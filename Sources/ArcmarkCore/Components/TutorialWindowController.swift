@@ -20,16 +20,16 @@ final class TutorialWindowController: NSWindowController {
     private let iconView = NSImageView()
     private let iconTile = NSView()
     private let progress = NSStackView()
-    private let backButton = NSButton(title: "上一步", target: nil, action: nil)
-    private let nextButton = NSButton(title: "下一步", target: nil, action: nil)
-    private let dontShowAgain = NSButton(checkboxWithTitle: "不再顯示這個教學", target: nil, action: nil)
+    private let backButton = NSButton(title: tr("上一步", "Back"), target: nil, action: nil)
+    private let nextButton = NSButton(title: tr("下一步", "Next"), target: nil, action: nil)
+    private let dontShowAgain = NSButton(checkboxWithTitle: tr("不再顯示這個教學", "Don't show this tutorial again"), target: nil, action: nil)
     private let importStatus = NSTextField(wrappingLabelWithString: "")
 
     init(model: AppModel) {
         self.model = model
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 428, height: 440),
                               styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
-        window.title = "Markway 使用教學"
+        window.title = tr("Markway 使用教學", "Markway Tutorial")
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
         window.isMovableByWindowBackground = true
@@ -124,57 +124,88 @@ final class TutorialWindowController: NSWindowController {
         extras.arrangedSubviews.forEach { $0.removeFromSuperview() }
         switch step {
         case .welcome:
-            titleLabel.stringValue = "歡迎使用 Markway"
-            bodyLabel.stringValue = """
+            titleLabel.stringValue = tr("歡迎使用 Markway", "Welcome to Markway")
+            bodyLabel.stringValue = tr("""
             Markway 用「工作區」分開不同用途的書籤，例如個人和公司。
 
             點左側（視窗較窄時在上方）的名稱可以切換工作區，點書籤就會開啟網站。
 
             第一次使用時，已經放好一些常用網站當範例。不需要的話，在書籤上按右鍵就能刪除。
-            """
+            """, """
+            Markway keeps bookmarks for different purposes apart in workspaces, such as Personal and Work.
+
+            Click a name on the left (at the top in a narrow window) to switch workspaces. Click a bookmark to open the site.
+
+            A few popular sites are already there as examples. If you don't need them, right-click a bookmark to delete it.
+            """)
         case .tags:
-            titleLabel.stringValue = "用標籤找書籤"
-            bodyLabel.stringValue = """
+            titleLabel.stringValue = tr("用標籤找書籤", "Find bookmarks by tag")
+            bodyLabel.stringValue = tr("""
             點左側或搜尋框下方的標籤，就只會列出有這個標籤的書籤。
 
             標籤可以用「/」分層，例如「影音/影片」。點「影音」會包含底下所有標籤，並展開下一層。
 
             要修改標籤，在書籤上按右鍵 →「編輯標籤…」。
-            """
+            """, """
+            Click a tag on the left, or below the search field, to list only the bookmarks that have it.
+
+            Tags can have levels separated by “/”, such as “media/video”. Clicking “media” includes everything below it and shows the next level.
+
+            To change tags, right-click a bookmark → “Edit Tags…”.
+            """)
         case .browsers:
-            titleLabel.stringValue = "每個工作區用不同的瀏覽器"
-            bodyLabel.stringValue = """
+            titleLabel.stringValue = tr("每個工作區用不同的瀏覽器", "A browser for each workspace")
+            bodyLabel.stringValue = tr("""
             選擇每個工作區要用哪個瀏覽器開啟連結。Chrome、Edge 等瀏覽器還可以選設定檔，公司和個人的帳號就不會混在一起。
 
             兩邊都會用的網站，在書籤上按右鍵 →「移到共用」。它會出現在每個工作區，並用你目前工作區的瀏覽器開啟。
 
             之後想改瀏覽器，在工作區上按右鍵 →「連結開啟方式」。
-            """
+            """, """
+            Choose which browser opens each workspace's links. In browsers such as Chrome and Edge you can also choose a profile, so work and personal accounts stay apart.
+
+            For sites you need in both, right-click the bookmark → “Move to Shared”. It is listed in every workspace and opens in the current one's browser.
+
+            To change the browser later, right-click a workspace → “Open Links With”.
+            """)
             // More would not fit; the rest can be set from their context menu.
             model.workspaces.prefix(4).forEach { extras.addArrangedSubview(browserRow(for: $0)) }
         case .importing:
-            titleLabel.stringValue = "匯入原有的書籤"
-            bodyLabel.stringValue = """
+            titleLabel.stringValue = tr("匯入原有的書籤", "Import your bookmarks")
+            bodyLabel.stringValue = tr("""
             可以直接讀取瀏覽器裡的書籤，不會更動原本的內容。匯入後會建立新的工作區。
 
             Safari 和 Firefox 請先匯出成 HTML 檔，再到「設定」匯入。
 
             現在不匯入也沒關係，之後可以在「設定」裡找到。
-            """
-            let button = NSButton(title: "從已安裝的瀏覽器匯入…", target: self, action: #selector(chooseImport(_:)))
+            """, """
+            Markway can read the bookmarks in your browsers without changing them. Each import creates a new workspace.
+
+            For Safari and Firefox, export an HTML file first, then import it in Settings.
+
+            You can skip this and do it later in Settings.
+            """)
+            let button = NSButton(title: tr("從已安裝的瀏覽器匯入…", "Import from an Installed Browser…"), target: self, action: #selector(chooseImport(_:)))
             button.bezelStyle = .rounded
             extras.addArrangedSubview(button)
             extras.addArrangedSubview(importStatus)
         case .done:
-            titleLabel.stringValue = "完成了"
-            bodyLabel.stringValue = """
+            titleLabel.stringValue = tr("完成了", "You're all set")
+            bodyLabel.stringValue = tr("""
             • 按 ⌘F 搜尋所有工作區，用 ↑ ↓ 選擇，按 Enter 開啟
             • 按 ⌘K 輸入名稱切換工作區，或用 ⌘1 到 ⌘9 切換前 9 個
             • 在瀏覽器按 ⌃⇧⌘B 收藏目前的網頁，或複製網址後按「貼上連結」
             • 在任何 app 按 ⌃⌘B 搜尋書籤，按 ⇧⌘B 顯示或隱藏 Markway
 
             想再看一次，可以從上方選單「說明」→「使用教學…」打開。
-            """
+            """, """
+            • Press ⌘F to search all workspaces, ↑ ↓ to choose, Enter to open
+            • Press ⌘K to switch workspace by name, or ⌘1 to ⌘9 for the first nine
+            • Press ⌃⇧⌘B in a browser to save the page, or copy an address and click “Paste Link”
+            • Press ⌃⌘B in any app to search, and ⇧⌘B to show or hide Markway
+
+            To see this again, choose Help → “Tutorial…” in the menu bar.
+            """)
             extras.addArrangedSubview(dontShowAgain)
         }
         let symbols = ["bookmark.fill", "number", "globe", "square.and.arrow.down", "checkmark"]
@@ -192,9 +223,9 @@ final class TutorialWindowController: NSWindowController {
         }
         progress.setAccessibilityElement(true)
         progress.setAccessibilityRole(.staticText)
-        progress.setAccessibilityValue("第 \(step.rawValue + 1) 步，共 \(Step.allCases.count) 步")
+        progress.setAccessibilityValue(tr("第 \(step.rawValue + 1) 步，共 \(Step.allCases.count) 步", "Step \(step.rawValue + 1) of \(Step.allCases.count)"))
         backButton.isHidden = step == .welcome
-        nextButton.title = step == .done ? "開始使用" : "下一步"
+        nextButton.title = step == .done ? tr("開始使用", "Get Started") : tr("下一步", "Next")
     }
 
     private func browserRow(for workspace: Workspace) -> NSView {
@@ -205,13 +236,13 @@ final class TutorialWindowController: NSWindowController {
         let target = workspace.browserBundleId.map {
             BrowserTarget(bundleId: $0, profile: workspace.browserProfiles[$0])
         }
-        let title = (target.map(BrowserManager.displayName) ?? "預設瀏覽器") + " ▾"
+        let title = (target.map(BrowserManager.displayName) ?? tr("預設瀏覽器", "Default browser")) + " ▾"
         let button = BrowserChoiceButton(title: title, target: self, action: #selector(chooseBrowser(_:)))
         button.workspaceId = workspace.id
         button.bezelStyle = .rounded
         button.lineBreakMode = .byTruncatingTail
         button.widthAnchor.constraint(equalToConstant: 240).isActive = true
-        button.setAccessibilityLabel("「\(workspace.name)」的瀏覽器：\(title)")
+        button.setAccessibilityLabel(tr("「\(workspace.name)」的瀏覽器：\(title)", "Browser for \(workspace.name): \(title)"))
         return NSStackView(views: [name, button])
     }
 
@@ -230,10 +261,10 @@ final class TutorialWindowController: NSWindowController {
             do {
                 let count = try self.model.importBookmarks(from: directory, title: title, target: target)
                 self.importStatus.stringValue = count == 0
-                    ? "「\(title)」裡沒有書籤。"
-                    : "已匯入 \(count) 個連結到工作區「\(title)」。"
+                    ? tr("「\(title)」裡沒有書籤。", "There are no bookmarks in \(title).")
+                    : tr("已匯入 \(count) 個連結到工作區「\(title)」。", "Imported " + plural(count, "link") + " into the workspace “\(title)”.")
             } catch {
-                self.importStatus.stringValue = "無法讀取書籤：\(error.localizedDescription)"
+                self.importStatus.stringValue = tr("無法讀取書籤：\(error.localizedDescription)", "Could not read the bookmarks: \(error.localizedDescription)")
             }
             self.importStatus.isHidden = false
         }

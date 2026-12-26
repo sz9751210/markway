@@ -191,13 +191,13 @@ extension ArcImportError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .fileNotFound:
-            return "找不到 Arc 書籤檔，請在 Arc 的資料夾中找到 StorableSidebar.json。"
+            return tr("找不到 Arc 書籤檔，請在 Arc 的資料夾中找到 StorableSidebar.json。", "Arc's bookmarks were not found. Look for StorableSidebar.json in Arc's folder.")
         case .invalidJSON:
-            return "Arc 書籤檔格式不正確，檔案可能已損毀。"
+            return tr("Arc 書籤檔格式不正確，檔案可能已損毀。", "Arc's bookmarks file is not valid. It may be damaged.")
         case .noDataContainer:
-            return "Arc 檔案裡沒有書籤，請確認 Arc 裡有書籤。"
+            return tr("Arc 檔案裡沒有書籤，請確認 Arc 裡有書籤。", "Arc's file has no bookmarks. Check that there are bookmarks in Arc.")
         case .parsingFailed(let detail):
-            return "無法解析 Arc 書籤：\(detail)"
+            return tr("無法解析 Arc 書籤：\(detail)", "Arc's bookmarks could not be read: \(detail)")
         }
     }
 }
@@ -328,7 +328,7 @@ final class ArcImportService: Sendable {
             }
 
             // Handle duplicate workspace names
-            let baseTitle = space.title ?? "未命名"
+            let baseTitle = space.title ?? tr("未命名", "Untitled")
             var workspaceName = baseTitle
             if let count = usedNames[workspaceName] {
                 workspaceName = "\(baseTitle) \(count + 1)"
@@ -417,7 +417,7 @@ final class ArcImportService: Sendable {
             let childNodes = buildNodeHierarchy(parentId: item.id, items: items)
             let folder = Folder(
                 id: UUID(),
-                name: item.title ?? "未命名資料夾",
+                name: item.title ?? tr("未命名資料夾", "Untitled Folder"),
                 children: childNodes,
                 isExpanded: false
             )
@@ -435,7 +435,7 @@ final class ArcImportService: Sendable {
             if let savedTitle = tabData.savedTitle, !savedTitle.isEmpty {
                 linkTitle = savedTitle
             } else {
-                linkTitle = "未命名"
+                linkTitle = tr("未命名", "Untitled")
             }
 
             let link = Link(

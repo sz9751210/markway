@@ -30,7 +30,7 @@ final class MainViewController: NSViewController {
     private let pinnedTabsView = PinnedTabsView()
     private let scheduledLinksAccordion = ScheduledLinksAccordionView()
     private let pasteButton = IconTitleButton(
-        title: "從剪貼簿加入連結",
+        title: tr("從剪貼簿加入連結", "Add Copied Link"),
         symbolName: "plus",
         style: .pasteAction
     )
@@ -488,21 +488,21 @@ final class MainViewController: NSViewController {
 
         nodeListViewController.onEditTags = { [weak self] id in
             guard let self, let link = self.linkById(id) else { return }
-            self.present(TagDialog(title: "「\(link.title)」的標籤", message: nil, tags: link.tags, known: self.model.allTags) { [weak self] in
+            self.present(TagDialog(title: tr("「\(link.title)」的標籤", "Tags for “\(link.title)”"), message: nil, tags: link.tags, known: self.model.allTags) { [weak self] in
                 self?.model.setLinkTags(id: id, tags: $0)
             })
         }
 
         nodeListViewController.onAddTags = { [weak self] ids in
             guard let self else { return }
-            self.present(TagDialog(title: "加上標籤", message: "會加到所有選取的連結，包括資料夾裡的連結。原有的標籤會保留。",
+            self.present(TagDialog(title: tr("加上標籤", "Add Tags"), message: tr("會加到所有選取的連結，包括資料夾裡的連結。原有的標籤會保留。", "They are added to every selected link, including those in folders. Existing tags stay."),
                                    tags: [], known: self.model.allTags) { [weak self] in
                 self?.model.addTags($0, toNodeIds: ids)
             })
         }
 
         nodeListViewController.onEditUrlRequested = { [weak self] link in
-            self?.present(TextDialog(title: "編輯網址", value: link.url, placeholder: "https://example.com") { [weak self] url in
+            self?.present(TextDialog(title: tr("編輯網址", "Edit Address"), value: link.url, placeholder: "https://example.com") { [weak self] url in
                 guard url != link.url else { return }
                 self?.nodeListViewController.onLinkUrlEdited?(link.id, url)
             })
@@ -611,8 +611,8 @@ final class MainViewController: NSViewController {
         let items = model.state.shared.items
         let nodes = searchCoordinator.isSearchActive ? searchCoordinator.filter(nodes: items) : ScheduledLinkFiltering.hideScheduled(items)
         guard !nodes.isEmpty else { return nil }
-        let browser = BrowserManager.target(for: model.currentWorkspace).map(BrowserManager.displayName) ?? "預設瀏覽器"
-        return SharedSection(nodes: nodes, isExpanded: !model.state.isSharedCollapsed, detail: "用 \(browser) 開啟")
+        let browser = BrowserManager.target(for: model.currentWorkspace).map(BrowserManager.displayName) ?? tr("預設瀏覽器", "Default browser")
+        return SharedSection(nodes: nodes, isExpanded: !model.state.isSharedCollapsed, detail: tr("用 \(browser) 開啟", "Opens in \(browser)"))
     }
 
     private var matchesElsewhere: [WorkspaceMatches] {
@@ -744,9 +744,9 @@ final class MainViewController: NSViewController {
     /// Narrow windows have no header, so the placeholder says where this workspace's links open.
     private func updateSearchPlaceholder() {
         let workspace = model.currentWorkspace
-        var text = "搜尋所有書籤（⌘F）"
+        var text = tr("搜尋所有書籤（⌘F）", "Search all bookmarks (⌘F)")
         if !isWide, workspace.browserBundleId != nil, let target = BrowserManager.target(for: workspace) {
-            text = "搜尋 → \(BrowserManager.displayName(for: target))"
+            text = tr("搜尋 → \(BrowserManager.displayName(for: target))", "Search → \(BrowserManager.displayName(for: target))")
         }
         if searchField.placeholder != text { searchField.placeholder = text }
     }
@@ -859,7 +859,7 @@ final class MainViewController: NSViewController {
     private func showSharedMenu(at point: NSPoint) {
         model.selectWorkspace(id: Workspace.sharedId)
         let menu = NSMenu()
-        let browserItem = NSMenuItem(title: "在這一頁的連結開啟方式", action: nil, keyEquivalent: "")
+        let browserItem = NSMenuItem(title: tr("在這一頁的連結開啟方式", "Open Links on This Page With"), action: nil, keyEquivalent: "")
         browserItem.submenu = BrowserMenu.forWorkspace(model.state.shared) { [weak self] target in
             self?.model.setWorkspaceBrowser(id: Workspace.sharedId, bundleId: target?.bundleId, profile: target?.profile)
         }
@@ -881,11 +881,11 @@ final class MainViewController: NSViewController {
         let canMoveLeft = model.canMoveWorkspace(id: workspaceId, direction: .left)
         let canMoveRight = model.canMoveWorkspace(id: workspaceId, direction: .right)
 
-        let renameItem = NSMenuItem(title: "重新命名工作區…", action: #selector(renameWorkspaceFromMenu), keyEquivalent: "")
+        let renameItem = NSMenuItem(title: tr("重新命名工作區…", "Rename Workspace…"), action: #selector(renameWorkspaceFromMenu), keyEquivalent: "")
         renameItem.target = self
         menu.addItem(renameItem)
 
-        let colorItem = NSMenuItem(title: "變更顏色", action: nil, keyEquivalent: "")
+        let colorItem = NSMenuItem(title: tr("變更顏色", "Change Color"), action: nil, keyEquivalent: "")
         let colorSubmenu = NSMenu()
         for colorId in WorkspaceColorId.allCases {
             let colorMenuItem = NSMenuItem(title: colorId.name, action: #selector(changeColorTo(_:)), keyEquivalent: "")
@@ -900,17 +900,17 @@ final class MainViewController: NSViewController {
         colorItem.submenu = colorSubmenu
         menu.addItem(colorItem)
 
-        let browserItem = NSMenuItem(title: "連結開啟方式", action: nil, keyEquivalent: "")
+        let browserItem = NSMenuItem(title: tr("連結開啟方式", "Open Links With"), action: nil, keyEquivalent: "")
         browserItem.submenu = BrowserMenu.forWorkspace(model.currentWorkspace) { [weak self] target in
             self?.model.setWorkspaceBrowser(id: workspaceId, bundleId: target?.bundleId, profile: target?.profile)
         }
         menu.addItem(browserItem)
 
-        let groupItem = NSMenuItem(title: "群組", action: nil, keyEquivalent: "")
+        let groupItem = NSMenuItem(title: tr("群組", "Group"), action: nil, keyEquivalent: "")
         groupItem.submenu = groupSubmenu(for: workspace)
         menu.addItem(groupItem)
 
-        menu.addItem(ActionMenuItem(title: "匯出成 HTML…") { [weak self] in
+        menu.addItem(ActionMenuItem(title: tr("匯出成 HTML…", "Export as HTML…")) { [weak self] in
             guard let self, let message = ExportPanel.exportHTML([workspace]) else { return }
             let alert = NSAlert()
             alert.messageText = message
@@ -921,13 +921,13 @@ final class MainViewController: NSViewController {
             menu.addItem(NSMenuItem.separator())
 
             if canMoveLeft {
-                let moveLeftItem = NSMenuItem(title: isWide ? "往上移" : "往左移", action: #selector(moveWorkspaceLeft), keyEquivalent: "")
+                let moveLeftItem = NSMenuItem(title: isWide ? tr("往上移", "Move Up") : tr("往左移", "Move Left"), action: #selector(moveWorkspaceLeft), keyEquivalent: "")
                 moveLeftItem.target = self
                 menu.addItem(moveLeftItem)
             }
 
             if canMoveRight {
-                let moveRightItem = NSMenuItem(title: isWide ? "往下移" : "往右移", action: #selector(moveWorkspaceRight), keyEquivalent: "")
+                let moveRightItem = NSMenuItem(title: isWide ? tr("往下移", "Move Down") : tr("往右移", "Move Right"), action: #selector(moveWorkspaceRight), keyEquivalent: "")
                 moveRightItem.target = self
                 menu.addItem(moveRightItem)
             }
@@ -935,7 +935,7 @@ final class MainViewController: NSViewController {
 
         menu.addItem(NSMenuItem.separator())
 
-        let deleteItem = NSMenuItem(title: "刪除工作區…", action: #selector(deleteWorkspaceFromMenu), keyEquivalent: "")
+        let deleteItem = NSMenuItem(title: tr("刪除工作區…", "Delete Workspace…"), action: #selector(deleteWorkspaceFromMenu), keyEquivalent: "")
         deleteItem.target = self
         deleteItem.isEnabled = canDelete
         menu.addItem(deleteItem)
@@ -948,7 +948,7 @@ final class MainViewController: NSViewController {
 
     private func groupSubmenu(for workspace: Workspace) -> NSMenu {
         let menu = NSMenu()
-        menu.addItem(ActionMenuItem(title: "不分組", isOn: workspace.group == nil) { [weak self] in
+        menu.addItem(ActionMenuItem(title: tr("不分組", "No Group"), isOn: workspace.group == nil) { [weak self] in
             self?.model.setWorkspaceGroup(id: workspace.id, group: nil)
         })
         let names = WorkspaceGroups.names(model.workspaces)
@@ -959,8 +959,8 @@ final class MainViewController: NSViewController {
             })
         }
         menu.addItem(.separator())
-        menu.addItem(ActionMenuItem(title: "新增群組…") { [weak self] in
-            self?.present(TextDialog(title: "新增群組", placeholder: "群組名稱", confirm: "新增") { [weak self] in
+        menu.addItem(ActionMenuItem(title: tr("新增群組…", "New Group…")) { [weak self] in
+            self?.present(TextDialog(title: tr("新增群組", "New Group"), placeholder: tr("群組名稱", "Group name"), confirm: tr("新增", "Add")) { [weak self] in
                 self?.model.setWorkspaceGroup(id: workspace.id, group: $0)
             })
         })
@@ -969,42 +969,42 @@ final class MainViewController: NSViewController {
 
     private func menu(forGroup name: String) -> NSMenu {
         let menu = NSMenu()
-        menu.addItem(ActionMenuItem(title: "在群組中新增工作區") { [weak self] in
+        menu.addItem(ActionMenuItem(title: tr("在群組中新增工作區", "New Workspace in Group")) { [weak self] in
             guard let self else { return }
-            let id = self.model.createWorkspace(name: "未命名工作區", colorId: .randomColor())
+            let id = self.model.createWorkspace(name: tr("未命名工作區", "Untitled Workspace"), colorId: .randomColor())
             self.scheduleWorkspaceInlineRename(for: id)
             self.model.setWorkspaceGroup(id: id, group: name)
         })
-        menu.addItem(ActionMenuItem(title: "重新命名群組…") { [weak self] in
-            self?.present(TextDialog(title: "重新命名群組", value: name, placeholder: "群組名稱") { [weak self] in
+        menu.addItem(ActionMenuItem(title: tr("重新命名群組…", "Rename Group…")) { [weak self] in
+            self?.present(TextDialog(title: tr("重新命名群組", "Rename Group"), value: name, placeholder: tr("群組名稱", "Group name")) { [weak self] in
                 self?.model.renameGroup(name, to: $0)
             })
         })
         menu.addItem(.separator())
-        for (title, offset) in [("往上移", -1), ("往下移", 1)] where model.canMoveGroup(name, by: offset) {
+        for (title, offset) in [(tr("往上移", "Move Up"), -1), (tr("往下移", "Move Down"), 1)] where model.canMoveGroup(name, by: offset) {
             menu.addItem(ActionMenuItem(title: title) { [weak self] in self?.model.moveGroup(name, by: offset) })
         }
-        menu.addItem(ActionMenuItem(title: "解散群組（保留工作區）") { [weak self] in self?.model.dissolveGroup(name) })
+        menu.addItem(ActionMenuItem(title: tr("解散群組（保留工作區）", "Ungroup (Keeps Workspaces)")) { [weak self] in self?.model.dissolveGroup(name) })
         return menu
     }
 
     private func menu(forTag tag: String) -> NSMenu {
         let menu = NSMenu()
-        menu.addItem(ActionMenuItem(title: "重新命名或合併標籤…") { [weak self] in
+        menu.addItem(ActionMenuItem(title: tr("重新命名或合併標籤…", "Rename or Merge Tag…")) { [weak self] in
             guard let self else { return }
             let count = self.model.linkCount(withTag: tag)
-            self.present(TextDialog(title: "重新命名「\(tag)」", message: "會修改所有工作區共 \(count) 個書籤，下層標籤也會一起改。輸入已有的標籤名稱，就會合併成同一個。",
-                                    value: tag, placeholder: "標籤名稱，例如 開發/前端") { [weak self] in
+            self.present(TextDialog(title: tr("重新命名「\(tag)」", "Rename “\(tag)”"), message: tr("會修改所有工作區共 \(count) 個書籤，下層標籤也會一起改。輸入已有的標籤名稱，就會合併成同一個。", "This changes " + plural(count, "bookmark") + " across all workspaces, including the tags below it. Type the name of an existing tag to merge the two."),
+                                    value: tag, placeholder: tr("標籤名稱，例如 開發/前端", "Tag name, such as dev/web")) { [weak self] in
                 self?.model.changeTag(tag, to: $0)
             })
         })
-        menu.addItem(ActionMenuItem(title: "刪除標籤…") { [weak self] in
+        menu.addItem(ActionMenuItem(title: tr("刪除標籤…", "Delete Tag…")) { [weak self] in
             guard let self else { return }
             let alert = NSAlert()
-            alert.messageText = "要刪除標籤「\(tag)」嗎？"
-            alert.informativeText = "會從所有工作區共 \(self.model.linkCount(withTag: tag)) 個書籤移除，包含下層標籤。書籤本身會保留，可以按 ⌘Z 還原。"
-            alert.addButton(withTitle: "刪除標籤")
-            alert.addButton(withTitle: "取消")
+            alert.messageText = tr("要刪除標籤「\(tag)」嗎？", "Delete the tag “\(tag)”?")
+            alert.informativeText = tr("會從所有工作區共 \(self.model.linkCount(withTag: tag)) 個書籤移除，包含下層標籤。書籤本身會保留，可以按 ⌘Z 還原。", "It is removed from " + plural(self.model.linkCount(withTag: tag), "bookmark") + " across all workspaces, including the tags below it. The bookmarks stay. You can undo this with ⌘Z.")
+            alert.addButton(withTitle: tr("刪除標籤", "Delete Tag"))
+            alert.addButton(withTitle: tr("取消", "Cancel"))
             if alert.runModal() == .alertFirstButtonReturn { self.model.changeTag(tag, to: nil) }
         })
         return menu
@@ -1056,10 +1056,10 @@ final class MainViewController: NSViewController {
     @objc private func deleteWorkspaceFromMenu() {
         let workspace = model.currentWorkspace
         let alert = NSAlert()
-        alert.messageText = "刪除工作區"
-        alert.informativeText = "工作區和裡面的所有內容都會刪除，可以按 ⌘Z 還原。"
-        alert.addButton(withTitle: "刪除")
-        alert.addButton(withTitle: "取消")
+        alert.messageText = tr("刪除工作區", "Delete Workspace")
+        alert.informativeText = tr("工作區和裡面的所有內容都會刪除，可以按 ⌘Z 還原。", "The workspace and everything in it are deleted. You can undo this with ⌘Z.")
+        alert.addButton(withTitle: tr("刪除", "Delete"))
+        alert.addButton(withTitle: tr("取消", "Cancel"))
         if alert.runModal() == .alertFirstButtonReturn {
             model.deleteWorkspace(id: workspace.id)
         }
@@ -1113,7 +1113,7 @@ final class MainViewController: NSViewController {
     }
 
     func promptCreateWorkspace() {
-        let workspaceId = model.createWorkspace(name: "未命名工作區", colorId: .randomColor())
+        let workspaceId = model.createWorkspace(name: tr("未命名工作區", "Untitled Workspace"), colorId: .randomColor())
         scheduleWorkspaceInlineRename(for: workspaceId)
     }
 
@@ -1137,7 +1137,7 @@ final class MainViewController: NSViewController {
         if let parentId {
             model.setFolderExpanded(id: parentId, isExpanded: true)
         }
-        let newId = model.addFolder(name: "未命名", parentId: parentId)
+        let newId = model.addFolder(name: tr("未命名", "Untitled"), parentId: parentId)
         nodeListViewController.scheduleInlineRename(for: newId)
     }
 
@@ -1145,7 +1145,7 @@ final class MainViewController: NSViewController {
         if let parentId {
             model.setFolderExpanded(id: parentId, isExpanded: true)
         }
-        let newId = model.addNote(title: "未命名", parentId: parentId)
+        let newId = model.addNote(title: tr("未命名", "Untitled"), parentId: parentId)
         nodeListViewController.scheduleInlineRename(for: newId)
     }
 
@@ -1162,7 +1162,7 @@ final class MainViewController: NSViewController {
         guard let pasted = NSPasteboard.general.string(forType: .string) else { return }
         let urls = extractUrls(from: pasted)
         if !urls.isEmpty {
-            model.asOneChange("加入書籤") { for url in urls {
+            model.asOneChange(tr("加入書籤", "Add Bookmark")) { for url in urls {
                 let linkId = model.addLink(urlString: url.absoluteString, title: titleForUrl(url), parentId: nil)
                 fetchTitleForNewLink(id: linkId, url: url)
             } }
@@ -1170,7 +1170,7 @@ final class MainViewController: NSViewController {
         }
         let trimmed = pasted.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        model.addNote(title: "未命名", parentId: nil, content: trimmed)
+        model.addNote(title: tr("未命名", "Untitled"), parentId: nil, content: trimmed)
     }
 
     private func linkById(_ id: UUID) -> Link? {
@@ -1181,14 +1181,14 @@ final class MainViewController: NSViewController {
     private func showScheduledRowMenu(linkId: UUID, event: NSEvent) {
         let menu = NSMenu()
 
-        let openItem = NSMenuItem(title: "開啟連結", action: #selector(scheduledRowOpen(_:)), keyEquivalent: "")
+        let openItem = NSMenuItem(title: tr("開啟連結", "Open Link"), action: #selector(scheduledRowOpen(_:)), keyEquivalent: "")
         openItem.target = self
         openItem.representedObject = linkId
         menu.addItem(openItem)
 
         menu.addItem(NSMenuItem.separator())
 
-        let rescheduleItem = NSMenuItem(title: "重新排程", action: nil, keyEquivalent: "")
+        let rescheduleItem = NSMenuItem(title: tr("重新排程", "Reschedule"), action: nil, keyEquivalent: "")
         let rescheduleSubmenu = NSMenu()
         for preset in SchedulePresets.all {
             let item = NSMenuItem(title: preset.label, action: #selector(scheduledRowReschedule(_:)), keyEquivalent: "")
@@ -1201,7 +1201,7 @@ final class MainViewController: NSViewController {
 
         menu.addItem(NSMenuItem.separator())
 
-        let clearItem = NSMenuItem(title: "清除排程", action: #selector(scheduledRowClear(_:)), keyEquivalent: "")
+        let clearItem = NSMenuItem(title: tr("清除排程", "Clear Schedule"), action: #selector(scheduledRowClear(_:)), keyEquivalent: "")
         clearItem.target = self
         clearItem.representedObject = linkId
         menu.addItem(clearItem)
@@ -1306,14 +1306,14 @@ final class MainViewController: NSViewController {
 
     private func showPinnedTabContextMenu(for linkId: UUID, at event: NSEvent) {
         let menu = NSMenu()
-        let unpinItem = NSMenuItem(title: "取消釘選", action: #selector(unpinTab(_:)), keyEquivalent: "")
+        let unpinItem = NSMenuItem(title: tr("取消釘選", "Unpin"), action: #selector(unpinTab(_:)), keyEquivalent: "")
         unpinItem.target = self
         unpinItem.representedObject = linkId
         menu.addItem(unpinItem)
 
         menu.addItem(NSMenuItem.separator())
 
-        let changeIcon = NSMenuItem(title: "更換圖示…", action: #selector(changePinnedTabIcon(_:)), keyEquivalent: "")
+        let changeIcon = NSMenuItem(title: tr("更換圖示…", "Change Icon…"), action: #selector(changePinnedTabIcon(_:)), keyEquivalent: "")
         changeIcon.target = self
         changeIcon.representedObject = linkId
         menu.addItem(changeIcon)

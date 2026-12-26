@@ -481,6 +481,24 @@ final class MarkwayTests: XCTestCase {
         XCTAssertEqual(Duplicates.groups(in: model.workspaces).count, 1)
     }
 
+    func testAppLanguage() {
+        XCTAssertTrue(AppLanguage.isChinese(["zh-Hant-TW", "en"]))
+        XCTAssertTrue(AppLanguage.isChinese(["ja-JP", "zh-Hans"]))
+        XCTAssertFalse(AppLanguage.isChinese(["en-TW", "zh-Hant-TW"]))
+        XCTAssertFalse(AppLanguage.isChinese(["fr-FR"]))
+        XCTAssertFalse(AppLanguage.isChinese([]))
+        XCTAssertEqual(plural(1, "link"), "1 link")
+        XCTAssertEqual(plural(0, "link"), "0 links")
+    }
+
+    func testSharedNameFollowsTheLanguage() throws {
+        let (model, _) = makeModel()
+        var state = model.state
+        state.shared.name = "Shared"
+        let saved = try JSONDecoder().decode(AppState.self, from: JSONEncoder().encode(state))
+        XCTAssertEqual(saved.shared.name, "共用")
+    }
+
     func testBrowserPage() {
         XCTAssertNil(BrowserPage.script(forBrowser: "org.mozilla.firefox"))
         XCTAssertNil(BrowserPage.script(forBrowser: "a\" to quit"))

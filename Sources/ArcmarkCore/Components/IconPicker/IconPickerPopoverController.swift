@@ -36,9 +36,9 @@ final class IconPickerPopoverController: NSViewController, NSSearchFieldDelegate
 
     private func setupSegmentedControl() {
         segmentedControl.segmentCount = 3
-        segmentedControl.setLabel("表情符號", forSegment: 0)
-        segmentedControl.setLabel("圖示", forSegment: 1)
-        segmentedControl.setLabel("網站圖示", forSegment: 2)
+        segmentedControl.setLabel(tr("表情符號", "Emoji"), forSegment: 0)
+        segmentedControl.setLabel(tr("圖示", "Icons"), forSegment: 1)
+        segmentedControl.setLabel(tr("網站圖示", "Site icons"), forSegment: 2)
         segmentedControl.selectedSegment = 0
         segmentedControl.segmentStyle = .texturedRounded
         segmentedControl.target = self
@@ -55,7 +55,7 @@ final class IconPickerPopoverController: NSViewController, NSSearchFieldDelegate
     }
 
     private func setupSearchField() {
-        searchField.placeholderString = "搜尋網站圖示…"
+        searchField.placeholderString = tr("搜尋網站圖示…", "Search site icons…")
         searchField.translatesAutoresizingMaskIntoConstraints = false
         searchField.delegate = self
         searchField.sendsSearchStringImmediately = true
@@ -85,7 +85,7 @@ final class IconPickerPopoverController: NSViewController, NSSearchFieldDelegate
     }
 
     private func setupRestoreButton() {
-        restoreButton.title = "還原"
+        restoreButton.title = tr("還原", "Reset")
         restoreButton.bezelStyle = .rounded
         restoreButton.target = self
         restoreButton.action = #selector(restoreTapped)

@@ -13,15 +13,15 @@ enum WorkspaceColorId: String, Codable {
 
     var name: String {
         switch self {
-        case .ember: return "粉紅"
-        case .ruby: return "杏橘"
-        case .coral: return "奶油黃"
-        case .tangerine: return "嫩綠"
-        case .moss: return "薄荷綠"
-        case .ocean: return "天空藍"
-        case .indigo: return "長春花藍"
-        case .graphite: return "薰衣草紫"
-        case .settingsBackground: return "設定"
+        case .ember: return tr("粉紅", "Pink")
+        case .ruby: return tr("杏橘", "Apricot")
+        case .coral: return tr("奶油黃", "Butter")
+        case .tangerine: return tr("嫩綠", "Leaf")
+        case .moss: return tr("薄荷綠", "Mint")
+        case .ocean: return tr("天空藍", "Sky")
+        case .indigo: return tr("長春花藍", "Periwinkle")
+        case .graphite: return tr("薰衣草紫", "Lavender")
+        case .settingsBackground: return tr("設定", "Settings")
         }
     }
 

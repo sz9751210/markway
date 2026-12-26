@@ -12,14 +12,14 @@ final class CleanupWindowController: NSWindowController, NSTableViewDataSource, 
 
     private let model: AppModel
     private let checker: LinkChecker
-    private let pages = NSSegmentedControl(labels: ["重複的書籤", "失效的連結"], trackingMode: .selectOne, target: nil, action: nil)
+    private let pages = NSSegmentedControl(labels: [tr("重複的書籤", "Duplicates"), tr("失效的連結", "Dead links")], trackingMode: .selectOne, target: nil, action: nil)
     private let info = NSTextField(wrappingLabelWithString: "")
     private let table = NSTableView()
     private let empty = NSTextField(labelWithString: "")
     private let status = NSTextField(labelWithString: "")
     private let progress = NSProgressIndicator()
-    private let checkButton = NSButton(title: "開始檢查", target: nil, action: nil)
-    private let deleteButton = NSButton(title: "刪除", target: nil, action: nil)
+    private let checkButton = NSButton(title: tr("開始檢查", "Start Check"), target: nil, action: nil)
+    private let deleteButton = NSButton(title: tr("刪除", "Delete"), target: nil, action: nil)
 
     private var rows: [Row] = []
     private var groups: [DuplicateGroup] = []
@@ -38,7 +38,7 @@ final class CleanupWindowController: NSWindowController, NSTableViewDataSource, 
         self.checker = checker
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 680, height: 560),
                               styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
-        window.title = "整理書籤"
+        window.title = tr("整理書籤", "Clean Up Bookmarks")
         window.isReleasedWhenClosed = false
         window.minSize = NSSize(width: 480, height: 360)
         super.init(window: window)
@@ -150,15 +150,15 @@ final class CleanupWindowController: NSWindowController, NSTableViewDataSource, 
     private func showDuplicates() {
         groups = Duplicates.groups(in: model.workspacesAndShared)
         rows = groups.flatMap { group in
-            [Row.header("\(group.workspaceName) · \(group.entries.count) 個相同")] + group.entries.map { .link($0, detail: $0.path) }
+            [Row.header(tr("\(group.workspaceName) · \(group.entries.count) 個相同", "\(group.workspaceName) · \(group.entries.count) the same"))] + group.entries.map { .link($0, detail: $0.path) }
         }
         let present = Set(groups.flatMap { $0.entries.map(\.link.id) })
         checked.formIntersection(present)
         // All but the first of each group are chosen at the start.
         for id in groups.flatMap({ $0.entries.dropFirst().map(\.link.id) }) where !known.contains(id) { checked.insert(id) }
         known.formUnion(present)
-        info.stringValue = "只比對同一個工作區裡的書籤，不同工作區的相同網址會保留。勾選的會刪除，標籤會合併到保留的那一個。"
-        empty.stringValue = "沒有重複的書籤"
+        info.stringValue = tr("只比對同一個工作區裡的書籤，不同工作區的相同網址會保留。勾選的會刪除，標籤會合併到保留的那一個。", "Bookmarks are compared within each workspace; the same address in two workspaces is kept. Checked bookmarks are deleted and their tags are added to the one that stays.")
+        empty.stringValue = tr("沒有重複的書籤", "No duplicate bookmarks")
     }
 
     private func showBroken() {
@@ -175,26 +175,26 @@ final class CleanupWindowController: NSWindowController, NSTableViewDataSource, 
                 present.insert(entry.link.id)
             }
         }
-        rows = (missing.isEmpty ? [] : [.header("找不到網頁")] + missing)
-            + (unknown.isEmpty ? [] : [.header("找不到網站（公司內網的網站不在公司時也會列在這裡）")] + unknown)
+        rows = (missing.isEmpty ? [] : [.header(tr("找不到網頁", "Page not found"))] + missing)
+            + (unknown.isEmpty ? [] : [.header(tr("找不到網站（公司內網的網站不在公司時也會列在這裡）", "Site not found (includes company sites when you are off the company network)"))] + unknown)
         checked.formIntersection(present)
-        info.stringValue = "檢查時會連線到每個書籤的網站，但不會帶上你的登入資料。需要登入或無法確認的連結不會列出。請確認後再勾選刪除。"
-        empty.stringValue = checking != nil ? "檢查中…" : results.isEmpty ? "按「開始檢查」找出打不開的連結" : "沒有發現失效的連結"
+        info.stringValue = tr("檢查時會連線到每個書籤的網站，但不會帶上你的登入資料。需要登入或無法確認的連結不會列出。請確認後再勾選刪除。", "The check contacts every bookmarked site, without your sign-ins. Links that need a sign-in or could not be checked are not listed. Look before you delete.")
+        empty.stringValue = checking != nil ? tr("檢查中…", "Checking…") : results.isEmpty ? tr("按「開始檢查」找出打不開的連結", "Click “Start Check” to find links that no longer work") : tr("沒有發現失效的連結", "No dead links found")
     }
 
     private func updateButtons() {
         empty.isHidden = !rows.isEmpty
         checkButton.isHidden = page != .broken
-        checkButton.title = checking == nil ? (results.isEmpty ? "開始檢查" : "重新檢查") : "停止"
+        checkButton.title = checking == nil ? (results.isEmpty ? tr("開始檢查", "Start Check") : tr("重新檢查", "Check Again")) : tr("停止", "Stop")
         progress.isHidden = page != .broken || checking == nil
-        deleteButton.title = checked.isEmpty ? "刪除" : "刪除 \(checked.count) 個"
+        deleteButton.title = checked.isEmpty ? tr("刪除", "Delete") : tr("刪除 \(checked.count) 個", "Delete \(checked.count)")
         deleteButton.isEnabled = !checked.isEmpty
         switch page {
         case .duplicates:
-            status.stringValue = groups.isEmpty ? "" : "\(groups.count) 組重複"
+            status.stringValue = groups.isEmpty ? "" : tr("\(groups.count) 組重複", plural(groups.count, "duplicate group"))
         case .broken:
             let unclear = results.values.filter { $0 == .unclear }.count
-            status.stringValue = results.isEmpty ? "" : "已檢查 \(results.count) / \(total)" + (unclear > 0 ? "，\(unclear) 個無法確認" : "")
+            status.stringValue = results.isEmpty ? "" : tr("已檢查 \(results.count) / \(total)", "Checked \(results.count) of \(total)") + (unclear > 0 ? tr("，\(unclear) 個無法確認", ", \(unclear) unclear") : "")
         }
     }
 
@@ -235,7 +235,7 @@ final class CleanupWindowController: NSWindowController, NSTableViewDataSource, 
             model.deleteLinks(ids: ids)
         }
         refresh()
-        status.stringValue = "已刪除 \(ids.count) 個，可以在主視窗按 ⌘Z 還原"
+        status.stringValue = tr("已刪除 \(ids.count) 個，可以在主視窗按 ⌘Z 還原", "Deleted \(ids.count). Press ⌘Z in the main window to undo")
     }
 
     @objc func toggleChecking() {
@@ -376,7 +376,7 @@ private final class CleanupLinkCell: NSTableCellView {
         detail.stringValue = place
         detail.toolTip = place
         checkbox.state = isChecked ? .on : .off
-        checkbox.setAccessibilityLabel("刪除 \(link.title)")
+        checkbox.setAccessibilityLabel(tr("刪除 \(link.title)", "Delete \(link.title)"))
         self.onToggle = onToggle
     }
 

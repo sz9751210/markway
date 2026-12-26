@@ -14,4 +14,5 @@ swiftc "${FLAGS[@]}" -Onone -parse-as-library -module-name ArcmarkTests -I "$OBJ
   -o "$OBJ/run-tests" "$OBJ"/src/*.swift
 mkdir -p "$OBJ/Arcmark_ArcmarkCore.bundle"
 cp -R Sources/ArcmarkCore/NoteEditor "$OBJ/Arcmark_ArcmarkCore.bundle/"
-"$OBJ/run-tests"
+# The tests compare texts, so they need one language wherever they run.
+MARKWAY_LANGUAGE=zh-Hant "$OBJ/run-tests"

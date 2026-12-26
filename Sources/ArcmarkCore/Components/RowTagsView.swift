@@ -10,7 +10,7 @@ final class RowTagsView: NSView {
     var tags: [String] = [] {
         didSet {
             guard tags != oldValue else { return }
-            setAccessibilityLabel(tags.isEmpty ? nil : "標籤 " + tags.joined(separator: "、"))
+            setAccessibilityLabel(tags.isEmpty ? nil : tr("標籤 ", "Tags: ") + tags.joined(separator: "、"))
             invalidateIntrinsicContentSize()
             needsDisplay = true
         }

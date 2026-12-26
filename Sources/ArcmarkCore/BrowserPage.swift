@@ -15,9 +15,9 @@ struct BrowserPage: Equatable {
         let copied = NSPasteboard.general.string(forType: .string)
         guard let app = NSWorkspace.shared.frontmostApplication, let id = app.bundleIdentifier, id != Bundle.main.bundleIdentifier,
               BrowserManager.installedBrowsers().contains(where: { $0.bundleId == id }) else { return fromCopied(copied) }
-        let name = app.localizedName ?? "瀏覽器"
+        let name = app.localizedName ?? tr("瀏覽器", "The browser")
         guard let script = script(forBrowser: id) else {
-            return fromCopied(copied, browserId: id, notice: "\(name) 不提供目前的網址。請先複製網址，再按一次快捷鍵。")
+            return fromCopied(copied, browserId: id, notice: tr("\(name) 不提供目前的網址。請先複製網址，再按一次快捷鍵。", "\(name) does not share its current address. Copy the address, then press the shortcut again."))
         }
         var error: NSDictionary?
         let result = NSAppleScript(source: script)?.executeAndReturnError(&error)
@@ -27,8 +27,8 @@ struct BrowserPage: Equatable {
         // -1743: the user has not allowed it.
         let denied = error?[NSAppleScript.errorNumber] as? Int == -1743
         return fromCopied(copied, browserId: id, notice: denied
-            ? "沒有讀取 \(name) 網址的權限。請到「系統設定」→「隱私權與安全性」→「自動化」，允許 Markway 控制 \(name)。"
-            : "讀不到 \(name) 目前的網頁，請自行貼上網址。")
+            ? tr("沒有讀取 \(name) 網址的權限。請到「系統設定」→「隱私權與安全性」→「自動化」，允許 Markway 控制 \(name)。", "Markway may not read \(name)'s address. In System Settings → Privacy & Security → Automation, allow Markway to control \(name).")
+            : tr("讀不到 \(name) 目前的網頁，請自行貼上網址。", "The current page of \(name) could not be read. Paste its address instead."))
     }
 
     /// Firefox has no way to ask, so it gives `nil`.
@@ -45,7 +45,7 @@ struct BrowserPage: Equatable {
     static func fromCopied(_ text: String?, browserId: String? = nil, notice: String? = nil) -> BrowserPage {
         let text = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard isWebAddress(text) else { return BrowserPage(browserId: browserId, notice: notice) }
-        return BrowserPage(url: text, browserId: browserId, notice: notice.map { _ in "已填入剪貼簿裡的網址，請確認是不是這一頁。" })
+        return BrowserPage(url: text, browserId: browserId, notice: notice.map { _ in tr("已填入剪貼簿裡的網址，請確認是不是這一頁。", "This is the address you copied. Check that it is the right page.") })
     }
 
     static func isWebAddress(_ text: String) -> Bool {

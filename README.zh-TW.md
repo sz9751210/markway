@@ -11,8 +11,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./docs/images/markway-dark.png" />
-    <img src="./docs/images/markway.png" alt="Markway 主視窗：左側是工作區和標籤，右側是 Work 工作區的書籤，用 Edge 開啟" width="900" />
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/images/zh-TW/markway-dark.png" />
+    <img src="./docs/images/zh-TW/markway.png" alt="Markway 主視窗：左側是工作區和標籤，右側是公司工作區的書籤，用 Edge 開啟" width="900" />
   </picture>
 </p>
 
@@ -28,21 +28,22 @@
 - **工作區分組**：工作區列在左側，可以分組並收合，數量多也好找
 - **匯出與備份**：匯出成瀏覽器通用的 HTML，或建立完整備份
 - **淺色與深色**：跟著 macOS 的外觀自動切換
+- **繁體中文與英文**：跟著系統語言自動切換，也能在「系統設定」→「一般」→「語言與地區」→「應用程式」單獨為 Markway 指定
 - **資料在本機**：書籤存成一個 JSON 檔，不需要帳號
 
 <table>
   <tr>
     <td width="58%" valign="top">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="./docs/images/search-dark.png" />
-        <img src="./docs/images/search.png" alt="搜尋視窗：每筆結果都標示工作區和瀏覽器" />
+        <source media="(prefers-color-scheme: dark)" srcset="./docs/images/zh-TW/search-dark.png" />
+        <img src="./docs/images/zh-TW/search.png" alt="搜尋視窗：每筆結果都標示工作區和瀏覽器" />
       </picture>
       <p align="center"><b>在任何 app 搜尋</b><br/>每筆結果都標示用哪個瀏覽器開啟</p>
     </td>
     <td width="42%" valign="top">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="./docs/images/quick-save-dark.png" />
-        <img src="./docs/images/quick-save.png" alt="收藏視窗：名稱、網址、工作區和標籤" />
+        <source media="(prefers-color-scheme: dark)" srcset="./docs/images/zh-TW/quick-save-dark.png" />
+        <img src="./docs/images/zh-TW/quick-save.png" alt="收藏視窗：名稱、網址、工作區和標籤" />
       </picture>
       <p align="center"><b>快速收藏</b><br/>選工作區、點標籤就存好</p>
     </td>
