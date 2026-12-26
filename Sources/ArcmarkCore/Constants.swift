@@ -16,6 +16,7 @@ enum UserDefaultsKeys {
     static let arcImportCount = "arcImportCount"
     static let toggleSidebarShortcut = "toggleSidebarShortcut"
     static let searchShortcut = "searchShortcut"
+    static let captureShortcut = "captureShortcut"
     static let collapseFoldersAtLaunch = "collapseFoldersAtLaunch"
     static let tooltipsEnabled = "tooltipsEnabled"
     static let swipeToSwitchEnabled = "swipeToSwitchEnabled"

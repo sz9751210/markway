@@ -31,21 +31,23 @@ struct TagDraft {
 }
 
 /// Edits tags as chips, with the existing tags below to pick from.
-final class TagDialog: CardDialog {
+class TagDialog: CardDialog {
     private var draft: TagDraft
     private let onSave: ([String]) -> Void
     private let chosen = ChipFlowView()
     private let suggested = ChipFlowView()
     private let suggestedTitle = NSTextField(labelWithString: "")
 
-    init(title: String, message: String?, tags: [String], known: [String], onSave: @escaping ([String]) -> Void) {
+    init(title: String, message: String?, tags: [String], known: [String], above: [NSView] = [],
+         isOverlay: Bool = true, onSave: @escaping ([String]) -> Void) {
         draft = TagDraft(tags: tags, known: known)
         self.onSave = onSave
-        super.init(title: title, message: message, confirm: "儲存")
+        super.init(title: title, message: message, confirm: "儲存", isOverlay: isOverlay)
+        above.forEach(add)
         suggestedTitle.font = .systemFont(ofSize: 11, weight: .semibold)
         suggestedTitle.textColor = Palette.secondaryText
         add(chosen)
-        let box = makeFieldBox(placeholder: "輸入標籤，例如 開發/前端")
+        let box = makeFieldBox(placeholder: above.isEmpty ? "輸入標籤，例如 開發/前端" : "標籤，例如 開發/前端")
         add(box)
         content.setCustomSpacing(16, after: box)
         add(suggestedTitle)
@@ -95,13 +97,19 @@ final class TagDialog: CardDialog {
     }
 
     override func save() {
-        // Text that was not turned into a chip counts too.
-        draft.add(field.stringValue)
+        let tags = takeTags()
         close()
-        onSave(draft.tags)
+        onSave(tags)
+    }
+
+    /// Text that was not turned into a chip counts too.
+    func takeTags() -> [String] {
+        draft.add(field.stringValue)
+        return draft.tags
     }
 
     func controlTextDidChange(_ obj: Notification) {
+        guard obj.object as? NSTextField === field else { return }
         let isComposing = (field.currentEditor() as? NSTextView)?.hasMarkedText() ?? false
         if !isComposing, field.stringValue.rangeOfCharacter(from: TagDraft.separators) != nil {
             commit(field.stringValue)
@@ -111,12 +119,13 @@ final class TagDialog: CardDialog {
     }
 
     override func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+        guard control === field else { return super.control(control, textView: textView, doCommandBy: selector) }
         let isEmpty = field.stringValue.trimmingCharacters(in: .whitespaces).isEmpty
         switch selector {
         case #selector(NSResponder.insertNewline(_:)) where !isEmpty:
             commit(field.stringValue)
-        case #selector(NSResponder.insertTab(_:)):
-            if !isEmpty, let first = draft.suggestions(field.stringValue).first { commit(first) }
+        case #selector(NSResponder.insertTab(_:)) where !isEmpty:
+            if let first = draft.suggestions(field.stringValue).first { commit(first) }
         case #selector(NSResponder.deleteBackward(_:)) where field.stringValue.isEmpty:
             if let last = draft.tags.last {
                 draft.remove(last)

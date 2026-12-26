@@ -4,6 +4,7 @@
 //
 
 import AppKit
+import ServiceManagement
 import UniformTypeIdentifiers
 
 final class SettingsContentViewController: NSViewController {
@@ -22,12 +23,14 @@ final class SettingsContentViewController: NSViewController {
 
     // Display section
     private let tooltipsToggle = CustomToggle(title: "滑鼠停留時顯示完整網址")
+    private let loginToggle = CustomToggle(title: "登入 Mac 時自動啟動")
     private let collapseToggle = CustomToggle(title: "開啟 Markway 時收合所有資料夾")
     private let swipeToSwitchToggle = CustomToggle(title: "滑動切換工作區")
 
     // Keyboard Shortcuts section
     private let shortcutRecorder = ShortcutRecorderView()
     private let searchShortcutRecorder = ShortcutRecorderView()
+    private let captureShortcutRecorder = ShortcutRecorderView()
 
     // Workspace management section
     private let workspaceCollectionView = WorkspaceContextMenuCollectionView()
@@ -51,6 +54,7 @@ final class SettingsContentViewController: NSViewController {
 
     // App Version section
     private let versionLabel = NSTextField(labelWithString: "")
+    private let cleanupButton = SettingsActionButton(title: "找出重複與失效的書籤…", symbol: "sparkles")
     private let exportButton = SettingsActionButton(title: "匯出成 HTML…", symbol: "square.and.arrow.up")
     private let backupButton = SettingsActionButton(title: "建立完整備份…", symbol: "externaldrive")
     private let restoreButton = SettingsActionButton(title: "從備份還原…", symbol: "clock.arrow.circlepath")
@@ -116,6 +120,7 @@ final class SettingsContentViewController: NSViewController {
     }
 
     @objc private func applicationDidBecomeActive() {
+        loginToggle.isOn = LoginItem.isOn
         // Re-check permissions when app becomes active (user may have granted in System Settings)
         updatePermissionStatus()
     }
@@ -181,7 +186,7 @@ final class SettingsContentViewController: NSViewController {
     private func setupUI() {
         for (toggle, action) in [
             (alwaysOnTopToggle, #selector(alwaysOnTopChanged)), (attachSidebarToggle, #selector(attachSidebarChanged)),
-            (tooltipsToggle, #selector(tooltipsChanged)), (collapseToggle, #selector(collapseChanged)), (swipeToSwitchToggle, #selector(swipeToSwitchChanged))
+            (loginToggle, #selector(loginChanged)), (tooltipsToggle, #selector(tooltipsChanged)), (collapseToggle, #selector(collapseChanged)), (swipeToSwitchToggle, #selector(swipeToSwitchChanged))
         ] {
             toggle.target = self
             toggle.action = action
@@ -191,7 +196,7 @@ final class SettingsContentViewController: NSViewController {
             (openSettingsButton, #selector(openAccessibilitySettings)), (refreshStatusButton, #selector(refreshPermissionStatus)),
             (browserImportButton, #selector(importFromInstalledBrowser)), (importButton, #selector(importFromArc)),
             (chromeImportButton, #selector(importFromChrome)), (exportButton, #selector(exportHTML)),
-            (backupButton, #selector(saveBackup)), (restoreButton, #selector(restoreBackup)),
+            (cleanupButton, #selector(openCleanup)), (backupButton, #selector(saveBackup)), (restoreButton, #selector(restoreBackup)),
             (checkForUpdatesButton, #selector(checkForUpdates))
         ] {
             button.target = self
@@ -202,6 +207,8 @@ final class SettingsContentViewController: NSViewController {
         shortcutRecorder.onShortcutChanged = { GlobalShortcut.toggleWindow.save($0) }
         searchShortcutRecorder.title = "全域搜尋視窗"
         searchShortcutRecorder.onShortcutChanged = { GlobalShortcut.search.save($0) }
+        captureShortcutRecorder.title = "收藏瀏覽器目前的網頁"
+        captureShortcutRecorder.onShortcutChanged = { GlobalShortcut.capture.save($0) }
 
         browserPopup.target = self
         browserPopup.action = #selector(browserChanged)
@@ -251,10 +258,11 @@ final class SettingsContentViewController: NSViewController {
         let sections: [NSView] = [
             title,
             SettingsSection("視窗", rows: [alwaysOnTopToggle, attachSidebarToggle, sidebarPositionSelector]),
-            SettingsSection("快捷鍵與顯示", rows: [shortcutRecorder, searchShortcutRecorder, collapseToggle, tooltipsToggle, swipeToSwitchToggle]),
+            SettingsSection("快捷鍵與顯示", rows: [shortcutRecorder, searchShortcutRecorder, captureShortcutRecorder, loginToggle, collapseToggle, tooltipsToggle, swipeToSwitchToggle]),
             SettingsSection("管理工作區", rows: [workspaceCollectionView]),
             SettingsSection("預設瀏覽器", rows: [browserRow]),
             SettingsSection("匯入", rows: [browserImportButton, importButton, chromeImportButton], footer: importFooter),
+            SettingsSection("整理", rows: [cleanupButton]),
             SettingsSection("匯出與備份", rows: [exportButton, backupButton, restoreButton], footer: exportStatusLabel),
             SettingsSection("權限", rows: [permissionStatusLabel, refreshStatusButton, openSettingsButton]),
             SettingsSection("版本", rows: [versionLabel, checkForUpdatesButton])
@@ -299,6 +307,8 @@ final class SettingsContentViewController: NSViewController {
         // Load keyboard shortcut
         shortcutRecorder.configure(shortcut: GlobalShortcut.toggleWindow.current)
         searchShortcutRecorder.configure(shortcut: GlobalShortcut.search.current)
+        captureShortcutRecorder.configure(shortcut: GlobalShortcut.capture.current)
+        loginToggle.isOn = LoginItem.isOn
 
         // Load tooltips state
         let tooltipsEnabled = UserDefaults.standard.bool(forKey: UserDefaultsKeys.tooltipsEnabled)
@@ -469,6 +479,23 @@ final class SettingsContentViewController: NSViewController {
                 userInfo: ["position": position]
             )
         }
+    }
+
+    @objc private func openCleanup() {
+        NSApp.sendAction(#selector(AppDelegate.openCleanup), to: nil, from: self)
+    }
+
+    @objc private func loginChanged() {
+        do {
+            try LoginItem.set(loginToggle.isOn)
+        } catch where !LoginItem.needsApproval {
+            let alert = NSAlert()
+            alert.messageText = "無法變更登入時自動啟動"
+            alert.informativeText = "請先把 Markway 移到「應用程式」資料夾再試一次。\n\(error.localizedDescription)"
+            alert.runModal()
+        } catch {}
+        if loginToggle.isOn, LoginItem.needsApproval { SMAppService.openSystemSettingsLoginItems() }
+        loginToggle.isOn = LoginItem.isOn
     }
 
     @objc private func collapseChanged() {
@@ -687,7 +714,7 @@ final class SettingsContentViewController: NSViewController {
         switch result {
         case .success(let importResult):
             // Apply to AppModel
-            applyImport(importResult)
+            appModel?.asOneChange("匯入") { applyImport(importResult) }
 
             // Show success message
             let message = """
@@ -786,7 +813,7 @@ final class SettingsContentViewController: NSViewController {
         // Show confirmation alert
         let alert = NSAlert()
         alert.messageText = "要刪除工作區嗎？"
-        alert.informativeText = "確定要刪除這個工作區嗎？裡面所有的連結和資料夾都會永久刪除。"
+        alert.informativeText = "確定要刪除這個工作區嗎？裡面所有的連結和資料夾都會刪除，可以按 ⌘Z 還原。"
         alert.alertStyle = .informational
         alert.addButton(withTitle: "取消")
         alert.addButton(withTitle: "刪除")

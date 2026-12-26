@@ -175,6 +175,7 @@ final class MainViewController: NSViewController {
             }
         }
         sidebar.onGroupToggled = { [weak self] in self?.model.toggleGroup($0) }
+        sidebar.tagMenu = { [weak self] in self?.menu(forTag: $0) ?? NSMenu() }
         sidebar.groupMenu = { [weak self] in self?.menu(forGroup: $0) ?? NSMenu() }
 
         // Pinned tabs
@@ -429,9 +430,7 @@ final class MainViewController: NSViewController {
 
         nodeListViewController.onBulkNodesDeleted = { [weak self] nodeIds in
             guard let self else { return }
-            for nodeId in nodeIds {
-                self.model.deleteNode(id: nodeId)
-            }
+            self.model.deleteNodes(ids: nodeIds)
         }
 
         nodeListViewController.onNewFolderRequested = { [weak self] parentId in
@@ -989,6 +988,34 @@ final class MainViewController: NSViewController {
         return menu
     }
 
+    private func menu(forTag tag: String) -> NSMenu {
+        let menu = NSMenu()
+        menu.addItem(ActionMenuItem(title: "重新命名或合併標籤…") { [weak self] in
+            guard let self else { return }
+            let count = self.model.linkCount(withTag: tag)
+            self.present(TextDialog(title: "重新命名「\(tag)」", message: "會修改所有工作區共 \(count) 個書籤，下層標籤也會一起改。輸入已有的標籤名稱，就會合併成同一個。",
+                                    value: tag, placeholder: "標籤名稱，例如 開發/前端") { [weak self] in
+                self?.model.changeTag(tag, to: $0)
+            })
+        })
+        menu.addItem(ActionMenuItem(title: "刪除標籤…") { [weak self] in
+            guard let self else { return }
+            let alert = NSAlert()
+            alert.messageText = "要刪除標籤「\(tag)」嗎？"
+            alert.informativeText = "會從所有工作區共 \(self.model.linkCount(withTag: tag)) 個書籤移除，包含下層標籤。書籤本身會保留，可以按 ⌘Z 還原。"
+            alert.addButton(withTitle: "刪除標籤")
+            alert.addButton(withTitle: "取消")
+            if alert.runModal() == .alertFirstButtonReturn { self.model.changeTag(tag, to: nil) }
+        })
+        return menu
+    }
+
+    /// Whether ⌘Z belongs to text being typed. In the search field it undoes the last change to the bookmarks.
+    var isEditingOtherText: Bool {
+        guard let text = NSApp.keyWindow?.firstResponder as? NSTextView else { return false }
+        return !text.isDescendant(of: searchField)
+    }
+
     private func beginWorkspaceRename(_ id: UUID) {
         if isWide {
             sidebar.beginInlineRename(workspaceId: id)
@@ -1030,7 +1057,7 @@ final class MainViewController: NSViewController {
         let workspace = model.currentWorkspace
         let alert = NSAlert()
         alert.messageText = "刪除工作區"
-        alert.informativeText = "工作區和裡面的所有內容都會刪除。"
+        alert.informativeText = "工作區和裡面的所有內容都會刪除，可以按 ⌘Z 還原。"
         alert.addButton(withTitle: "刪除")
         alert.addButton(withTitle: "取消")
         if alert.runModal() == .alertFirstButtonReturn {
@@ -1135,10 +1162,10 @@ final class MainViewController: NSViewController {
         guard let pasted = NSPasteboard.general.string(forType: .string) else { return }
         let urls = extractUrls(from: pasted)
         if !urls.isEmpty {
-            for url in urls {
+            model.asOneChange("加入書籤") { for url in urls {
                 let linkId = model.addLink(urlString: url.absoluteString, title: titleForUrl(url), parentId: nil)
                 fetchTitleForNewLink(id: linkId, url: url)
-            }
+            } }
             return
         }
         let trimmed = pasted.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1257,7 +1284,7 @@ final class MainViewController: NSViewController {
         return url.absoluteString
     }
 
-    private func fetchTitleForNewLink(id: UUID, url: URL) {
+    func fetchTitleForNewLink(id: UUID, url: URL) {
         guard ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { return }
         LinkTitleService.shared.fetchTitle(for: url, linkId: id) { [weak self] title in
             guard let self, let title else { return }

@@ -69,7 +69,7 @@ final class SearchPanelController {
     }
 }
 
-private final class KeyPanel: NSPanel {
+final class KeyPanel: NSPanel {
     var onResignKey: (() -> Void)?
 
     override var canBecomeKey: Bool { true }

@@ -380,6 +380,128 @@ final class MarkwayTests: XCTestCase {
         XCTAssertEqual(shown(["dev"], []), ["dev", "news"])
     }
 
+    func testUndoAndRedo() {
+        let (model, store) = makeModel()
+        XCTAssertNil(model.undoName)
+        let id = model.addLink(urlString: "https://a.com", title: "A", parentId: nil)
+        let note = model.addNote(title: "N", parentId: nil, content: "text")
+        model.updateLinkFaviconPath(id: id, path: "/icon.png")
+        model.deleteNodes(ids: [id, note])
+        XCTAssertEqual(model.undoName, "刪除")
+        XCTAssertEqual(model.noteStorage.read(id: note), "")
+        model.undo()
+        XCTAssertEqual(titles(model.currentWorkspace.items), ["A"])
+        XCTAssertEqual(model.noteStorage.read(id: note), "text")
+        XCTAssertEqual(store.load().workspaces[0].items.count, 2)
+        model.redo()
+        XCTAssertTrue(model.currentWorkspace.items.isEmpty)
+        XCTAssertEqual(model.noteStorage.read(id: note), "")
+        model.undo()
+        model.undo()
+        model.undo()
+        XCTAssertTrue(model.currentWorkspace.items.isEmpty)
+        XCTAssertNil(model.undoName)
+        model.redo()
+        XCTAssertEqual(titles(model.currentWorkspace.items), ["A"])
+        model.renameNode(id: id, newName: "B")
+        XCTAssertNil(model.redoName, "a new change ends redoing")
+        model.undo()
+        XCTAssertEqual(titles(model.currentWorkspace.items), ["A"])
+    }
+
+    func testUndoTakesNestedChangesTogether() {
+        let (model, _) = makeModel()
+        model.asOneChange("匯入") {
+            model.addLink(urlString: "https://a.com", title: "A", parentId: nil)
+            model.addLink(urlString: "https://b.com", title: "B", parentId: nil)
+        }
+        let first = model.currentWorkspace.id
+        model.selectWorkspace(id: first)
+        model.deleteNodes(ids: [UUID()])
+        XCTAssertEqual(model.undoName, "匯入", "selecting and deleting nothing are not steps")
+        let second = model.createWorkspace(name: "Second", colorId: .ocean)
+        model.deleteWorkspace(id: second)
+        model.undo()
+        XCTAssertEqual(model.currentWorkspace.id, second)
+        model.undo()
+        model.undo()
+        XCTAssertTrue(model.currentWorkspace.items.isEmpty)
+    }
+
+    func testUndoDropsSchedulesThatHavePassed() {
+        let (model, _) = makeModel()
+        let id = model.addLink(urlString: "https://a.com", title: "A", parentId: nil)
+        model.scheduleLink(id: id, at: Date(timeIntervalSinceNow: -5))
+        model.renameNode(id: id, newName: "B")
+        model.cancelSchedule(id: id)
+        model.undo()
+        XCTAssertTrue(model.allScheduledLinks().isEmpty)
+        XCTAssertEqual(titles(model.currentWorkspace.items), ["A"])
+    }
+
+    func testChangingTagsEverywhere() {
+        XCTAssertEqual(Tags.replacing("dev", with: "work/code", in: ["Dev/web", "news", "devops"]), ["work/code/web", "news", "devops"])
+        XCTAssertEqual(Tags.replacing("dev", with: "news", in: ["dev", "news"]), ["news"])
+        XCTAssertEqual(Tags.replacing("dev", with: nil, in: ["dev/web", "x"]), ["x"])
+        let (model, _) = makeModel()
+        let first = model.addLink(urlString: "https://a.com", title: "A", parentId: nil)
+        model.addTags(["dev/web"], toNodeIds: [first])
+        let shared = model.addLink(urlString: "https://b.com", title: "B", parentId: Workspace.sharedId)
+        model.addTags(["dev"], toNodeIds: [shared])
+        XCTAssertEqual(model.linkCount(withTag: "dev"), 2)
+        model.changeTag("dev", to: "code")
+        XCTAssertEqual(Set(model.allTags), ["code", "code/web"])
+        model.changeTag("code", to: "  ")
+        XCTAssertEqual(model.linkCount(withTag: "code"), 2, "an empty name changes nothing")
+        model.changeTag("code", to: nil)
+        XCTAssertTrue(model.allTags.isEmpty)
+        model.undo()
+        XCTAssertEqual(model.linkCount(withTag: "code"), 2)
+    }
+
+    func testDuplicates() {
+        let key = Duplicates.key
+        XCTAssertEqual(key("http://www.A.com/x/?utm_source=q"), key("https://a.com/x"))
+        XCTAssertFalse(key("https://a.com/x?id=1") == key("https://a.com/x?id=2"))
+        XCTAssertFalse(key("https://a.com/#/one") == key("https://a.com/#/two"))
+        XCTAssertFalse(key("https://a.com/X") == key("https://a.com/x"))
+        let (model, _) = makeModel()
+        let kept = model.addLink(urlString: "https://a.com", title: "A", parentId: nil)
+        let folder = model.addFolder(name: "F", parentId: nil)
+        let copy = model.addLink(urlString: "http://a.com/", title: "A2", parentId: folder)
+        model.addTags(["t"], toNodeIds: [copy])
+        model.addLink(urlString: "https://a.com", title: "Shared", parentId: Workspace.sharedId)
+        let groups = Duplicates.groups(in: model.workspacesAndShared)
+        XCTAssertEqual(groups.map { $0.entries.map(\.link.title) }, [["A", "A2"]])
+        XCTAssertEqual(groups[0].entries[1].path, "F")
+        model.removeDuplicates([copy: kept])
+        XCTAssertEqual(Tags.links(in: model.currentWorkspace.items).map(\.tags), [["t"]])
+        XCTAssertEqual(model.state.shared.items.count, 1)
+        model.undo()
+        XCTAssertEqual(Duplicates.groups(in: model.workspaces).count, 1)
+    }
+
+    func testBrowserPage() {
+        XCTAssertNil(BrowserPage.script(forBrowser: "org.mozilla.firefox"))
+        XCTAssertNil(BrowserPage.script(forBrowser: "a\" to quit"))
+        XCTAssertTrue(BrowserPage.script(forBrowser: "com.apple.Safari")!.contains("current tab"))
+        XCTAssertTrue(BrowserPage.script(forBrowser: "com.google.Chrome")!.contains("active tab"))
+        XCTAssertEqual(BrowserPage.fromCopied(" https://a.com/x \n").url, "https://a.com/x")
+        XCTAssertEqual(BrowserPage.fromCopied("some text").url, "")
+        XCTAssertEqual(BrowserPage.fromCopied("javascript:alert(1)").url, "")
+        var home = Workspace(id: UUID(), name: "Home", colorId: .ember, items: [])
+        var work = Workspace(id: UUID(), name: "Work", colorId: .ocean, items: [])
+        home.browserBundleId = "vivaldi"
+        work.browserBundleId = "edge"
+        func suggested(_ id: String?) -> UUID {
+            BrowserPage.suggestedWorkspace(browserId: id, active: home, in: [home, work]) { $0.browserBundleId }
+        }
+        XCTAssertEqual(suggested("edge"), work.id)
+        XCTAssertEqual(suggested("vivaldi"), home.id)
+        XCTAssertEqual(suggested("other"), home.id)
+        XCTAssertEqual(suggested(nil), home.id)
+    }
+
     func testTagDraftAddsAndSuggests() {
         var draft = TagDraft(tags: ["Work"], known: ["開發", "開發/前端", "Work", "News", "Homework"])
         XCTAssertEqual(draft.suggestions(""), ["開發", "開發/前端", "News", "Homework"])

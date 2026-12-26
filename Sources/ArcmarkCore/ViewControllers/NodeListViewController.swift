@@ -1308,7 +1308,7 @@ extension NodeListViewController: NSMenuDelegate {
 
         let alert = NSAlert()
         alert.messageText = "刪除 \(count) 個項目"
-        alert.informativeText = "刪除後無法復原。"
+        alert.informativeText = "可以按 ⌘Z 還原。"
         alert.addButton(withTitle: "刪除")
         alert.addButton(withTitle: "取消")
         alert.alertStyle = .warning

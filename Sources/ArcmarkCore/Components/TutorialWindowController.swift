@@ -170,7 +170,7 @@ final class TutorialWindowController: NSWindowController {
             bodyLabel.stringValue = """
             • 按 ⌘F 搜尋所有工作區，用 ↑ ↓ 選擇，按 Enter 開啟
             • 按 ⌘K 輸入名稱切換工作區，或用 ⌘1 到 ⌘9 切換前 9 個
-            • 複製網址後，按左下角的「從剪貼簿加入連結」就能新增書籤
+            • 在瀏覽器按 ⌃⇧⌘B 收藏目前的網頁，或複製網址後按「貼上連結」
             • 在任何 app 按 ⌃⌘B 搜尋書籤，按 ⇧⌘B 顯示或隱藏 Markway
 
             想再看一次，可以從上方選單「說明」→「使用教學…」打開。

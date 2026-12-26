@@ -17,6 +17,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
     private var scheduler: SchedulerService?
     private var tutorial: TutorialWindowController?
     private var searchPanel: SearchPanelController?
+    private var cleanup: CleanupWindowController?
+    private var capturePanel: CapturePanelController?
     private var agentEndpointFileURL: URL?
 
     // Attachment state
@@ -27,6 +29,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
     private var isUserHidden: Bool = false
 
     public func applicationDidFinishLaunching(_ notification: Notification) {
+        let openedAtLogin = LoginItem.openedThisLaunch
         UserDefaults.standard.register(defaults: [UserDefaultsKeys.tooltipsEnabled: true, UserDefaultsKeys.collapseFoldersAtLaunch: true])
 
 
@@ -81,8 +84,12 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         enlargeOldFrameOnce(window)
         ensureWindowVisible(window)
         window.delegate = self
-        window.makeKeyAndOrderFront(nil)
-        window.orderFrontRegardless()
+        // At login it stays out of the way; the shortcuts work and the Dock icon opens it.
+        isUserHidden = openedAtLogin
+        if !openedAtLogin {
+            window.makeKeyAndOrderFront(nil)
+            window.orderFrontRegardless()
+        }
 
         self.window = window
         applyAlwaysOnTopFromDefaults()
@@ -94,6 +101,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
             DispatchQueue.main.async { [weak self] in self?.applyAppearance() }
         }
         setupScheduler(model: model)
+        guard !openedAtLogin else { return }
         NSApp.activate(ignoringOtherApps: true)
         if TutorialWindowController.shouldShowAtLaunch {
             showTutorial()
@@ -143,8 +151,9 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
     /// The main view sets `onChange` when it loads, so this has to follow each time it is made.
     private func syncSchedulerOnChange(of model: AppModel) {
         let updateViews = model.onChange
-        model.onChange = { [weak scheduler, weak model] in
+        model.onChange = { [weak self, weak scheduler, weak model] in
             updateViews?()
+            self?.cleanup?.modelChanged()
             guard let scheduler, let model else { return }
             scheduler.sync(with: model.allScheduledLinks())
         }
@@ -304,13 +313,15 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         let newFolderItem = NSMenuItem(title: "新增資料夾…", action: #selector(newFolder), keyEquivalent: "N")
         newFolderItem.keyEquivalentModifierMask = [.command, .shift]
         fileMenu.addItem(newFolderItem)
+        fileMenu.addItem(.separator())
+        fileMenu.addItem(withTitle: "整理書籤…", action: #selector(openCleanup), keyEquivalent: "")
 
         let editMenuItem = NSMenuItem()
         mainMenu.addItem(editMenuItem)
         let editMenu = NSMenu(title: "編輯")
         editMenuItem.submenu = editMenu
-        editMenu.addItem(withTitle: "還原", action: Selector(("undo:")), keyEquivalent: "z")
-        editMenu.addItem(withTitle: "重做", action: Selector(("redo:")), keyEquivalent: "Z")
+        editMenu.addItem(withTitle: "還原", action: #selector(undoChange), keyEquivalent: "z")
+        editMenu.addItem(withTitle: "重做", action: #selector(redoChange), keyEquivalent: "Z")
         editMenu.addItem(NSMenuItem.separator())
         editMenu.addItem(withTitle: "剪下", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
         editMenu.addItem(withTitle: "拷貝", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
@@ -426,6 +437,30 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         showMainWindow()
     }
 
+    /// Set while typing somewhere other than the search field.
+    private var typingUndoManager: UndoManager? {
+        guard mainViewController?.isEditingOtherText == true else { return nil }
+        return NSApp.keyWindow?.firstResponder?.undoManager
+    }
+
+    @objc private func undoChange() {
+        if let manager = typingUndoManager { return manager.undo() }
+        mainViewController?.model.undo()
+    }
+
+    @objc private func redoChange() {
+        if let manager = typingUndoManager { return manager.redo() }
+        mainViewController?.model.redo()
+    }
+
+    /// Also sent by the button in Settings.
+    @objc func openCleanup() {
+        guard let model = mainViewController?.model else { return }
+        let cleanup = cleanup ?? CleanupWindowController(model: model)
+        self.cleanup = cleanup
+        cleanup.show()
+    }
+
     @objc private func newWorkspace() {
         mainViewController?.promptCreateWorkspace()
     }
@@ -454,6 +489,16 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
     }
 
     public func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == #selector(undoChange) || item.action == #selector(redoChange) {
+            let isUndo = item.action == #selector(undoChange)
+            let title = isUndo ? "還原" : "重做"
+            item.title = title
+            if let manager = typingUndoManager { return isUndo ? manager.canUndo : manager.canRedo }
+            let model = mainViewController?.model
+            guard let name = isUndo ? model?.undoName : model?.redoName else { return false }
+            item.title = "\(title)「\(name)」"
+            return true
+        }
         guard item.action == #selector(jumpToWorkspace(_:)) else { return true }
         let workspaces = mainViewController?.model.workspaces ?? []
         guard workspaces.indices.contains(item.tag - 1) else {
@@ -489,7 +534,17 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         switch shortcut {
         case .toggleWindow: toggleWindow()
         case .search: toggleSearchPanel()
+        case .capture: toggleCapturePanel()
         }
+    }
+
+    private func toggleCapturePanel() {
+        if capturePanel == nil, let model = mainViewController?.model {
+            capturePanel = CapturePanelController(model: model) { [weak self] in
+                self?.mainViewController?.fetchTitleForNewLink(id: $0, url: $1)
+            }
+        }
+        capturePanel?.toggle()
     }
 
     @objc private func toggleSearchPanel() {

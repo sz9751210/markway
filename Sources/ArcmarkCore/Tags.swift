@@ -58,6 +58,36 @@ enum Tags {
         }
     }
 
+    static func isSameOrBelow(_ tag: String, _ ancestor: String) -> Bool {
+        let (tag, ancestor) = (tag.lowercased(), ancestor.lowercased())
+        return tag == ancestor || isBelow(tag, ancestor)
+    }
+
+    /// Changes `old` and the tags below it. `nil` removes them.
+    static func replacing(_ old: String, with new: String?, in tags: [String]) -> [String] {
+        normalize(tags.compactMap { tag in
+            guard isSameOrBelow(tag, old) else { return tag }
+            return new.map { ([$0] + levels(tag).dropFirst(levels(old).count)).joined(separator: "/") }
+        })
+    }
+
+    static func mapLinks(in nodes: [Node], _ transform: (Link) -> Link) -> [Node] {
+        compactMapLinks(in: nodes, transform)
+    }
+
+    /// Links for which `transform` gives `nil` are left out; folders and notes stay.
+    static func compactMapLinks(in nodes: [Node], _ transform: (Link) -> Link?) -> [Node] {
+        nodes.compactMap { node in
+            switch node {
+            case .link(let link): return transform(link).map(Node.link)
+            case .note: return node
+            case .folder(var folder):
+                folder.children = compactMapLinks(in: folder.children, transform)
+                return .folder(folder)
+            }
+        }
+    }
+
     static func links(in nodes: [Node]) -> [Link] {
         nodes.flatMap { node -> [Link] in
             switch node {

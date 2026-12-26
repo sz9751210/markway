@@ -51,6 +51,7 @@ final class SidebarView: NSView {
     var onNodeDropped: ((UUID, UUID) -> Void)?
     var groupMenu: ((String) -> NSMenu)?
     var onTagToggled: ((String) -> Void)?
+    var tagMenu: ((String) -> NSMenu)?
     /// Opens or closes the levels below a tag.
     var onTagExpanded: ((String) -> Void)?
     var onSettingsSelected: (() -> Void)?
@@ -163,6 +164,10 @@ final class SidebarView: NSView {
                                      isOn: tag.state == .on, onColor: Palette.selection, count: tag.count)
                 row.onClick = { [weak self] in self?.onTagToggled?(tag.tag) }
                 if tag.hasChildren { row.onIconClick = { [weak self] in self?.onTagExpanded?(tag.tag) } }
+                row.onMenu = { [weak self, weak row] event in
+                    guard let self, let row, let menu = self.tagMenu?(tag.tag) else { return }
+                    NSMenu.popUpContextMenu(menu, with: event, for: row)
+                }
                 row.toolTip = tag.depth > 0 ? "#\(tag.tag)" : nil
                 row.setAccessibilityLabel("標籤 \(tag.tag)，\(tag.count) 個連結\(tag.state == .on ? "，已選取" : "")")
                 addRow(row)

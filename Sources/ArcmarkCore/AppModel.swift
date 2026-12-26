@@ -94,6 +94,7 @@ final class AppModel {
 
     @discardableResult
     func createWorkspace(name: String, colorId: WorkspaceColorId) -> UUID {
+        let change = beginChange("新增工作區"); defer { endChange(change) }
         let workspace = Workspace(id: UUID(), name: name, colorId: colorId, items: [])
         state.workspaces.append(workspace)
         state.selectedWorkspaceId = workspace.id
@@ -103,12 +104,14 @@ final class AppModel {
     }
 
     func renameWorkspace(id: UUID, newName: String) {
+        let change = beginChange("重新命名工作區"); defer { endChange(change) }
         updateWorkspace(id: id) { workspace in
             workspace.name = newName
         }
     }
 
     func updateWorkspaceColor(id: UUID, colorId: WorkspaceColorId) {
+        let change = beginChange("變更顏色"); defer { endChange(change) }
         updateWorkspace(id: id) { workspace in
             workspace.colorId = colorId
         }
@@ -128,6 +131,7 @@ final class AppModel {
 
     /// Sets which browser and profile open this workspace's links. A `nil` browser follows the app default.
     func setWorkspaceBrowser(id: UUID, bundleId: String?, profile: String?) {
+        let change = beginChange("變更瀏覽器"); defer { endChange(change) }
         updateWorkspace(id: id) { workspace in
             workspace.browserBundleId = bundleId
             if let bundleId {
@@ -141,6 +145,7 @@ final class AppModel {
     /// Creates and selects a workspace that already has its bookmarks, saving once.
     @discardableResult
     func createWorkspace(name: String, colorId: WorkspaceColorId, items: [Node], browserBundleId: String?, profile: String?) -> UUID {
+        let change = beginChange("匯入"); defer { endChange(change) }
         var workspace = Workspace(id: UUID(), name: name, colorId: colorId, items: items, browserBundleId: browserBundleId)
         if let browserBundleId { workspace.browserProfiles[browserBundleId] = profile }
         state.workspaces.append(workspace)
@@ -174,6 +179,7 @@ final class AppModel {
     // MARK: - Tags
 
     func setLinkTags(id: UUID, tags: [String]) {
+        let change = beginChange("編輯標籤"); defer { endChange(change) }
         updateNode(id: id) { node in
             guard case .link(var link) = node else { return }
             link.tags = Tags.normalize(tags)
@@ -183,6 +189,7 @@ final class AppModel {
 
     /// Adds tags to links; folders pass them on to every link inside.
     func addTags(_ tags: [String], toNodeIds ids: [UUID]) {
+        let change = beginChange("加上標籤"); defer { endChange(change) }
         let tags = Tags.normalize(tags)
         guard !tags.isEmpty, !ids.isEmpty else { return }
         for owner in Set(ids.compactMap(workspaceIdContaining)) {
@@ -198,6 +205,7 @@ final class AppModel {
     }
 
     func deleteWorkspace(id: UUID) {
+        let change = beginChange("刪除工作區"); defer { endChange(change) }
         guard state.workspaces.count > 1 else { return }
         state.workspaces.removeAll { $0.id == id }
         dropUnusedCollapsedGroups()
@@ -215,6 +223,7 @@ final class AppModel {
     }
 
     func moveWorkspace(id: UUID, direction: WorkspaceMoveDirection) {
+        let change = beginChange("移動工作區"); defer { endChange(change) }
         guard let moved = WorkspaceGroups.moving(id, by: direction == .left ? -1 : 1, in: state.workspaces) else { return }
         state.workspaces = moved
         persist()
@@ -224,6 +233,7 @@ final class AppModel {
 
     /// Puts a workspace at the end of a group, creating the group if needed. `nil` takes it out of its group.
     func setWorkspaceGroup(id: UUID, group: String?) {
+        let change = beginChange("變更群組"); defer { endChange(change) }
         guard let index = state.workspaces.firstIndex(where: { $0.id == id }), state.workspaces[index].group != group else { return }
         var workspace = state.workspaces.remove(at: index)
         // Joining goes after the group's last member; leaving goes after the old group's last member.
@@ -238,6 +248,7 @@ final class AppModel {
 
     /// Moves a workspace into `group` (`nil` is the top level), in front of `before` or at the end.
     func placeWorkspace(id: UUID, group: String?, before: UUID?) {
+        let change = beginChange("移動工作區"); defer { endChange(change) }
         guard let current = state.workspaces.firstIndex(where: { $0.id == id }) else { return }
         let old = state.workspaces
         let target: Int
@@ -259,6 +270,7 @@ final class AppModel {
 
     /// Moves a whole group in front of the block starting with `before`, or to the end.
     func placeGroup(_ name: String, before: UUID?) {
+        let change = beginChange("移動群組"); defer { endChange(change) }
         let members = state.workspaces.filter { $0.group == name }
         guard !members.isEmpty, !members.contains(where: { $0.id == before }) else { return }
         var rest = state.workspaces.filter { $0.group != name }
@@ -271,6 +283,7 @@ final class AppModel {
 
     /// Renaming to an existing name merges the two groups.
     func renameGroup(_ name: String, to newName: String) {
+        let change = beginChange("重新命名群組"); defer { endChange(change) }
         guard name != newName else { return }
         for index in state.workspaces.indices where state.workspaces[index].group == name {
             state.workspaces[index].group = newName
@@ -282,6 +295,7 @@ final class AppModel {
 
     /// Removes the group and keeps its workspaces.
     func dissolveGroup(_ name: String) {
+        let change = beginChange("解散群組"); defer { endChange(change) }
         for index in state.workspaces.indices where state.workspaces[index].group == name {
             state.workspaces[index].group = nil
         }
@@ -299,6 +313,7 @@ final class AppModel {
     }
 
     func moveGroup(_ name: String, by offset: Int) {
+        let change = beginChange("移動群組"); defer { endChange(change) }
         guard let moved = WorkspaceGroups.movingGroup(name, by: offset, in: state.workspaces) else { return }
         state.workspaces = moved
         persist()
@@ -335,6 +350,7 @@ final class AppModel {
         let staysInSettings = state.isSettingsSelected
         state = backup.state
         state.workspaces = WorkspaceGroups.gathered(state.workspaces)
+        history = UndoHistory()
         state.isSettingsSelected = staysInSettings
         let selected = selectableWorkspaces.first { $0.id == state.selectedWorkspaceId } ?? state.workspaces.first
         state.selectedWorkspaceId = staysInSettings ? nil : selected?.id
@@ -343,6 +359,7 @@ final class AppModel {
     }
 
     func reorderWorkspace(id: UUID, toIndex: Int) {
+        let change = beginChange("移動工作區"); defer { endChange(change) }
         guard let currentIndex = state.workspaces.firstIndex(where: { $0.id == id }) else { return }
         guard toIndex >= 0 && toIndex < state.workspaces.count else { return }
         guard currentIndex != toIndex else { return }
@@ -364,6 +381,7 @@ final class AppModel {
 
     @discardableResult
     func addFolder(name: String, workspaceId: UUID, parentId: UUID?, isExpanded: Bool = true) -> UUID? {
+        let change = beginChange("新增資料夾"); defer { endChange(change) }
         guard container(workspaceId) != nil else { return nil }
         let folder = Folder(id: UUID(), name: name, children: [], isExpanded: isExpanded)
         updateWorkspace(id: workspaceId) { workspace in
@@ -382,9 +400,10 @@ final class AppModel {
     }
 
     @discardableResult
-    func addLink(urlString: String, title: String, workspaceId: UUID, parentId: UUID?) -> UUID? {
+    func addLink(urlString: String, title: String, workspaceId: UUID, parentId: UUID?, tags: [String] = []) -> UUID? {
         guard container(workspaceId) != nil else { return nil }
-        let link = Link(id: UUID(), title: title, url: urlString, faviconPath: nil)
+        let change = beginChange("加入書籤"); defer { endChange(change) }
+        let link = Link(id: UUID(), title: title, url: urlString, tags: Tags.normalize(tags))
         updateWorkspace(id: workspaceId) { workspace in
             insertNode(.link(link), parentId: parentId, index: nil, nodes: &workspace.items)
         }
@@ -403,6 +422,7 @@ final class AppModel {
 
     @discardableResult
     func addNote(title: String, workspaceId: UUID, parentId: UUID?, content: String = "") -> UUID? {
+        let change = beginChange("新增筆記"); defer { endChange(change) }
         guard container(workspaceId) != nil else { return nil }
         let note = Note(id: UUID(), title: title, customIcon: nil)
         try? noteStorage.write(id: note.id, content: content)
@@ -413,6 +433,7 @@ final class AppModel {
     }
 
     func renameNode(id: UUID, newName: String) {
+        let change = beginChange("重新命名"); defer { endChange(change) }
         updateNode(id: id) { node in
             switch node {
             case .folder(var folder):
@@ -429,32 +450,136 @@ final class AppModel {
     }
 
     func deleteNode(id: UUID) {
-        guard let wsId = workspaceIdContaining(nodeId: id) else { return }
-        var removed: Node?
-        updateWorkspace(id: wsId) { workspace in
-            removed = removeNode(id: id, nodes: &workspace.items)
-        }
-        if let node = removed {
-            cleanupFiles(for: node)
+        deleteNodes(ids: [id])
+    }
+
+    func deleteNodes(ids: [UUID]) {
+        let change = beginChange("刪除"); defer { endChange(change) }
+        let removed = takeNodes(ids)
+        guard !removed.isEmpty else { return }
+        removed.forEach(deleteNoteFiles)
+        persist()
+    }
+
+    /// Favicons stay: they are cached per host and shared by every link to that host.
+    private func deleteNoteFiles(in node: Node) {
+        switch node {
+        case .note(let note):
+            openChange?.deletedNotes[note.id] = noteStorage.read(id: note.id)
+            noteStorage.delete(id: note.id)
+        case .link:
+            break
+        case .folder(let folder):
+            folder.children.forEach(deleteNoteFiles)
         }
     }
 
-    private func cleanupFiles(for node: Node) {
-        switch node {
-        case .note(let note):
-            noteStorage.delete(id: note.id)
-        case .link:
-            // Favicons are cached per host and shared across every link to
-            // that host, so deleting one link must not remove the file.
-            break
-        case .folder(let folder):
-            for child in folder.children {
-                cleanupFiles(for: child)
-            }
+    // MARK: - Undo
+
+    private var history = UndoHistory()
+    /// The change being made. Changes made as part of it do not count on their own.
+    private var openChange: UndoStep?
+    private var saveCount = 0
+
+    var undoName: String? { history.undoSteps.last?.name }
+    var redoName: String? { history.redoSteps.last?.name }
+
+    /// Makes everything done in `body` one step to undo.
+    func asOneChange(_ name: String, _ body: () -> Void) {
+        let change = beginChange(name); defer { endChange(change) }
+        body()
+    }
+
+    /// Returns the number of saves so far, or `nil` inside another change.
+    private func beginChange(_ name: String) -> Int? {
+        guard openChange == nil else { return nil }
+        openChange = UndoStep(name: name, state: state)
+        return saveCount
+    }
+
+    private func endChange(_ savesBefore: Int?) {
+        guard let savesBefore, let change = openChange else { return }
+        openChange = nil
+        if saveCount != savesBefore { history.add(change) }
+    }
+
+    func undo() {
+        guard let step = history.undo(current: state) else { return }
+        for (id, content) in step.deletedNotes { try? noteStorage.write(id: id, content: content) }
+        go(to: step.state)
+    }
+
+    func redo() {
+        guard let step = history.redo(current: state) else { return }
+        step.deletedNotes.keys.forEach(noteStorage.delete)
+        go(to: step.state)
+    }
+
+    private func go(to past: AppState) {
+        let staysInSettings = state.isSettingsSelected
+        state = UndoHistory.restoring(past, over: state)
+        state.isSettingsSelected = staysInSettings
+        let selected = selectableWorkspaces.first { $0.id == past.selectedWorkspaceId } ?? state.workspaces.first
+        state.selectedWorkspaceId = staysInSettings ? nil : selected?.id
+        if !staysInSettings { UserDefaults.standard.set(selected?.id.uuidString, forKey: UserDefaultsKeys.lastSelectedWorkspaceId) }
+        persist()
+    }
+
+    // MARK: - Cleaning up
+
+    /// Removes duplicates and gives their tags to the ones that stay. `replacements` maps a removed link to the kept one.
+    func removeDuplicates(_ replacements: [UUID: UUID]) {
+        guard !replacements.isEmpty else { return }
+        let change = beginChange("刪除重複的書籤"); defer { endChange(change) }
+        let links = workspacesAndShared.flatMap { Tags.links(in: $0.items) + $0.pinnedLinks }
+        var added: [UUID: [String]] = [:]
+        for link in links { if let kept = replacements[link.id] { added[kept, default: []] += link.tags } }
+        func merged(_ link: Link) -> Link {
+            guard let tags = added[link.id] else { return link }
+            var link = link
+            link.tags = Tags.normalize(link.tags + tags)
+            return link
+        }
+        changeLinks { replacements[$0.id] == nil ? merged($0) : nil }
+    }
+
+    /// Removes links wherever they are, including pinned ones.
+    func deleteLinks(ids: Set<UUID>) {
+        guard !ids.isEmpty else { return }
+        let change = beginChange("刪除"); defer { endChange(change) }
+        changeLinks { ids.contains($0.id) ? nil : $0 }
+    }
+
+    /// Changes every link at once; `nil` removes it.
+    private func changeLinks(_ transform: (Link) -> Link?) {
+        for index in state.workspaces.indices {
+            state.workspaces[index].items = Tags.compactMapLinks(in: state.workspaces[index].items, transform)
+            state.workspaces[index].pinnedLinks = state.workspaces[index].pinnedLinks.compactMap(transform)
+        }
+        state.shared.items = Tags.compactMapLinks(in: state.shared.items, transform)
+        persist()
+    }
+
+    /// Links that have a tag or one below it, in every workspace.
+    func linkCount(withTag tag: String) -> Int {
+        workspacesAndShared.flatMap { Tags.links(in: $0.items) + $0.pinnedLinks }
+            .filter { $0.tags.contains { Tags.isSameOrBelow($0, tag) } }.count
+    }
+
+    /// Renames a tag and the ones below it everywhere. An existing name merges the two; `nil` removes the tag.
+    func changeTag(_ tag: String, to newName: String?) {
+        let new = newName.flatMap { Tags.normalize([$0]).first }
+        guard newName == nil || new != nil, new != tag, linkCount(withTag: tag) > 0 else { return }
+        let change = beginChange(new == nil ? "刪除標籤" : "重新命名標籤"); defer { endChange(change) }
+        changeLinks { link in
+            var link = link
+            link.tags = Tags.replacing(tag, with: new, in: link.tags)
+            return link
         }
     }
 
     func moveNode(id: UUID, toParentId: UUID?, index: Int) {
+        let change = beginChange("移動"); defer { endChange(change) }
         guard let sourceWsId = workspaceIdContaining(nodeId: id),
               let sourceWs = container(sourceWsId),
               let location = findNodeLocation(id: id, nodes: sourceWs.items) else { return }
@@ -477,6 +602,7 @@ final class AppModel {
     }
 
     func moveNodeToWorkspace(id: UUID, workspaceId: UUID, parentId: UUID?, index: Int?) {
+        let change = beginChange("移動"); defer { endChange(change) }
         guard container(workspaceId) != nil else { return }
         guard let sourceWsId = workspaceIdContaining(nodeId: id) else { return }
         guard sourceWsId != workspaceId else {
@@ -637,6 +763,7 @@ final class AppModel {
     }
 
     func updateLinkUrl(id: UUID, newUrl: String) {
+        let change = beginChange("編輯網址"); defer { endChange(change) }
         updateNode(id: id) { node in
             switch node {
             case .link(var link):
@@ -682,6 +809,7 @@ final class AppModel {
     }
 
     func pinLink(id: UUID) {
+        let change = beginChange("釘選"); defer { endChange(change) }
         guard canPinMore else { return }
         guard let node = nodeById(id), case .link(let link) = node else { return }
         guard !currentWorkspace.pinnedLinks.contains(where: { $0.id == id }) else { return }
@@ -693,6 +821,7 @@ final class AppModel {
     }
 
     func unpinLink(id: UUID) {
+        let change = beginChange("取消釘選"); defer { endChange(change) }
         updateWorkspace(id: currentWorkspace.id) { workspace in
             guard let index = workspace.pinnedLinks.firstIndex(where: { $0.id == id }) else { return }
             let link = workspace.pinnedLinks.remove(at: index)
@@ -708,6 +837,7 @@ final class AppModel {
     }
 
     func setLinkCustomIcon(id: UUID, icon: CustomIcon?) {
+        let change = beginChange("更換圖示"); defer { endChange(change) }
         updateNode(id: id) { node in
             switch node {
             case .link(var link):
@@ -720,6 +850,7 @@ final class AppModel {
     }
 
     func setNoteCustomIcon(id: UUID, icon: CustomIcon?) {
+        let change = beginChange("更換圖示"); defer { endChange(change) }
         updateNode(id: id) { node in
             switch node {
             case .note(var note):
@@ -732,6 +863,7 @@ final class AppModel {
     }
 
     func setPinnedLinkCustomIcon(id: UUID, icon: CustomIcon?) {
+        let change = beginChange("更換圖示"); defer { endChange(change) }
         updateWorkspace(id: currentWorkspace.id) { workspace in
             guard let index = workspace.pinnedLinks.firstIndex(where: { $0.id == id }) else { return }
             workspace.pinnedLinks[index].customIcon = icon
@@ -775,6 +907,7 @@ final class AppModel {
 
     /// The nodes can come from the current workspace and the shared bookmarks at once.
     func moveNodesToWorkspace(nodeIds: [UUID], toWorkspaceId: UUID) {
+        let change = beginChange("移動"); defer { endChange(change) }
         guard container(toWorkspaceId) != nil else { return }
         let nodesToMove = takeNodes(nodeIds.filter { workspaceIdContaining(nodeId: $0) != toWorkspaceId })
         guard !nodesToMove.isEmpty else { return }
@@ -794,6 +927,7 @@ final class AppModel {
 
     @discardableResult
     func groupNodesInNewFolder(nodeIds: [UUID], folderName: String) -> UUID? {
+        let change = beginChange("移到新資料夾"); defer { endChange(change) }
         guard !nodeIds.isEmpty else { return nil }
 
         // Find locations BEFORE removal to determine correct insertion point
@@ -846,6 +980,7 @@ final class AppModel {
     }
 
     private func persist(notify: Bool = true) {
+        saveCount += 1
         store.save(state)
         if notify {
             onChange?()

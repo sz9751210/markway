@@ -9,10 +9,11 @@ class CardDialog: NSView, NSTextFieldDelegate {
     let content = NSStackView()
     private let card = NSView()
 
-    init(title: String, message: String?, confirm: String) {
+    /// Without `isOverlay` it fills a window of its own, which is not dimmed.
+    init(title: String, message: String?, confirm: String, isOverlay: Bool = true) {
         super.init(frame: .zero)
         wantsLayer = true
-        layer?.backgroundColor = NSColor.black.withAlphaComponent(Palette.isDark ? 0.4 : 0.18).cgColor
+        if isOverlay { layer?.backgroundColor = NSColor.black.withAlphaComponent(Palette.isDark ? 0.4 : 0.18).cgColor }
         card.addFloatingShadow(opacity: 0.25, radius: 30, y: -12)
         card.layer?.backgroundColor = Palette.raised.cgColor
         card.layer?.cornerRadius = 14
@@ -53,7 +54,7 @@ class CardDialog: NSView, NSTextFieldDelegate {
         card.addSubview(buttons)
         let width = card.widthAnchor.constraint(equalToConstant: 440)
         width.priority = .init(400)
-        let top = card.topAnchor.constraint(equalTo: topAnchor, constant: 110)
+        let top = card.topAnchor.constraint(equalTo: topAnchor, constant: isOverlay ? 110 : 40)
         top.priority = .init(400)
         NSLayoutConstraint.activate([
             width, top,
@@ -81,6 +82,11 @@ class CardDialog: NSView, NSTextFieldDelegate {
 
     /// The text field in a rounded box, for subclasses to add.
     func makeFieldBox(placeholder: String) -> NSView {
+        field.delegate = self
+        return Self.makeBox(field, placeholder: placeholder, isAccented: true)
+    }
+
+    static func makeBox(_ field: NSTextField, placeholder: String, isAccented: Bool) -> NSView {
         field.placeholderAttributedString = NSAttributedString(string: placeholder, attributes: [
             .font: NSFont.systemFont(ofSize: 14), .foregroundColor: Palette.ink.withAlphaComponent(0.4)
         ])
@@ -92,13 +98,12 @@ class CardDialog: NSView, NSTextFieldDelegate {
         field.focusRingType = .none
         field.usesSingleLineMode = true
         field.cell?.isScrollable = true
-        field.delegate = self
         let box = NSView()
         box.wantsLayer = true
         box.layer?.backgroundColor = Palette.fill.cgColor
         box.layer?.cornerRadius = 9
         box.layer?.borderWidth = 1.5
-        box.layer?.borderColor = Palette.accent.cgColor
+        box.layer?.borderColor = (isAccented ? Palette.accent : Palette.hairline).cgColor
         field.translatesAutoresizingMaskIntoConstraints = false
         box.addSubview(field)
         NSLayoutConstraint.activate([
@@ -140,9 +145,9 @@ class CardDialog: NSView, NSTextFieldDelegate {
 final class TextDialog: CardDialog {
     private let onSave: (String) -> Void
 
-    init(title: String, value: String = "", placeholder: String, confirm: String = "儲存", onSave: @escaping (String) -> Void) {
+    init(title: String, message: String? = nil, value: String = "", placeholder: String, confirm: String = "儲存", onSave: @escaping (String) -> Void) {
         self.onSave = onSave
-        super.init(title: title, message: nil, confirm: confirm)
+        super.init(title: title, message: message, confirm: confirm)
         add(makeFieldBox(placeholder: placeholder))
         field.stringValue = value
     }

@@ -5,11 +5,13 @@ import Foundation
 enum GlobalShortcut: UInt32, CaseIterable {
     case toggleWindow = 1
     case search = 2
+    case capture = 3
 
     private var defaultsKey: String {
         switch self {
         case .toggleWindow: return UserDefaultsKeys.toggleSidebarShortcut
         case .search: return UserDefaultsKeys.searchShortcut
+        case .capture: return UserDefaultsKeys.captureShortcut
         }
     }
 
@@ -17,6 +19,7 @@ enum GlobalShortcut: UInt32, CaseIterable {
         switch self {
         case .toggleWindow: return .defaultToggleSidebar
         case .search: return KeyboardShortcut(keyCode: UInt32(kVK_ANSI_B), modifierFlags: UInt32(cmdKey | controlKey))
+        case .capture: return KeyboardShortcut(keyCode: UInt32(kVK_ANSI_B), modifierFlags: UInt32(cmdKey | controlKey | shiftKey))
         }
     }
 
