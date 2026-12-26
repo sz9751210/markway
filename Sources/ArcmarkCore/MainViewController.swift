@@ -4,6 +4,9 @@ import AppKit
 final class MainViewController: NSViewController {
     let model: AppModel
     var noteServer: NoteServer?
+    var updater: AppUpdater? {
+        didSet { settingsViewController.updater = updater }
+    }
 
     // Coordinators and child view controllers
     private let searchCoordinator = SearchCoordinator()

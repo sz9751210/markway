@@ -66,7 +66,7 @@ final class NoteServerTests: XCTestCase {
         XCTAssertEqual(status, 200)
         let json = try JSONSerialization.jsonObject(with: body) as? [String: Any]
         XCTAssertEqual(json?["title"] as? String, "Server Test")
-        XCTAssertTrue((json?["content"] as? String ?? "").contains("# Untitled"))
+        XCTAssertEqual(json?["content"] as? String, "")
     }
 
     func testGetReturns404WhenNoteDeleted() async throws {

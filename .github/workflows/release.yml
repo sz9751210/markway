@@ -1,0 +1,51 @@
+# Tests and builds every push to main. For a version tag (see scripts/release.sh), also signs and publishes the installer.
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag matches VERSION
+        if: github.ref_type == 'tag'
+        run: test "$GITHUB_REF_NAME" = "v$(tr -d '[:space:]' < VERSION)"
+
+      - name: Check the signing key matches the app
+        if: github.ref_type == 'tag'
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          test -n "$SPARKLE_PRIVATE_KEY" || { echo "::error::Secret SPARKLE_PRIVATE_KEY is not set"; exit 1; }
+          swiftc -o "$RUNNER_TEMP/public-key" scripts/public-key.swift
+          test "$(printf '%s' "$SPARKLE_PRIVATE_KEY" | "$RUNNER_TEMP/public-key")" = "$(cat scripts/update-public-key.txt)" \
+            || { echo "::error::SPARKLE_PRIVATE_KEY does not match scripts/update-public-key.txt"; exit 1; }
+
+      - name: Test
+        run: ./scripts/test.sh
+
+      - name: Build
+        run: |
+          ARCHS="arm64 x86_64" ./scripts/build-app.sh
+          ./scripts/create-dmg.sh
+
+      - name: Sign and publish
+        if: github.ref_type == 'tag'
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          DMG="build/Markway-$VERSION.dmg"
+          ./scripts/create-appcast.sh "$DMG" \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/Markway-$VERSION.dmg" build/appcast.xml
+          gh release create "$GITHUB_REF_NAME" "$DMG" build/appcast.xml --title "Markway $VERSION" --generate-notes

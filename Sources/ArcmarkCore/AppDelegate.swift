@@ -5,6 +5,9 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
     public override init() {
         super.init()
     }
+    /// Called once at launch. Returns `nil` when this build cannot update itself.
+    public var makeUpdater: (() -> AppUpdater?)?
+    private var updater: AppUpdater?
     private var window: NSWindow?
     private var mainViewController: MainViewController?
     private var preferencesWindowController: PreferencesWindowController?
@@ -24,10 +27,12 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         UserDefaults.standard.register(defaults: [UserDefaultsKeys.tooltipsEnabled: true])
 
 
+        updater = makeUpdater?()
         setupMenus()
 
         let model = AppModel()
         let mainViewController = MainViewController(model: model)
+        mainViewController.updater = updater
         self.mainViewController = mainViewController
 
         let noteServer = NoteServer(model: model)
@@ -198,6 +203,9 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         let appMenu = NSMenu()
         appMenuItem.submenu = appMenu
         appMenu.addItem(withTitle: "偏好設定…", action: #selector(openPreferences), keyEquivalent: ",")
+        if let updater {
+            appMenu.addItem(ActionMenuItem(title: "檢查更新…") { updater.checkForUpdates() })
+        }
         appMenu.addItem(NSMenuItem.separator())
         appMenu.addItem(withTitle: "結束 Markway", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 

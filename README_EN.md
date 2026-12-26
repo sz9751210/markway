@@ -24,15 +24,27 @@
 
 ## Quick Start
 
-Requires macOS 13 or newer and the Xcode Command Line Tools (`xcode-select --install`). Full Xcode is not needed. There is no prebuilt download yet, so build it yourself:
+Requires macOS 13 or newer, on Apple silicon or Intel.
+
+**Install**
+
+1. Download `Markway-VERSION.dmg` from [Releases](https://github.com/sz9751210/markway/releases/latest)
+2. Open it and drag Markway to Applications
+3. macOS blocks the first launch because Markway is not notarized by Apple. Right-click the app → Open; on macOS 15 or newer, use System Settings → Privacy & Security → Open Anyway
+
+<details>
+<summary>Build from source</summary>
+
+Requires the Xcode Command Line Tools (`xcode-select --install`), not full Xcode:
 
 ```bash
 git clone https://github.com/sz9751210/markway.git
 cd markway
 ./scripts/build-app.sh
 ditto build/Markway.app /Applications/Markway.app
-open /Applications/Markway.app
 ```
+
+</details>
 
 **Split work and personal bookmarks**
 
@@ -42,15 +54,7 @@ open /Applications/Markway.app
 
 **Update**
 
-Markway does not update itself. From the project folder:
-
-```bash
-git pull
-./scripts/build-app.sh
-ditto build/Markway.app /Applications/Markway.app
-```
-
-Bookmarks are stored separately and are not affected.
+Markway checks for new versions regularly and installs them with one click. To check yourself, use 檢查更新… (Check for updates) in the app menu or in Settings. Every download's signature is verified before it is installed. Bookmarks are not affected.
 
 ## Browser Support
 
@@ -64,6 +68,7 @@ Bookmarks are stored separately and are not affected.
 
 - Bookmarks are in `~/Library/Application Support/Markway/data.json`; the 10 most recent backups are in `Backups` next to it
 - To show icons and titles, Markway contacts the bookmarked sites. If a site has no icon, it asks Google's icon service about that domain
+- Update checks contact GitHub and never send bookmarks
 - Deleting a bookmark or workspace cannot be undone, except by restoring a backup
 
 ## Development
@@ -75,9 +80,11 @@ Bookmarks are stored separately and are not affected.
 
 Set `MARKWAY_DATA_DIR` to use a different data folder. `docs/` holds the original Arcmark documentation.
 
+To publish a version, run `./scripts/setup-signing-key.sh` once, then `./scripts/release.sh 0.2.0`. GitHub Actions tests, builds, signs and publishes it.
+
 ## Credits
 
-Markway is based on [Arcmark](https://github.com/Geek-1001/arcmark), which provides the workspaces, sidebar, notes and reminders. The README layout is inspired by [Mole](https://github.com/tw93/Mole).
+Markway is based on [Arcmark](https://github.com/Geek-1001/arcmark), which provides the workspaces, sidebar, notes and reminders. Updates use [Sparkle](https://sparkle-project.org). The README layout is inspired by [Mole](https://github.com/tw93/Mole).
 
 ## License
 

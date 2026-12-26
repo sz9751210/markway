@@ -21,13 +21,13 @@ let package = Package(
         // Core library with all app logic
         .target(
             name: "ArcmarkCore",
-            dependencies: ["Sparkle"],
+            dependencies: [],
             resources: [.copy("NoteEditor")]
         ),
         // Minimal executable entry point
         .executableTarget(
             name: "ArcmarkApp",
-            dependencies: ["ArcmarkCore"]
+            dependencies: ["ArcmarkCore", "Sparkle"]
         ),
         .testTarget(
             name: "ArcmarkTests",

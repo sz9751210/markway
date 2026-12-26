@@ -58,6 +58,10 @@ final class SettingsContentViewController: NSViewController {
 
     // App Version section
     private let versionLabel = NSTextField(labelWithString: "")
+    private let checkForUpdatesButton = SettingsActionButton(title: "檢查更新…")
+    var updater: AppUpdater? {
+        didSet { checkForUpdatesButton.isHidden = updater == nil }
+    }
 
     // Reference to AppModel (will be set from MainViewController)
     weak var appModel: AppModel? {
@@ -391,6 +395,11 @@ final class SettingsContentViewController: NSViewController {
         contentView.addSubview(separator5)
         contentView.addSubview(versionHeader)
         contentView.addSubview(versionLabel)
+        checkForUpdatesButton.target = self
+        checkForUpdatesButton.action = #selector(checkForUpdates)
+        checkForUpdatesButton.isHidden = updater == nil
+        checkForUpdatesButton.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(checkForUpdatesButton)
 
         // Layout constraints
         NSLayoutConstraint.activate([
@@ -563,10 +572,14 @@ final class SettingsContentViewController: NSViewController {
             // Version Label
             versionLabel.leadingAnchor.constraint(equalTo: versionHeader.leadingAnchor),
             versionLabel.topAnchor.constraint(equalTo: versionHeader.bottomAnchor, constant: sectionHeaderSpacing),
+            checkForUpdatesButton.leadingAnchor.constraint(equalTo: versionHeader.leadingAnchor),
+            checkForUpdatesButton.topAnchor.constraint(equalTo: versionLabel.bottomAnchor, constant: itemSpacing),
+            checkForUpdatesButton.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -horizontalPadding),
+            checkForUpdatesButton.heightAnchor.constraint(equalToConstant: 36),
 
 
             // Bottom constraint to define content height - use greaterThanOrEqualTo to allow content to be anchored at top
-            contentView.bottomAnchor.constraint(greaterThanOrEqualTo: versionLabel.bottomAnchor, constant: 24),
+            contentView.bottomAnchor.constraint(greaterThanOrEqualTo: checkForUpdatesButton.bottomAnchor, constant: 24),
         ])
 
         // Setup dynamic constraints for separator1
@@ -863,6 +876,10 @@ final class SettingsContentViewController: NSViewController {
         updatePermissionStatus()
     }
 
+
+    @objc private func checkForUpdates() {
+        updater?.checkForUpdates()
+    }
 
     @objc private func importFromArc() {
         // Guard against concurrent imports

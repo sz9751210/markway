@@ -22,15 +22,27 @@
 
 ## 快速開始
 
-需要 macOS 13 以上，以及 Xcode Command Line Tools（`xcode-select --install`），不必安裝完整的 Xcode。目前沒有提供安裝檔，請自行建置：
+需要 macOS 13 以上，Apple 晶片和 Intel 都支援。
+
+**安裝**
+
+1. 到 [Releases](https://github.com/sz9751210/markway/releases/latest) 下載 `Markway-版本.dmg`
+2. 打開後，把 Markway 拖到「應用程式」
+3. 第一次開啟時 macOS 會擋下，因為 Markway 沒有經過 Apple 公證。在 app 上按右鍵 →「打開」；macOS 15 以上請到「系統設定」→「隱私權與安全性」→「強制打開」
+
+<details>
+<summary>從原始碼建置</summary>
+
+需要 Xcode Command Line Tools（`xcode-select --install`），不必安裝完整的 Xcode：
 
 ```bash
 git clone https://github.com/sz9751210/markway.git
 cd markway
 ./scripts/build-app.sh
 ditto build/Markway.app /Applications/Markway.app
-open /Applications/Markway.app
 ```
+
+</details>
 
 **分開公司與個人書籤**
 
@@ -40,15 +52,7 @@ open /Applications/Markway.app
 
 **更新**
 
-Markway 沒有自動更新。要更新時，在專案資料夾執行：
-
-```bash
-git pull
-./scripts/build-app.sh
-ditto build/Markway.app /Applications/Markway.app
-```
-
-書籤與程式分開存放，更新不會影響書籤。
+Markway 會定期檢查新版本，有新版時按一下就能更新。也可以從選單「Markway」→「檢查更新…」或「設定」手動檢查。每個安裝檔都會驗證簽章，被竄改過的不會安裝。更新不會影響書籤。
 
 ## 功能說明
 
@@ -80,7 +84,7 @@ ditto build/Markway.app /Applications/Markway.app
 
 ### 側邊欄模式
 
-在「設定」開啟「以側邊欄貼齊瀏覽器視窗」，並允許 macOS 的輔助使用權限。側邊欄只會跟著「預設瀏覽器」，不會隨工作區切換。重新建置後，可能需要再允許一次權限。
+在「設定」開啟「以側邊欄貼齊瀏覽器視窗」，並允許 macOS 的輔助使用權限。側邊欄只會跟著「預設瀏覽器」，不會隨工作區切換。更新或重新建置後，可能需要再允許一次權限。
 
 ### 快捷鍵
 
@@ -103,6 +107,7 @@ cp -R skills/arcmark ~/.claude/skills/
 
 - 書籤存在 `~/Library/Application Support/Markway/data.json`，同一個資料夾的 `Backups` 會保留最近 10 份備份
 - 為了顯示圖示和標題，Markway 會連到書籤的網站；網站沒有圖示時，會改向 Google 的圖示服務查詢該網域
+- 檢查更新時會連到 GitHub，不會傳送書籤
 - 刪除書籤或工作區後無法復原，只能從備份找回
 
 ## 開發
@@ -114,9 +119,25 @@ cp -R skills/arcmark ~/.claude/skills/
 
 設定 `MARKWAY_DATA_DIR` 可以改用另一個資料夾，測試時不會動到自己的書籤。`docs/` 裡是原專案 Arcmark 的文件。
 
+### 發布新版本
+
+只有第一次需要設定簽章金鑰。執行後，照畫面把金鑰貼到 GitHub 的 Secret：
+
+```bash
+./scripts/setup-signing-key.sh
+```
+
+之後每次發布只要指定版本號，GitHub Actions 就會測試、建置、簽章並發布：
+
+```bash
+./scripts/release.sh 0.2.0
+```
+
+請保管好金鑰。金鑰遺失後，已安裝的 Markway 就無法再自動更新。
+
 ## 致謝
 
-Markway 改自 [Arcmark](https://github.com/Geek-1001/arcmark)，工作區、側邊欄、筆記和提醒等功能都來自原專案。README 的編排參考 [Mole](https://github.com/tw93/Mole)。
+Markway 改自 [Arcmark](https://github.com/Geek-1001/arcmark)，工作區、側邊欄、筆記和提醒等功能都來自原專案。自動更新使用 [Sparkle](https://sparkle-project.org)。README 的編排參考 [Mole](https://github.com/tw93/Mole)。
 
 ## 授權
 

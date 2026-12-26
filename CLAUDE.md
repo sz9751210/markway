@@ -6,6 +6,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Arcmark is a macOS bookmark management application built with Swift and AppKit. It provides a workspace-based organization system for links and folders with features like drag-and-drop, inline editing, and automatic favicon/title fetching.
 
+## Markway builds and releases
+
+This fork is built with `scripts/build-app.sh` and tested with `scripts/test.sh` (plain `swiftc`, no Xcode needed).
+`scripts/release.sh X.Y.Z` pushes a tag; `.github/workflows/release.yml` then builds, signs and publishes the DMG and `appcast.xml`.
+Updates use Sparkle, which only the app target links (`SparkleUpdater.swift`); ArcmarkCore sees the `AppUpdater` protocol.
+`scripts/update-public-key.txt` must never change once a version has been released, or installed copies stop updating.
+The `build.sh`, `run.sh`, production-signing and `docs/` instructions below come from upstream Arcmark and are not used here.
+
 ## Development Commands
 
 **IMPORTANT**: Never run `./scripts/run.sh` or any build/run scripts automatically. The user will run these scripts in the background when needed.

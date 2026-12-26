@@ -1,26 +1,47 @@
 #!/bin/bash
 # Builds build/Markway.app.
-#   APP_NAME / BUNDLE_ID can be overridden to make a separate copy for testing.
+#   ARCHS="arm64 x86_64"   build for both kinds of Mac (default: this Mac only)
+#   APP_NAME, BUNDLE_ID, VERSION, FEED_URL, PUBLIC_KEY can be overridden to make a separate copy for testing.
 source "$(dirname "$0")/common.sh"
 APP_NAME="${APP_NAME:-Markway}"
 BUNDLE_ID="${BUNDLE_ID:-com.markway.app}"
+VERSION="${VERSION:-$(tr -d '[:space:]' < VERSION)}"
+FEED_URL="${FEED_URL:-https://github.com/sz9751210/markway/releases/latest/download/appcast.xml}"
+# Verifies downloaded updates. Without it the app is built with updating turned off.
+PUBLIC_KEY="${PUBLIC_KEY-$(cat scripts/update-public-key.txt 2>/dev/null || true)}"
+ARCHS="${ARCHS:-$(uname -m)}"
 OBJ="build/obj/$APP_NAME"
 APP="build/$APP_NAME.app"
-mkdir -p "$OBJ"
+SPARKLE=build/deps/sparkle
+./scripts/fetch-sparkle.sh
 
-swiftc "${SWIFT_FLAGS[@]}" -O -wmo -num-threads 8 -parse-as-library -module-name ArcmarkCore \
-  -emit-library -static -emit-module -emit-module-path "$OBJ/ArcmarkCore.swiftmodule" \
-  -o "$OBJ/libArcmarkCore.a" "${CORE_SOURCES[@]}"
-# Copied under another name because swiftc treats main.swift as a script, which conflicts with @main.
-cp Sources/ArcmarkApp/main.swift "$OBJ/App.swift"
-swiftc "${SWIFT_FLAGS[@]}" -O -parse-as-library -module-name MarkwayApp -I "$OBJ" -L "$OBJ" -lArcmarkCore -lsqlite3 \
-  -o "$OBJ/Markway" "$OBJ/App.swift"
+build_arch() {
+  local out="$OBJ/$1"
+  swift_flags "$1"
+  mkdir -p "$out"
+  swiftc "${FLAGS[@]}" -O -wmo -num-threads 8 -parse-as-library -module-name ArcmarkCore \
+    -emit-library -static -emit-module -emit-module-path "$out/ArcmarkCore.swiftmodule" \
+    -o "$out/libArcmarkCore.a" "${CORE_SOURCES[@]}"
+  # Copied under another name because swiftc treats main.swift as a script, which conflicts with @main.
+  cp Sources/ArcmarkApp/main.swift "$out/App.swift"
+  swiftc "${FLAGS[@]}" -O -parse-as-library -module-name MarkwayApp -I "$out" -L "$out" -lArcmarkCore -lsqlite3 \
+    -F "$SPARKLE" -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks \
+    -o "$out/Markway" "$out/App.swift" Sources/ArcmarkApp/SparkleUpdater.swift
+}
+# Architectures build at the same time.
+PIDS=()
+for arch in $ARCHS; do build_arch "$arch" & PIDS+=($!); done
+for pid in "${PIDS[@]}"; do wait "$pid"; done
+BINARIES=()
+for arch in $ARCHS; do BINARIES+=("$OBJ/$arch/Markway"); done
 
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/Arcmark_ArcmarkCore.bundle"
-cp "$OBJ/Markway" "$APP/Contents/MacOS/Markway"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Frameworks" "$APP/Contents/Resources/Arcmark_ArcmarkCore.bundle"
+lipo -create "${BINARIES[@]}" -output "$APP/Contents/MacOS/Markway"
+ditto "$SPARKLE/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
 cp -R Sources/ArcmarkCore/NoteEditor "$APP/Contents/Resources/Arcmark_ArcmarkCore.bundle/"
 cp LICENSE "$APP/Contents/Resources/LICENSE"
+cp "$SPARKLE/LICENSE" "$APP/Contents/Resources/Sparkle-LICENSE"
 
 ICONSET="$OBJ/AppIcon.iconset"
 mkdir -p "$ICONSET"
@@ -38,8 +59,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>
   <key>CFBundleName</key><string>$APP_NAME</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>$(tr -d '[:space:]' < VERSION)</string>
-  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleShortVersionString</key><string>$VERSION</string>
+  <key>CFBundleVersion</key><string>$VERSION</string>
   <key>CFBundleDevelopmentRegion</key><string>zh-Hant</string>
   <key>CFBundleLocalizations</key><array><string>zh-Hant</string></array>
   <key>CFBundleIconFile</key><string>AppIcon</string>
@@ -48,5 +69,12 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>NSPrincipalClass</key><string>NSApplication</string>
 </dict></plist>
 PLIST
+if [ -n "$PUBLIC_KEY" ]; then
+  plutil -insert SUFeedURL -string "$FEED_URL" "$APP/Contents/Info.plist"
+  plutil -insert SUPublicEDKey -string "$PUBLIC_KEY" "$APP/Contents/Info.plist"
+  plutil -insert SUEnableAutomaticChecks -bool true "$APP/Contents/Info.plist"
+fi
+# The framework keeps its own signature; only the app around it needs signing.
 codesign --force --sign - "$APP" 2>/dev/null
+codesign --verify --deep --strict "$APP"
 echo "Built $APP"
