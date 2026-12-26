@@ -7,6 +7,9 @@ struct AppState: Codable, Equatable {
     var isSettingsSelected: Bool
     /// Workspace groups shown closed in the sidebar.
     var collapsedGroups: Set<String> = []
+    /// Bookmarks listed in every workspace. They open in the browser of the workspace they are opened from.
+    var shared = Workspace.emptyShared
+    var isSharedCollapsed = false
 
     init(schemaVersion: Int, workspaces: [Workspace], selectedWorkspaceId: UUID?, isSettingsSelected: Bool) {
         self.schemaVersion = schemaVersion
@@ -22,6 +25,15 @@ struct AppState: Codable, Equatable {
         selectedWorkspaceId = try container.decodeIfPresent(UUID.self, forKey: .selectedWorkspaceId)
         isSettingsSelected = try container.decodeIfPresent(Bool.self, forKey: .isSettingsSelected) ?? false
         collapsedGroups = try container.decodeIfPresent(Set<String>.self, forKey: .collapsedGroups) ?? []
+        shared = try container.decodeIfPresent(Workspace.self, forKey: .shared) ?? .emptyShared
+        isSharedCollapsed = try container.decodeIfPresent(Bool.self, forKey: .isSharedCollapsed) ?? false
+    }
+}
+
+extension AppState {
+    /// Everything that holds bookmarks: the workspaces, then the shared bookmarks if there are any.
+    var workspacesAndShared: [Workspace] {
+        workspaces + (shared.items.isEmpty ? [] : [shared])
     }
 }
 
@@ -36,6 +48,10 @@ struct Workspace: Codable, Identifiable, Equatable {
     var browserBundleId: String?
     /// Name of the group it is listed under. Members of a group are kept next to each other.
     var group: String?
+
+    /// The id of `AppState.shared`, which is stored like a workspace but never listed as one.
+    static let sharedId = UUID(uuidString: "5A4ED000-0000-4000-8000-000000000001")!
+    static var emptyShared: Workspace { Workspace(id: sharedId, name: "共用", colorId: .defaultColor(), items: []) }
 
     static let maxPinnedLinks = ThemeConstants.Sizing.pinnedTileColumns * ThemeConstants.Sizing.pinnedTileMaxRows
 

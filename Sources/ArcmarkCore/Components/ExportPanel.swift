@@ -29,7 +29,7 @@ enum ExportPanel {
         guard panel.runModal() == .OK, let url = panel.url else { return nil }
         do {
             let backup = try Backup.read(Data(contentsOf: url))
-            let links = BookmarkExporter.linkCount(in: backup.state.workspaces)
+            let links = BookmarkExporter.linkCount(in: backup.state.workspacesAndShared)
             let alert = NSAlert()
             alert.alertStyle = .warning
             alert.messageText = "要用備份取代目前的書籤嗎？"

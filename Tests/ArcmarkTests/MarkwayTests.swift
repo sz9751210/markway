@@ -264,6 +264,67 @@ final class MarkwayTests: XCTestCase {
         XCTAssertThrowsError(try Backup.read(Data("<html>".utf8)))
     }
 
+    // MARK: - Shared bookmarks
+
+    func testSharedBookmarksOpenInTheCurrentWorkspacesBrowser() throws {
+        let (model, store) = makeModel()
+        let home = model.workspaces[0].id
+        let calendar = model.addLink(urlString: "https://calendar.example", title: "Calendar", parentId: nil)
+        let work = model.createWorkspace(name: "Work", colorId: .ocean)
+        model.setWorkspaceBrowser(id: work, bundleId: "com.example.work", profile: "P")
+        XCTAssertEqual(model.openingWorkspace(forNodeId: calendar).id, home)
+
+        model.moveNodeToWorkspace(id: calendar, workspaceId: Workspace.sharedId)
+        XCTAssertTrue(model.workspaces.allSatisfy(\.items.isEmpty))
+        XCTAssertEqual(model.workspaces.count, 2)
+        for id in [home, work] {
+            model.selectWorkspace(id: id)
+            XCTAssertEqual(model.openingWorkspace(forNodeId: calendar).id, id)
+            XCTAssertNotNil(model.nodeById(calendar))
+        }
+        model.setLinkTags(id: calendar, tags: ["plan"])
+        XCTAssertEqual(model.allTags, ["plan"])
+        model.scheduleLink(id: calendar, at: Date().addingTimeInterval(60))
+        XCTAssertEqual(model.scheduledLinks(in: home).count, 1)
+        XCTAssertEqual(model.allScheduledLinks().count, 1)
+        XCTAssertEqual(store.load().shared, model.state.shared)
+        XCTAssertEqual(try Backup.read(model.makeBackup().encoded()).state.shared, model.state.shared)
+        XCTAssertTrue(BookmarkExporter.html(for: model.workspacesAndShared).contains("calendar.example"))
+
+        model.moveNodesToWorkspace(nodeIds: [calendar], toWorkspaceId: work)
+        XCTAssertTrue(model.state.shared.items.isEmpty)
+        XCTAssertEqual(model.openingWorkspace(forNodeId: calendar).id, work)
+    }
+
+    func testAddingAndGroupingInsideShared() {
+        let (model, _) = makeModel()
+        let folder = model.addFolder(name: "F", parentId: Workspace.sharedId)
+        let nested = model.addFolder(name: "Nested", parentId: folder)
+        let a = model.addLink(urlString: "https://a.example", title: "A", parentId: folder)
+        let b = model.addLink(urlString: "https://b.example", title: "B", parentId: folder)
+        XCTAssertTrue(model.currentWorkspace.items.isEmpty)
+        XCTAssertEqual(model.location(of: nested)?.parentId, folder)
+        let group = model.groupNodesInNewFolder(nodeIds: [a, b], folderName: "G")!
+        XCTAssertEqual(model.location(of: group)?.parentId, folder)
+
+        // A selection from both places is grouped in the current workspace.
+        let own = model.addLink(urlString: "https://own.example", title: "Own", parentId: nil)
+        let mixed = model.groupNodesInNewFolder(nodeIds: [a, own], folderName: "M")!
+        XCTAssertEqual(model.workspaceId(forNodeId: mixed), model.currentWorkspace.id)
+        XCTAssertEqual(model.location(of: a)?.parentId, mixed)
+        model.addTags(["t"], toNodeIds: [own, b])
+        XCTAssertEqual(Tags.links(in: model.workspacesAndShared.flatMap(\.items)).filter { $0.tags == ["t"] }.count, 2)
+    }
+
+    func testDataSavedBeforeSharedBookmarksStillLoads() throws {
+        let (model, _) = makeModel()
+        var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(model.state)) as! [String: Any]
+        json["shared"] = nil
+        json["isSharedCollapsed"] = nil
+        let state = try JSONDecoder().decode(AppState.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertEqual(state, model.state)
+    }
+
     // MARK: - Samples
 
     func testSamplesFillOnlyAnUntouchedInstallation() {

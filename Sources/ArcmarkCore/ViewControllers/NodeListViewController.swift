@@ -35,6 +35,7 @@ final class NodeListViewController: NSViewController {
     private let emptyState = EmptyStateView()
     /// Rows that name another workspace above its search results.
     private var otherWorkspaceIds: Set<UUID> = []
+    private var sharedDetail: String?
 
     // Inline rename support
     private weak var inlineRenameItem: NodeCollectionViewItem?
@@ -45,7 +46,8 @@ final class NodeListViewController: NSViewController {
     // Callbacks
     var onNodeSelected: ((UUID) -> Void)?
     var onFolderToggled: ((UUID, Bool) -> Void)?
-    var onNodeMoved: ((UUID, UUID?, Int) -> Void)?
+    /// The last value tells whether it goes to the shared bookmarks.
+    var onNodeMoved: ((UUID, UUID?, Int, Bool) -> Void)?
     var onNodeDeleted: ((UUID) -> Void)?
     var onNodeRenamed: ((UUID, String) -> Void)?
     var onNodeMovedToWorkspace: ((UUID, UUID) -> Void)?
@@ -74,7 +76,6 @@ final class NodeListViewController: NSViewController {
     var currentWorkspaceIdProvider: (() -> UUID?)?
     var findNodeById: ((UUID) -> Node?)?
     var findNodeLocation: ((UUID) -> NodeLocation?)?
-    var findNodeInNodes: ((UUID, [Node]) -> Node?)?
 
     // State
     var isSearchActive: Bool = false
@@ -204,8 +205,16 @@ final class NodeListViewController: NSViewController {
 
     /// Reloads the collection view with new visible rows
     /// `elsewhere` holds search results from other workspaces, listed below under each one's name.
-    func reloadData(with nodes: [Node], elsewhere: [WorkspaceMatches] = [], forceExpand: Bool, animated: Bool = true) {
+    /// `shared` is the section of bookmarks that every workspace lists.
+    func reloadData(with nodes: [Node], shared: SharedSection? = nil, elsewhere: [WorkspaceMatches] = [], forceExpand: Bool, animated: Bool = true) {
         var newRows = buildVisibleRows(nodes: nodes, depth: 0, forceExpand: forceExpand)
+        sharedDetail = shared?.detail
+        if let shared {
+            let header = Folder(id: Workspace.sharedId, name: "共用", children: shared.nodes, isExpanded: shared.isExpanded)
+            newRows += buildVisibleRows(nodes: [.folder(header)], depth: 0, forceExpand: forceExpand).map {
+                NodeListRow(node: $0.node, depth: $0.depth, isShared: true)
+            }
+        }
         otherWorkspaceIds = Set(elsewhere.map(\.id))
         for matches in elsewhere {
             let header = Folder(id: matches.id, name: "在「\(matches.name)」", children: matches.nodes, isExpanded: true)
@@ -360,7 +369,8 @@ final class NodeListViewController: NSViewController {
         let oldSet = Set(oldIds)
         let newSet = Set(newIds)
 
-        if oldSet == newSet {
+        // The animation below only knows added and removed rows, not rows that also changed places.
+        if oldSet == newSet || oldIds.filter(newSet.contains) != newIds.filter(oldSet.contains) {
             visibleRows = newRows
             collectionView.reloadData()
             return
@@ -636,7 +646,7 @@ extension NodeListViewController: NSCollectionViewDataSource {
         switch row.node {
         case .folder(let folder):
             let isHeader = otherWorkspaceIds.contains(folder.id)
-            let icon = NSImage(systemSymbolName: isHeader ? "square.stack" : "folder.fill", accessibilityDescription: nil)
+            let icon = NSImage(systemSymbolName: isHeader ? "square.stack" : row.isSharedHeader ? "square.on.square" : "folder.fill", accessibilityDescription: nil)
             icon?.isTemplate = true
             nodeItem.configure(
                 title: folder.name,
@@ -647,7 +657,8 @@ extension NodeListViewController: NSCollectionViewDataSource {
                 showDelete: false,
                 onDelete: nil,
                 isSelected: isSelected,
-                folder: isHeader ? nil : (folder.id, folder.children.count, folder.isExpanded || isSearchActive)
+                folder: isHeader ? nil : (folder.id, folder.children.count, folder.isExpanded || isSearchActive),
+                detail: row.isSharedHeader ? sharedDetail : nil
             )
         case .link(let link):
             var iconToUse: NSImage?
@@ -787,6 +798,7 @@ extension NodeListViewController: NSCollectionViewDelegate {
         guard selectedNodeIds.isEmpty else {
             return false
         }
+        if indexPaths.contains(where: { row(at: $0)?.isSharedHeader == true }) { return false }
 
         return true
     }
@@ -808,7 +820,7 @@ extension NodeListViewController: NSCollectionViewDelegate {
             if !self.collectionView.selectionIndexPaths.contains(indexPath) { return }
 
             // Check for Cmd key modifier for multi-selection
-            if NSEvent.modifierFlags.contains(.command), row.otherWorkspaceId == nil {
+            if NSEvent.modifierFlags.contains(.command), row.otherWorkspaceId == nil, !row.isSharedHeader {
                 self.toggleSelection(for: row.node.id)
                 self.collectionView.deselectItems(at: indexPaths)
                 return
@@ -894,9 +906,16 @@ extension NodeListViewController: NSCollectionViewDelegate {
 
         var targetParentId: UUID?
         var targetIndex: Int
+        // Below everything means below the shared bookmarks, when they are shown.
+        var isShared = visibleRows.last?.isShared ?? false
 
         if indexPath.item < visibleRows.count, let row = row(at: indexPath) {
+            // Just above the header is still the end of the workspace.
+            isShared = row.isShared && !(row.isSharedHeader && dropOperation != .on)
             switch row.node {
+            case .folder where row.isSharedHeader && dropOperation == .on:
+                targetParentId = nil
+                targetIndex = .max
             case .folder(let folder):
                 if dropOperation == .on {
                     targetParentId = folder.id
@@ -927,11 +946,11 @@ extension NodeListViewController: NSCollectionViewDelegate {
             }
         } else {
             targetParentId = nil
-            targetIndex = nodes.count
+            targetIndex = isShared ? .max : nodes.count
         }
 
         if targetIndex < 0 { targetIndex = nodes.count }
-        onNodeMoved?(nodeId, targetParentId, targetIndex)
+        onNodeMoved?(nodeId, targetParentId, targetIndex, isShared)
         return true
     }
 }
@@ -974,6 +993,12 @@ extension NodeListViewController: NSMenuDelegate {
             return
         }
 
+        if row.isSharedHeader {
+            menu.addItem(ActionMenuItem(title: "在共用中新增資料夾…") { [weak self] in self?.onNewFolderRequested?(node.id) })
+            menu.addItem(ActionMenuItem(title: "在共用中新增筆記…") { [weak self] in self?.onNewNoteRequested?(node.id) })
+            return
+        }
+
         switch node {
         case .folder(let folder):
             let newNested = NSMenuItem(title: "新增子資料夾…", action: #selector(contextNewNestedFolder(_:)), keyEquivalent: "")
@@ -1004,33 +1029,25 @@ extension NodeListViewController: NSMenuDelegate {
             rename.target = self
             menu.addItem(rename)
 
-            let moveMenu = NSMenuItem(title: "移到", action: nil, keyEquivalent: "")
-            let submenu = NSMenu()
-            if let workspaces = workspacesProvider?(), let currentId = currentWorkspaceIdProvider?() {
-                for workspace in workspaces where workspace.id != currentId {
-                    let item = NSMenuItem(title: workspace.name, action: #selector(contextMoveToWorkspace), keyEquivalent: "")
-                    item.target = self
-                    item.representedObject = ["nodeId": node.id, "workspaceId": workspace.id]
-                    submenu.addItem(item)
-                }
-            }
-            moveMenu.submenu = submenu
-            menu.addItem(moveMenu)
+            addMoveItems(to: menu, isShared: row.isShared) { [weak self] in self?.onNodeMovedToWorkspace?(node.id, $0) }
 
             let delete = NSMenuItem(title: "刪除", action: #selector(contextDelete), keyEquivalent: "")
             delete.target = self
             delete.representedObject = node.id
             menu.addItem(delete)
         case .link:
-            let pinItem = NSMenuItem(title: "釘選此連結", action: #selector(contextPinLink(_:)), keyEquivalent: "")
-            pinItem.target = self
-            pinItem.representedObject = node.id
-            if let canPin = canPinLink, !canPin() {
-                pinItem.isEnabled = false
-                pinItem.title = "已達釘選上限"
+            // Pins belong to one workspace, so shared links have none.
+            if !row.isShared {
+                let pinItem = NSMenuItem(title: "釘選此連結", action: #selector(contextPinLink(_:)), keyEquivalent: "")
+                pinItem.target = self
+                pinItem.representedObject = node.id
+                if let canPin = canPinLink, !canPin() {
+                    pinItem.isEnabled = false
+                    pinItem.title = "已達釘選上限"
+                }
+                menu.addItem(pinItem)
+                menu.addItem(NSMenuItem.separator())
             }
-            menu.addItem(pinItem)
-            menu.addItem(NSMenuItem.separator())
 
             let rename = NSMenuItem(title: "重新命名…", action: #selector(contextRename), keyEquivalent: "")
             rename.target = self
@@ -1074,18 +1091,7 @@ extension NodeListViewController: NSMenuDelegate {
             scheduleItem.submenu = scheduleSubmenu
             menu.addItem(scheduleItem)
 
-            let moveMenu = NSMenuItem(title: "移到", action: nil, keyEquivalent: "")
-            let submenu = NSMenu()
-            if let workspaces = workspacesProvider?(), let currentId = currentWorkspaceIdProvider?() {
-                for workspace in workspaces where workspace.id != currentId {
-                    let item = NSMenuItem(title: workspace.name, action: #selector(contextMoveToWorkspace), keyEquivalent: "")
-                    item.target = self
-                    item.representedObject = ["nodeId": node.id, "workspaceId": workspace.id]
-                    submenu.addItem(item)
-                }
-            }
-            moveMenu.submenu = submenu
-            menu.addItem(moveMenu)
+            addMoveItems(to: menu, isShared: row.isShared) { [weak self] in self?.onNodeMovedToWorkspace?(node.id, $0) }
 
             let delete = NSMenuItem(title: "刪除", action: #selector(contextDelete), keyEquivalent: "")
             delete.target = self
@@ -1103,18 +1109,7 @@ extension NodeListViewController: NSMenuDelegate {
             changeIcon.representedObject = node.id
             menu.addItem(changeIcon)
 
-            let moveMenu = NSMenuItem(title: "移到", action: nil, keyEquivalent: "")
-            let submenu = NSMenu()
-            if let workspaces = workspacesProvider?(), let currentId = currentWorkspaceIdProvider?() {
-                for workspace in workspaces where workspace.id != currentId {
-                    let item = NSMenuItem(title: workspace.name, action: #selector(contextMoveToWorkspace), keyEquivalent: "")
-                    item.target = self
-                    item.representedObject = ["nodeId": node.id, "workspaceId": workspace.id]
-                    submenu.addItem(item)
-                }
-            }
-            moveMenu.submenu = submenu
-            menu.addItem(moveMenu)
+            addMoveItems(to: menu, isShared: row.isShared) { [weak self] in self?.onNodeMovedToWorkspace?(node.id, $0) }
 
             let delete = NSMenuItem(title: "刪除", action: #selector(contextDelete), keyEquivalent: "")
             delete.target = self
@@ -1181,11 +1176,19 @@ extension NodeListViewController: NSMenuDelegate {
         onNodeDeleted?(nodeId)
     }
 
-    @objc private func contextMoveToWorkspace(_ sender: NSMenuItem) {
-        guard let dict = sender.representedObject as? [String: UUID],
-              let nodeId = dict["nodeId"],
-              let workspaceId = dict["workspaceId"] else { return }
-        onNodeMovedToWorkspace?(nodeId, workspaceId)
+    /// Adds "移到共用" and a menu of workspaces. Shared items can go to any workspace, also the current one.
+    private func addMoveItems(to menu: NSMenu, isShared: Bool, move: @escaping (UUID) -> Void) {
+        if !isShared {
+            menu.addItem(ActionMenuItem(title: "移到共用") { move(Workspace.sharedId) })
+        }
+        let submenu = NSMenu()
+        let currentId = currentWorkspaceIdProvider?()
+        for workspace in workspacesProvider?() ?? [] where isShared || workspace.id != currentId {
+            submenu.addItem(ActionMenuItem(title: workspace.name) { move(workspace.id) })
+        }
+        let item = NSMenuItem(title: "移到", action: nil, keyEquivalent: "")
+        item.submenu = submenu
+        menu.addItem(item)
     }
 
     @objc private func contextOpenFolderLinks(_ sender: NSMenuItem) {
@@ -1221,22 +1224,16 @@ extension NodeListViewController: NSMenuDelegate {
 
         // Resolve selected nodes
         let nodes = selectedNodeIds.compactMap { id in
-            findNodeInNodes?(id, nodeProvider?() ?? [])
+            findNodeById?(id)
         }
 
-        // 1. Move to Workspace submenu
-        let moveItem = NSMenuItem(title: "移到", action: nil, keyEquivalent: "")
-        let moveSubmenu = NSMenu()
-        if let workspaces = workspacesProvider?(), let currentId = currentWorkspaceIdProvider?() {
-            for workspace in workspaces where workspace.id != currentId {
-                let item = NSMenuItem(title: workspace.name, action: #selector(bulkMoveToWorkspace), keyEquivalent: "")
-                item.target = self
-                item.representedObject = workspace.id
-                moveSubmenu.addItem(item)
-            }
+        // 1. Move to another workspace or the shared bookmarks
+        let selectedRows = visibleRows.filter { selectedNodeIds.contains($0.id) }
+        addMoveItems(to: menu, isShared: !selectedRows.isEmpty && selectedRows.allSatisfy(\.isShared)) { [weak self] workspaceId in
+            guard let self else { return }
+            self.onBulkNodesMovedToWorkspace?(Array(self.selectedNodeIds), workspaceId)
+            self.clearSelections()
         }
-        moveItem.submenu = moveSubmenu
-        menu.addItem(moveItem)
 
         // 2. Group in New Folder
         let groupItem = NSMenuItem(title: "放進新資料夾", action: #selector(bulkGroupInFolder), keyEquivalent: "")
@@ -1285,13 +1282,6 @@ extension NodeListViewController: NSMenuDelegate {
         menu.addItem(deleteItem)
     }
 
-    @objc private func bulkMoveToWorkspace(_ sender: NSMenuItem) {
-        guard let workspaceId = sender.representedObject as? UUID else { return }
-        let nodeIds = Array(selectedNodeIds)
-        onBulkNodesMovedToWorkspace?(nodeIds, workspaceId)
-        clearSelections()
-    }
-
     @objc private func bulkGroupInFolder() {
         let nodeIds = Array(selectedNodeIds)
         guard !nodeIds.isEmpty else { return }
@@ -1334,11 +1324,22 @@ extension NodeListViewController: NSMenuDelegate {
 
 // MARK: - Supporting Types
 
+/// The shared bookmarks as listed in a workspace. `detail` says which browser opens them there.
+struct SharedSection {
+    let nodes: [Node]
+    let isExpanded: Bool
+    let detail: String
+}
+
 private struct NodeListRow {
     let node: Node
     let depth: Int
     /// Set for search results from a workspace that is not the current one.
     var otherWorkspaceId: UUID?
+    /// Part of the shared section, including its header.
+    var isShared = false
+
+    var isSharedHeader: Bool { id == Workspace.sharedId }
 
     var id: UUID {
         node.id

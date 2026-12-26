@@ -29,6 +29,26 @@ final class AppModel {
         state.workspaces
     }
 
+    /// Everything that holds bookmarks: the workspaces, then the shared bookmarks if there are any.
+    var workspacesAndShared: [Workspace] { state.workspacesAndShared }
+
+    /// The workspace whose browser opens a bookmark: the one it is in, or the current one for a shared bookmark.
+    func openingWorkspace(forNodeId id: UUID) -> Workspace {
+        let owner = workspaceIdContaining(nodeId: id)
+        return state.workspaces.first { $0.id == owner } ?? currentWorkspace
+    }
+
+    private func container(_ id: UUID) -> Workspace? {
+        id == Workspace.sharedId ? state.shared : state.workspaces.first { $0.id == id }
+    }
+
+    /// Where to add something under `parentId`, which can also be the shared bookmarks themselves.
+    private func destination(forParent parentId: UUID?) -> (workspaceId: UUID, parentId: UUID?) {
+        guard let parentId else { return (currentWorkspace.id, nil) }
+        if parentId == Workspace.sharedId { return (parentId, nil) }
+        return (workspaceIdContaining(nodeId: parentId) ?? currentWorkspace.id, parentId)
+    }
+
     var currentWorkspace: Workspace {
         if let selected = state.selectedWorkspaceId,
            let workspace = state.workspaces.first(where: { $0.id == selected }) {
@@ -151,14 +171,16 @@ final class AppModel {
     func addTags(_ tags: [String], toNodeIds ids: [UUID]) {
         let tags = Tags.normalize(tags)
         guard !tags.isEmpty, !ids.isEmpty else { return }
-        updateWorkspace(id: currentWorkspace.id) { workspace in
-            workspace.items = Tags.adding(tags, to: Set(ids), in: workspace.items)
+        for owner in Set(ids.compactMap(workspaceIdContaining)) {
+            updateWorkspace(id: owner) { workspace in
+                workspace.items = Tags.adding(tags, to: Set(ids), in: workspace.items)
+            }
         }
     }
 
     /// Every tag in use across workspaces, for autocompletion.
     var allTags: [String] {
-        Tags.counts(in: state.workspaces.flatMap(\.items)).map(\.tag)
+        Tags.counts(in: workspacesAndShared.flatMap(\.items)).map(\.tag)
     }
 
     func deleteWorkspace(id: UUID) {
@@ -284,7 +306,7 @@ final class AppModel {
                 }
             }
         }
-        let ids = state.workspaces.flatMap { noteIds($0.items) }
+        let ids = workspacesAndShared.flatMap { noteIds($0.items) }
         let notes = ids.map { ($0.uuidString, noteStorage.read(id: $0)) }
         return Backup(state: state, notes: Dictionary(notes, uniquingKeysWith: { first, _ in first }))
     }
@@ -319,7 +341,8 @@ final class AppModel {
 
     @discardableResult
     func addFolder(name: String, parentId: UUID?, isExpanded: Bool = true) -> UUID {
-        guard let id = addFolder(name: name, workspaceId: currentWorkspace.id, parentId: parentId, isExpanded: isExpanded) else {
+        let target = destination(forParent: parentId)
+        guard let id = addFolder(name: name, workspaceId: target.workspaceId, parentId: target.parentId, isExpanded: isExpanded) else {
             preconditionFailure("currentWorkspace is missing from state.workspaces")
         }
         return id
@@ -327,7 +350,7 @@ final class AppModel {
 
     @discardableResult
     func addFolder(name: String, workspaceId: UUID, parentId: UUID?, isExpanded: Bool = true) -> UUID? {
-        guard state.workspaces.contains(where: { $0.id == workspaceId }) else { return nil }
+        guard container(workspaceId) != nil else { return nil }
         let folder = Folder(id: UUID(), name: name, children: [], isExpanded: isExpanded)
         updateWorkspace(id: workspaceId) { workspace in
             insertNode(.folder(folder), parentId: parentId, index: nil, nodes: &workspace.items)
@@ -337,7 +360,8 @@ final class AppModel {
 
     @discardableResult
     func addLink(urlString: String, title: String, parentId: UUID?) -> UUID {
-        guard let id = addLink(urlString: urlString, title: title, workspaceId: currentWorkspace.id, parentId: parentId) else {
+        let target = destination(forParent: parentId)
+        guard let id = addLink(urlString: urlString, title: title, workspaceId: target.workspaceId, parentId: target.parentId) else {
             preconditionFailure("currentWorkspace is missing from state.workspaces")
         }
         return id
@@ -345,7 +369,7 @@ final class AppModel {
 
     @discardableResult
     func addLink(urlString: String, title: String, workspaceId: UUID, parentId: UUID?) -> UUID? {
-        guard state.workspaces.contains(where: { $0.id == workspaceId }) else { return nil }
+        guard container(workspaceId) != nil else { return nil }
         let link = Link(id: UUID(), title: title, url: urlString, faviconPath: nil)
         updateWorkspace(id: workspaceId) { workspace in
             insertNode(.link(link), parentId: parentId, index: nil, nodes: &workspace.items)
@@ -356,7 +380,8 @@ final class AppModel {
 
     @discardableResult
     func addNote(title: String, parentId: UUID?, content: String = "") -> UUID {
-        guard let id = addNote(title: title, workspaceId: currentWorkspace.id, parentId: parentId, content: content) else {
+        let target = destination(forParent: parentId)
+        guard let id = addNote(title: title, workspaceId: target.workspaceId, parentId: target.parentId, content: content) else {
             preconditionFailure("currentWorkspace is missing from state.workspaces")
         }
         return id
@@ -364,7 +389,7 @@ final class AppModel {
 
     @discardableResult
     func addNote(title: String, workspaceId: UUID, parentId: UUID?, content: String = "") -> UUID? {
-        guard state.workspaces.contains(where: { $0.id == workspaceId }) else { return nil }
+        guard container(workspaceId) != nil else { return nil }
         let note = Note(id: UUID(), title: title, customIcon: nil)
         try? noteStorage.write(id: note.id, content: content)
         updateWorkspace(id: workspaceId) { workspace in
@@ -417,7 +442,7 @@ final class AppModel {
 
     func moveNode(id: UUID, toParentId: UUID?, index: Int) {
         guard let sourceWsId = workspaceIdContaining(nodeId: id),
-              let sourceWs = state.workspaces.first(where: { $0.id == sourceWsId }),
+              let sourceWs = container(sourceWsId),
               let location = findNodeLocation(id: id, nodes: sourceWs.items) else { return }
         if let toParentId, isDescendant(nodeId: toParentId, ofAncestor: id, in: sourceWs.items) { return }
 
@@ -438,7 +463,7 @@ final class AppModel {
     }
 
     func moveNodeToWorkspace(id: UUID, workspaceId: UUID, parentId: UUID?, index: Int?) {
-        guard state.workspaces.contains(where: { $0.id == workspaceId }) else { return }
+        guard container(workspaceId) != nil else { return }
         guard let sourceWsId = workspaceIdContaining(nodeId: id) else { return }
         guard sourceWsId != workspaceId else {
             // Same-workspace move — delegate to moveNode if a target was provided.
@@ -448,7 +473,7 @@ final class AppModel {
             return
         }
         if let parentId,
-           let destWs = state.workspaces.first(where: { $0.id == workspaceId }),
+           let destWs = container(workspaceId),
            findNodeLocation(id: parentId, nodes: destWs.items) == nil {
             return
         }
@@ -465,6 +490,11 @@ final class AppModel {
     }
 
     func setFolderExpanded(id: UUID, isExpanded: Bool) {
+        if id == Workspace.sharedId {
+            state.isSharedCollapsed = !isExpanded
+            persist()
+            return
+        }
         updateNode(id: id) { node in
             switch node {
             case .folder(var folder):
@@ -511,16 +541,17 @@ final class AppModel {
 
     func allScheduledLinks() -> [ScheduledLinkRef] {
         var result: [ScheduledLinkRef] = []
-        for workspace in state.workspaces {
+        for workspace in workspacesAndShared {
             collectScheduled(in: workspace.items, workspaceId: workspace.id, into: &result)
         }
         return result
     }
 
+    /// Includes the shared links, which are listed in every workspace.
     func scheduledLinks(in workspaceId: UUID) -> [ScheduledLinkEntry] {
         guard let workspace = state.workspaces.first(where: { $0.id == workspaceId }) else { return [] }
         var result: [ScheduledLinkEntry] = []
-        collectScheduledEntries(in: workspace.items, into: &result)
+        collectScheduledEntries(in: workspace.items + state.shared.items, into: &result)
         return result
     }
 
@@ -656,16 +687,17 @@ final class AppModel {
         }
     }
 
+    /// Finds a node among those on screen: the current workspace and the shared bookmarks.
     func location(of nodeId: UUID) -> NodeLocation? {
-        findNodeLocation(id: nodeId, nodes: currentWorkspace.items)
+        findNodeLocation(id: nodeId, nodes: currentWorkspace.items) ?? findNodeLocation(id: nodeId, nodes: state.shared.items)
     }
 
     func nodeById(_ id: UUID) -> Node? {
-        nodeById(id, nodes: currentWorkspace.items)
+        nodeById(id, nodes: currentWorkspace.items) ?? nodeById(id, nodes: state.shared.items)
     }
 
     func nodeAcrossWorkspaces(id: UUID) -> Node? {
-        for workspace in state.workspaces {
+        for workspace in workspacesAndShared {
             if let node = nodeById(id, nodes: workspace.items) {
                 return node
             }
@@ -690,22 +722,22 @@ final class AppModel {
         return nil
     }
 
+    /// The nodes can come from the current workspace and the shared bookmarks at once.
     func moveNodesToWorkspace(nodeIds: [UUID], toWorkspaceId: UUID) {
-        guard toWorkspaceId != currentWorkspace.id else { return }
-        guard !nodeIds.isEmpty else { return }
-
-        var nodesToMove: [Node] = []
-
-        updateWorkspace(id: currentWorkspace.id, notify: false) { workspace in
-            for nodeId in nodeIds {
-                if let removed = removeNode(id: nodeId, nodes: &workspace.items) {
-                    nodesToMove.append(removed)
-                }
-            }
-        }
-
+        guard container(toWorkspaceId) != nil else { return }
+        let nodesToMove = takeNodes(nodeIds.filter { workspaceIdContaining(nodeId: $0) != toWorkspaceId })
+        guard !nodesToMove.isEmpty else { return }
         updateWorkspace(id: toWorkspaceId) { workspace in
             workspace.items.append(contentsOf: nodesToMove)
+        }
+    }
+
+    private func takeNodes(_ ids: [UUID]) -> [Node] {
+        ids.compactMap { id in
+            guard let owner = workspaceIdContaining(nodeId: id) else { return nil }
+            var removed: Node?
+            updateWorkspace(id: owner, notify: false) { removed = removeNode(id: id, nodes: &$0.items) }
+            return removed
         }
     }
 
@@ -714,30 +746,24 @@ final class AppModel {
         guard !nodeIds.isEmpty else { return nil }
 
         // Find locations BEFORE removal to determine correct insertion point
-        let locations = nodeIds.compactMap { findNodeLocation(id: $0, nodes: currentWorkspace.items) }
+        let locations = nodeIds.compactMap { location(of: $0) }
+        let owners = Set(nodeIds.compactMap(workspaceIdContaining))
+        let destination = owners.count == 1 ? owners.first! : currentWorkspace.id
 
         // Determine common parent — if all selected nodes share the same parent, use it
         let parentIds = Set(locations.map { $0.parentId })
-        let commonParentId: UUID? = parentIds.count == 1 ? parentIds.first! : nil
+        let hasCommonParent = parentIds.count == 1 && owners.count == 1
+        let commonParentId: UUID? = hasCommonParent ? parentIds.first! : nil
 
         // Insertion index: earliest position among selected nodes in the common parent
-        let insertionIndex: Int? = parentIds.count == 1 ? locations.map { $0.index }.min() : nil
+        let insertionIndex: Int? = hasCommonParent ? locations.map { $0.index }.min() : nil
 
-        var nodesToGroup: [Node] = []
-
-        updateWorkspace(id: currentWorkspace.id, notify: false) { workspace in
-            for nodeId in nodeIds {
-                if let removed = removeNode(id: nodeId, nodes: &workspace.items) {
-                    nodesToGroup.append(removed)
-                }
-            }
-        }
-
+        let nodesToGroup = takeNodes(nodeIds)
         guard !nodesToGroup.isEmpty else { return nil }
 
         let folder = Folder(id: UUID(), name: folderName, children: nodesToGroup, isExpanded: true)
 
-        updateWorkspace(id: currentWorkspace.id) { workspace in
+        updateWorkspace(id: destination) { workspace in
             insertNode(.folder(folder), parentId: commonParentId, index: insertionIndex, nodes: &workspace.items)
         }
 
@@ -751,6 +777,11 @@ final class AppModel {
     }
 
     private func updateWorkspace(id: UUID, notify: Bool = true, _ mutate: (inout Workspace) -> Void) {
+        if id == Workspace.sharedId {
+            mutate(&state.shared)
+            persist(notify: notify)
+            return
+        }
         guard let index = state.workspaces.firstIndex(where: { $0.id == id }) else { return }
         mutate(&state.workspaces[index])
         persist(notify: notify)
@@ -892,7 +923,7 @@ final class AppModel {
     }
 
     private func workspaceIdContaining(nodeId: UUID) -> UUID? {
-        for workspace in state.workspaces {
+        for workspace in workspacesAndShared {
             if findNodeLocation(id: nodeId, nodes: workspace.items) != nil {
                 return workspace.id
             }

@@ -27,7 +27,7 @@ final class TutorialWindowController: NSWindowController {
 
     init(model: AppModel) {
         self.model = model
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 428, height: 400),
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 428, height: 440),
                               styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
         window.title = "Markway 使用教學"
         window.titlebarAppearsTransparent = true
@@ -146,7 +146,9 @@ final class TutorialWindowController: NSWindowController {
             bodyLabel.stringValue = """
             選擇每個工作區要用哪個瀏覽器開啟連結。Chrome、Edge 等瀏覽器還可以選設定檔，公司和個人的帳號就不會混在一起。
 
-            之後想改，在工作區上按右鍵 →「連結開啟方式」。
+            兩邊都會用的網站，在書籤上按右鍵 →「移到共用」。它會出現在每個工作區，並用你目前工作區的瀏覽器開啟。
+
+            之後想改瀏覽器，在工作區上按右鍵 →「連結開啟方式」。
             """
             // More would not fit; the rest can be set from their context menu.
             model.workspaces.prefix(4).forEach { extras.addArrangedSubview(browserRow(for: $0)) }

@@ -537,10 +537,10 @@ final class SettingsContentViewController: NSViewController {
         guard let appModel else { return }
         let menu = NSMenu()
         menu.addItem(ActionMenuItem(title: "所有工作區") { [weak self] in
-            self?.showExportStatus(ExportPanel.exportHTML(appModel.workspaces))
+            self?.showExportStatus(ExportPanel.exportHTML(appModel.workspacesAndShared))
         })
         menu.addItem(.separator())
-        for workspace in appModel.workspaces {
+        for workspace in appModel.workspacesAndShared {
             menu.addItem(ActionMenuItem(title: workspace.name) { [weak self] in
                 self?.showExportStatus(ExportPanel.exportHTML([workspace]))
             })

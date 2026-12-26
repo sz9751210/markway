@@ -344,10 +344,6 @@ final class MainViewController: NSViewController {
             self?.model.location(of: id)
         }
 
-        nodeListViewController.findNodeInNodes = { [weak self] id, nodes in
-            self?.model.findNode(id: id, in: nodes)
-        }
-
         nodeListViewController.onNodeSelected = { [weak self] nodeId in
             guard let self, let node = self.model.nodeAcrossWorkspaces(id: nodeId) else { return }
             switch node {
@@ -363,13 +359,17 @@ final class MainViewController: NSViewController {
         nodeListViewController.onFolderToggled = { [weak self] folderId, _ in
             guard let self else { return }
             if self.searchCoordinator.isSearchActive { return }
-            if let node = self.model.nodeById(folderId), case .folder(let folder) = node {
+            if folderId == Workspace.sharedId {
+                self.model.setFolderExpanded(id: folderId, isExpanded: self.model.state.isSharedCollapsed)
+            } else if let node = self.model.nodeById(folderId), case .folder(let folder) = node {
                 self.model.setFolderExpanded(id: folder.id, isExpanded: !folder.isExpanded)
             }
         }
 
-        nodeListViewController.onNodeMoved = { [weak self] nodeId, targetParentId, targetIndex in
-            self?.model.moveNode(id: nodeId, toParentId: targetParentId, index: targetIndex)
+        nodeListViewController.onNodeMoved = { [weak self] nodeId, targetParentId, targetIndex, isShared in
+            guard let model = self?.model else { return }
+            let destination = isShared ? Workspace.sharedId : model.currentWorkspace.id
+            model.moveNodeToWorkspace(id: nodeId, workspaceId: destination, parentId: targetParentId, index: targetIndex)
         }
 
         nodeListViewController.onNodeDeleted = { [weak self] nodeId in
@@ -544,7 +544,7 @@ final class MainViewController: NSViewController {
         } else {
             showWorkspaceContent()
             applyWorkspaceStyling()
-            let tags = Tags.counts(in: model.currentWorkspace.items)
+            let tags = visibleTags
             searchCoordinator.keepOnlyTags(tags.map(\.tag))
             updateTags(tags)
             updateSearchPlaceholder()
@@ -563,9 +563,22 @@ final class MainViewController: NSViewController {
             let forceExpand = searchCoordinator.isSearchActive
             nodeListViewController.isSearchActive = searchCoordinator.isSearchActive
             let animated = !suppressNodeAnimations
-            nodeListViewController.reloadData(with: filteredNodes, elsewhere: matchesElsewhere, forceExpand: forceExpand, animated: animated)
+            nodeListViewController.reloadData(with: filteredNodes, shared: sharedSection, elsewhere: matchesElsewhere, forceExpand: forceExpand, animated: animated)
         }
         hasLoaded = true
+    }
+
+    /// Tags of everything listed in the current workspace.
+    private var visibleTags: [TagCount] {
+        Tags.counts(in: model.currentWorkspace.items + model.state.shared.items)
+    }
+
+    private var sharedSection: SharedSection? {
+        let items = model.state.shared.items
+        let nodes = searchCoordinator.isSearchActive ? searchCoordinator.filter(nodes: items) : ScheduledLinkFiltering.hideScheduled(items)
+        guard !nodes.isEmpty else { return nil }
+        let browser = BrowserManager.target(for: model.currentWorkspace).map(BrowserManager.displayName) ?? "預設瀏覽器"
+        return SharedSection(nodes: nodes, isExpanded: !model.state.isSharedCollapsed, detail: "用 \(browser) 開啟")
     }
 
     private var matchesElsewhere: [WorkspaceMatches] {
@@ -605,7 +618,7 @@ final class MainViewController: NSViewController {
         guard wide != isWide else { return }
         isWide = wide
         applyLayout()
-        tagBar.isHidden = wide || model.state.isSettingsSelected || Tags.counts(in: model.currentWorkspace.items).isEmpty
+        tagBar.isHidden = wide || model.state.isSettingsSelected || visibleTags.isEmpty
     }
 
     // MARK: - Quick switch
@@ -1110,8 +1123,7 @@ final class MainViewController: NSViewController {
     private func openLink(_ link: Link) {
         guard let url = URL(string: link.url) else { return }
         // A search result can belong to another workspace, which has its own browser.
-        let owner = model.workspaceId(forNodeId: link.id)
-        let workspace = model.workspaces.first { $0.id == owner } ?? model.currentWorkspace
+        let workspace = model.openingWorkspace(forNodeId: link.id)
         BrowserManager.open(url: url, in: BrowserManager.target(for: workspace))
     }
 
@@ -1264,7 +1276,7 @@ final class MainViewController: NSViewController {
 
     private func handleBulkCopyLinks(_ nodeIds: [UUID]) {
         let nodes = nodeIds.compactMap { id in
-            model.findNode(id: id, in: model.currentWorkspace.items)
+            model.nodeById(id)
         }
         let urls = nodes.compactMap { node -> String? in
             if case .link(let link) = node {
@@ -1591,7 +1603,7 @@ extension MainViewController: SwipeGestureServiceDelegate {
         pinnedTabsView.update(pinnedLinks: nextWorkspace.pinnedLinks)
         scheduledLinksAccordion.update(entries: model.scheduledLinks(in: nextWorkspace.id))
         let filteredNodes = searchCoordinator.filter(nodes: ScheduledLinkFiltering.hideScheduled(nextWorkspace.items))
-        nodeListViewController.reloadData(with: filteredNodes, forceExpand: false, animated: false)
+        nodeListViewController.reloadData(with: filteredNodes, shared: sharedSection, forceExpand: false, animated: false)
 
         // Force layout so the views render with new data
         workspaceContentStack.layoutSubtreeIfNeeded()
@@ -1611,7 +1623,7 @@ extension MainViewController: SwipeGestureServiceDelegate {
         pinnedTabsView.update(pinnedLinks: currentWorkspace.pinnedLinks)
         scheduledLinksAccordion.update(entries: model.scheduledLinks(in: currentWorkspace.id))
         let currentNodes = searchCoordinator.filter(nodes: ScheduledLinkFiltering.hideScheduled(currentWorkspace.items))
-        nodeListViewController.reloadData(with: currentNodes, elsewhere: matchesElsewhere, forceExpand: searchCoordinator.isSearchActive, animated: false)
+        nodeListViewController.reloadData(with: currentNodes, shared: sharedSection, elsewhere: matchesElsewhere, forceExpand: searchCoordinator.isSearchActive, animated: false)
         workspaceContentStack.layoutSubtreeIfNeeded()
 
         // Restore onChange
