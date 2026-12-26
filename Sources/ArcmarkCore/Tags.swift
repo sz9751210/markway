@@ -16,6 +16,8 @@ struct TagBarItem: Equatable {
     let hasChildren: Bool
     /// `open` means a tag below this one is picked.
     let state: State
+    /// Whether the levels below it are listed.
+    var isExpanded = false
 
     var name: String { Tags.levels(tag).last ?? tag }
 }
@@ -91,17 +93,18 @@ enum Tags {
 
     /// Adds `tags` to the given links, and to every link inside the given folders.
     /// Top-level tags, plus the levels below each tag that is picked. `picked` holds lowercased tags.
-    /// `expandAll` includes every level.
-    static func barItems(_ counts: [TagCount], picked: Set<String>, expandAll: Bool = false) -> [TagBarItem] {
+    /// With `expanded` (lowercased), only those tags and the ones above a picked tag list what is below them.
+    static func barItems(_ counts: [TagCount], picked: Set<String>, expanded: Set<String>? = nil) -> [TagBarItem] {
         let children = Dictionary(grouping: counts) { parent(of: $0.tag)?.lowercased() ?? "" }
         func items(under parent: String, depth: Int) -> [TagBarItem] {
             (children[parent] ?? []).flatMap { entry -> [TagBarItem] in
                 let key = entry.tag.lowercased()
                 let state: TagBarItem.State = picked.contains(key) ? .on
                     : picked.contains { isBelow($0, key) } ? .open : .off
+                let isExpanded = expanded.map { $0.contains(key) || state == .open } ?? (state != .off)
                 let item = TagBarItem(tag: entry.tag, count: entry.count, depth: depth,
-                                      hasChildren: children[key] != nil, state: state)
-                return [item] + (state == .off && !expandAll ? [] : items(under: key, depth: depth + 1))
+                                      hasChildren: children[key] != nil, state: state, isExpanded: isExpanded)
+                return [item] + (isExpanded ? items(under: key, depth: depth + 1) : [])
             }
         }
         return items(under: "", depth: 0)

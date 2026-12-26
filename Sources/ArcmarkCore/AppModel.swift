@@ -503,6 +503,37 @@ final class AppModel {
         }
     }
 
+    /// Whether any folder listed on screen is open.
+    var hasExpandedFolder: Bool { Self.folders(in: currentWorkspace.items + state.shared.items).contains(where: \.isExpanded) }
+    var hasFolders: Bool { !Self.folders(in: currentWorkspace.items + state.shared.items).isEmpty }
+
+    /// Opens or closes the folders on screen, or those of every workspace.
+    func setAllFoldersExpanded(_ isExpanded: Bool, everywhere: Bool = false) {
+        func changed(_ nodes: [Node]) -> [Node] {
+            nodes.map { node in
+                guard case .folder(var folder) = node else { return node }
+                folder.isExpanded = isExpanded
+                folder.children = changed(folder.children)
+                return .folder(folder)
+            }
+        }
+        let currentId = currentWorkspace.id
+        let targets = state.workspaces.indices.filter { everywhere || state.workspaces[$0].id == currentId }
+        // Nodes are equal when their ids are, so comparing the states would not notice a difference.
+        let all = targets.flatMap { state.workspaces[$0].items } + state.shared.items
+        guard Self.folders(in: all).contains(where: { $0.isExpanded != isExpanded }) else { return }
+        for index in targets { state.workspaces[index].items = changed(state.workspaces[index].items) }
+        state.shared.items = changed(state.shared.items)
+        persist()
+    }
+
+    private static func folders(in nodes: [Node]) -> [Folder] {
+        nodes.flatMap { node -> [Folder] in
+            guard case .folder(let folder) = node else { return [] }
+            return [folder] + folders(in: folder.children)
+        }
+    }
+
     func setFolderExpanded(id: UUID, isExpanded: Bool) {
         if id == Workspace.sharedId {
             state.isSharedCollapsed = !isExpanded

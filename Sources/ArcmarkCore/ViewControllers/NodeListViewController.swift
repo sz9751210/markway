@@ -75,6 +75,7 @@ final class NodeListViewController: NSViewController {
     var nodeProvider: (() -> [Node])?
     var workspacesProvider: (() -> [Workspace])?
     var onManageShared: (() -> Void)?
+    var onAllFoldersExpanded: ((Bool) -> Void)?
     var currentWorkspaceIdProvider: (() -> UUID?)?
     var findNodeById: ((UUID) -> Node?)?
     var findNodeLocation: ((UUID) -> NodeLocation?)?
@@ -980,6 +981,7 @@ extension NodeListViewController: NSMenuDelegate {
             let newNote = NSMenuItem(title: "新增筆記…", action: #selector(contextNewNote), keyEquivalent: "")
             newNote.target = self
             menu.addItem(newNote)
+            addFolderStateItems(to: menu)
             return
         }
 
@@ -1157,6 +1159,13 @@ extension NodeListViewController: NSMenuDelegate {
     @objc private func contextDelete(_ sender: NSMenuItem) {
         guard let nodeId = sender.representedObject as? UUID else { return }
         onNodeDeleted?(nodeId)
+    }
+
+    private func addFolderStateItems(to menu: NSMenu) {
+        guard visibleRows.contains(where: { if case .folder = $0.node { return !$0.isSharedHeader }; return false }) else { return }
+        menu.addItem(.separator())
+        menu.addItem(ActionMenuItem(title: "全部收合") { [weak self] in self?.onAllFoldersExpanded?(false) })
+        menu.addItem(ActionMenuItem(title: "全部展開") { [weak self] in self?.onAllFoldersExpanded?(true) })
     }
 
     /// What dragging a row moves: the whole selection if the row is part of one.

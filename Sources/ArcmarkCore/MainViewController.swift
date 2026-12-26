@@ -49,6 +49,8 @@ final class MainViewController: NSViewController {
     private var lastWorkspaceId: UUID?
     private(set) var dialog: CardDialog?
     private var returnsToSearch = false
+    /// Tags in the sidebar whose lower levels are listed, lowercased. All start closed.
+    private var expandedTags: Set<String> = []
     private var pendingWorkspaceRenameId: UUID?
     private var isSwipeAnimating = false
     private var suppressNodeAnimations = false          // Suppresses collection view animations during swipe transitions
@@ -139,7 +141,17 @@ final class MainViewController: NSViewController {
         }
         sidebar.translatesAutoresizingMaskIntoConstraints = false
         sidebar.isHidden = true
-        sidebar.onTagToggled = tagBar.onToggle
+        sidebar.onTagToggled = { [weak self] tag in
+            // Picking a tag also shows what can narrow it.
+            self?.expandedTags.insert(tag.lowercased())
+            self?.tagBar.onToggle?(tag)
+        }
+        sidebar.onTagExpanded = { [weak self] tag in
+            guard let self else { return }
+            let key = tag.lowercased()
+            if self.expandedTags.remove(key) == nil { self.expandedTags.insert(key) }
+            self.updateTags(self.visibleTags)
+        }
         sidebar.onWorkspaceSelected = workspaceSwitcher.onWorkspaceSelected
         sidebar.onWorkspaceMenu = workspaceSwitcher.onWorkspaceRightClick
         sidebar.onWorkspaceRename = workspaceSwitcher.onWorkspaceRename
@@ -357,6 +369,11 @@ final class MainViewController: NSViewController {
             self?.model.location(of: id)
         }
 
+        nodeListViewController.onAllFoldersExpanded = { [weak self] in self?.model.setAllFoldersExpanded($0) }
+        header.foldersButton.onClick = { [weak self] in
+            guard let model = self?.model else { return }
+            model.setAllFoldersExpanded(!model.hasExpandedFolder)
+        }
         nodeListViewController.onManageShared = { [weak self] in self?.model.selectWorkspace(id: Workspace.sharedId) }
         nodeListViewController.onNodeSelected = { [weak self] nodeId in
             guard let self, let node = self.model.nodeAcrossWorkspaces(id: nodeId) else { return }
@@ -564,6 +581,7 @@ final class MainViewController: NSViewController {
             updateTags(tags)
             updateSearchPlaceholder()
             header.update(model.currentWorkspace)
+            header.updateFolders(hasFolders: model.hasFolders && !searchCoordinator.isSearchActive, hasExpanded: model.hasExpandedFolder)
             pinnedTabsView.update(pinnedLinks: model.currentWorkspace.pinnedLinks)
             if searchCoordinator.isSearchActive {
                 scheduledLinksAccordion.isHidden = true
@@ -605,7 +623,7 @@ final class MainViewController: NSViewController {
     private func updateTags(_ tags: [TagCount]) {
         let picked = searchCoordinator.selectedTags
         tagBar.update(Tags.barItems(tags, picked: picked))
-        updateSidebar(tags: Tags.barItems(tags, picked: picked, expandAll: true))
+        updateSidebar(tags: Tags.barItems(tags, picked: picked, expanded: expandedTags))
         tagBar.isHidden = isWide || tags.isEmpty
     }
 

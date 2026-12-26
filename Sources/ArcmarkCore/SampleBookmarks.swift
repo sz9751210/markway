@@ -31,7 +31,7 @@ enum SampleBookmarks {
     }
 
     private static func folder(_ name: String, _ children: [Node]) -> Node {
-        .folder(Folder(id: UUID(), name: name, children: children, isExpanded: true))
+        .folder(Folder(id: UUID(), name: name, children: children, isExpanded: false))
     }
 
     private static func link(_ title: String, _ url: String, _ tags: [String]) -> Node {

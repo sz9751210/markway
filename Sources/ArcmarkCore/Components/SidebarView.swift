@@ -51,6 +51,8 @@ final class SidebarView: NSView {
     var onNodeDropped: ((UUID, UUID) -> Void)?
     var groupMenu: ((String) -> NSMenu)?
     var onTagToggled: ((String) -> Void)?
+    /// Opens or closes the levels below a tag.
+    var onTagExpanded: ((String) -> Void)?
     var onSettingsSelected: (() -> Void)?
 
     private let scrollView = OverlayScrollView()
@@ -155,10 +157,12 @@ final class SidebarView: NSView {
             stack.setCustomSpacing(18, after: stack.arrangedSubviews.last!)
             addHeader("標籤", accessory: nil)
             for tag in new.tags {
-                let row = SidebarRow(title: tag.name, symbol: tag.depth == 0 ? "number" : nil,
-                                     indent: tag.depth == 0 ? 0 : 14 + CGFloat(tag.depth) * 16,
+                let row = SidebarRow(title: tag.name, symbol: tag.hasChildren ? (tag.isExpanded ? "chevron.down" : "chevron.right")
+                                        : tag.depth == 0 ? "number" : nil,
+                                     indent: tag.depth == 0 ? 0 : CGFloat(tag.depth) * 16 + (tag.hasChildren ? -6 : 14),
                                      isOn: tag.state == .on, onColor: Palette.selection, count: tag.count)
                 row.onClick = { [weak self] in self?.onTagToggled?(tag.tag) }
+                if tag.hasChildren { row.onIconClick = { [weak self] in self?.onTagExpanded?(tag.tag) } }
                 row.toolTip = tag.depth > 0 ? "#\(tag.tag)" : nil
                 row.setAccessibilityLabel("標籤 \(tag.tag)，\(tag.count) 個連結\(tag.state == .on ? "，已選取" : "")")
                 addRow(row)
@@ -364,6 +368,8 @@ private final class TopAlignedStackView: NSStackView {
 private final class SidebarRow: BaseControl {
     var onClick: (() -> Void)?
     var onMenu: ((NSEvent) -> Void)?
+    /// Clicks left of the title, if they do something else.
+    var onIconClick: (() -> Void)?
     /// Rows without a handler cannot be dragged.
     var onDrag: ((DragPhase) -> Void)?
     var isDropTarget = false {
@@ -454,7 +460,14 @@ private final class SidebarRow: BaseControl {
 
     override func handleHoverStateChanged() { updateBackground() }
 
-    override func performAction() { onClick?() }
+    override func performAction() {
+        if let onIconClick, let event = NSApp.currentEvent, event.window === window,
+           convert(event.locationInWindow, from: nil).x < title.frame.minX - 2 {
+            onIconClick()
+        } else {
+            onClick?()
+        }
+    }
 
     override func mouseDown(with event: NSEvent) {
         guard let onDrag, let window else { return super.mouseDown(with: event) }

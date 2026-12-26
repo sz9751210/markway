@@ -27,7 +27,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
     private var isUserHidden: Bool = false
 
     public func applicationDidFinishLaunching(_ notification: Notification) {
-        UserDefaults.standard.register(defaults: [UserDefaultsKeys.tooltipsEnabled: true])
+        UserDefaults.standard.register(defaults: [UserDefaultsKeys.tooltipsEnabled: true, UserDefaultsKeys.collapseFoldersAtLaunch: true])
 
 
         updater = makeUpdater?()
@@ -38,6 +38,9 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         if !UserDefaults.standard.bool(forKey: UserDefaultsKeys.samplesOffered) {
             model.addSamplesIfUntouched()
             UserDefaults.standard.set(true, forKey: UserDefaultsKeys.samplesOffered)
+        }
+        if UserDefaults.standard.bool(forKey: UserDefaultsKeys.collapseFoldersAtLaunch) {
+            model.setAllFoldersExpanded(false, everywhere: true)
         }
         Palette.isDark = Self.isDarkAppearance
         let mainViewController = MainViewController(model: model)

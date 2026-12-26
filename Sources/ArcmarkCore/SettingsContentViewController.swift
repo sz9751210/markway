@@ -22,6 +22,7 @@ final class SettingsContentViewController: NSViewController {
 
     // Display section
     private let tooltipsToggle = CustomToggle(title: "滑鼠停留時顯示完整網址")
+    private let collapseToggle = CustomToggle(title: "開啟 Markway 時收合所有資料夾")
     private let swipeToSwitchToggle = CustomToggle(title: "滑動切換工作區")
 
     // Keyboard Shortcuts section
@@ -180,7 +181,7 @@ final class SettingsContentViewController: NSViewController {
     private func setupUI() {
         for (toggle, action) in [
             (alwaysOnTopToggle, #selector(alwaysOnTopChanged)), (attachSidebarToggle, #selector(attachSidebarChanged)),
-            (tooltipsToggle, #selector(tooltipsChanged)), (swipeToSwitchToggle, #selector(swipeToSwitchChanged))
+            (tooltipsToggle, #selector(tooltipsChanged)), (collapseToggle, #selector(collapseChanged)), (swipeToSwitchToggle, #selector(swipeToSwitchChanged))
         ] {
             toggle.target = self
             toggle.action = action
@@ -250,7 +251,7 @@ final class SettingsContentViewController: NSViewController {
         let sections: [NSView] = [
             title,
             SettingsSection("視窗", rows: [alwaysOnTopToggle, attachSidebarToggle, sidebarPositionSelector]),
-            SettingsSection("快捷鍵與顯示", rows: [shortcutRecorder, searchShortcutRecorder, tooltipsToggle, swipeToSwitchToggle]),
+            SettingsSection("快捷鍵與顯示", rows: [shortcutRecorder, searchShortcutRecorder, collapseToggle, tooltipsToggle, swipeToSwitchToggle]),
             SettingsSection("管理工作區", rows: [workspaceCollectionView]),
             SettingsSection("預設瀏覽器", rows: [browserRow]),
             SettingsSection("匯入", rows: [browserImportButton, importButton, chromeImportButton], footer: importFooter),
@@ -302,6 +303,7 @@ final class SettingsContentViewController: NSViewController {
         // Load tooltips state
         let tooltipsEnabled = UserDefaults.standard.bool(forKey: UserDefaultsKeys.tooltipsEnabled)
         tooltipsToggle.isOn = tooltipsEnabled
+        collapseToggle.isOn = UserDefaults.standard.bool(forKey: UserDefaultsKeys.collapseFoldersAtLaunch)
 
         // Load swipe to switch state
         let swipeToSwitchEnabled = UserDefaults.standard.bool(forKey: UserDefaultsKeys.swipeToSwitchEnabled)
@@ -467,6 +469,10 @@ final class SettingsContentViewController: NSViewController {
                 userInfo: ["position": position]
             )
         }
+    }
+
+    @objc private func collapseChanged() {
+        UserDefaults.standard.set(collapseToggle.isOn, forKey: UserDefaultsKeys.collapseFoldersAtLaunch)
     }
 
     @objc private func tooltipsChanged() {

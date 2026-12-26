@@ -341,6 +341,38 @@ final class MarkwayTests: XCTestCase {
         XCTAssertEqual(model.workspaces.first { $0.id == home }?.items.count, 0)
     }
 
+    func testCollapsingAllFolders() {
+        let (model, store) = makeModel()
+        let first = model.currentWorkspace.id
+        let outer = model.addFolder(name: "Outer", parentId: nil)
+        model.addFolder(name: "Inner", parentId: outer)
+        model.addFolder(name: "S", parentId: Workspace.sharedId)
+        let second = model.createWorkspace(name: "Second", colorId: .ocean)
+        model.addFolder(name: "Other", parentId: nil)
+        model.selectWorkspace(id: first)
+        XCTAssertTrue(model.hasExpandedFolder)
+        model.setAllFoldersExpanded(false)
+        XCTAssertFalse(model.hasExpandedFolder)
+        XCTAssertFalse(model.state.isSharedCollapsed)
+        model.selectWorkspace(id: second)
+        XCTAssertTrue(model.hasExpandedFolder, "other workspaces are left alone")
+        model.setAllFoldersExpanded(false, everywhere: true)
+        XCTAssertFalse(model.hasExpandedFolder)
+        let saved = store.load()
+        for case .folder(let folder) in saved.workspaces.flatMap(\.items) + saved.shared.items { XCTAssertFalse(folder.isExpanded) }
+        model.setAllFoldersExpanded(true)
+        XCTAssertTrue(model.hasExpandedFolder)
+    }
+
+    func testSidebarTagsStartClosed() {
+        let counts = Tags.counts(in: [link("a", tags: ["dev/web/css"]), link("b", tags: ["news"])])
+        func shown(_ picked: Set<String>, _ expanded: Set<String>) -> [String] { Tags.barItems(counts, picked: picked, expanded: expanded).map(\.tag) }
+        XCTAssertEqual(shown([], []), ["dev", "news"])
+        XCTAssertEqual(shown([], ["dev"]), ["dev", "dev/web", "news"])
+        XCTAssertEqual(shown(["dev/web/css"], []), ["dev", "dev/web", "dev/web/css", "news"])
+        XCTAssertEqual(shown(["dev"], []), ["dev", "news"])
+    }
+
     func testTagDraftAddsAndSuggests() {
         var draft = TagDraft(tags: ["Work"], known: ["開發", "開發/前端", "Work", "News", "Homework"])
         XCTAssertEqual(draft.suggestions(""), ["開發", "開發/前端", "News", "Homework"])

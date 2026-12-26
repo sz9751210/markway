@@ -4,6 +4,8 @@ import AppKit
 @MainActor
 final class WorkspaceHeaderView: NSView {
     var onChooseBrowser: ((NSView) -> Void)?
+    /// Closes the open folders, or opens all if none is open.
+    let foldersButton = PillButton(title: "", symbol: "arrow.down.and.line.horizontal.and.arrow.up")
     let addButton = PillButton(title: "貼上連結", symbol: "plus", isProminent: true)
 
     private let title = NSTextField(labelWithString: "")
@@ -31,7 +33,7 @@ final class WorkspaceHeaderView: NSView {
         text.orientation = .vertical
         text.alignment = .leading
         text.spacing = 1
-        for view in [text, browserButton, addButton] as [NSView] {
+        for view in [text, foldersButton, browserButton, addButton] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
@@ -39,7 +41,9 @@ final class WorkspaceHeaderView: NSView {
             text.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 4),
             text.topAnchor.constraint(equalTo: topAnchor),
             text.bottomAnchor.constraint(equalTo: bottomAnchor),
-            text.trailingAnchor.constraint(lessThanOrEqualTo: browserButton.leadingAnchor, constant: -12),
+            text.trailingAnchor.constraint(lessThanOrEqualTo: foldersButton.leadingAnchor, constant: -12),
+            foldersButton.trailingAnchor.constraint(equalTo: browserButton.leadingAnchor, constant: -8),
+            foldersButton.centerYAnchor.constraint(equalTo: centerYAnchor),
             browserButton.trailingAnchor.constraint(equalTo: addButton.leadingAnchor, constant: -8),
             browserButton.centerYAnchor.constraint(equalTo: centerYAnchor),
             browserButton.widthAnchor.constraint(lessThanOrEqualToConstant: 220),
@@ -50,6 +54,15 @@ final class WorkspaceHeaderView: NSView {
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    func updateFolders(hasFolders: Bool, hasExpanded: Bool) {
+        foldersButton.isHidden = !hasFolders
+        let title = hasExpanded ? "全部收合" : "全部展開"
+        foldersButton.image = NSImage(systemSymbolName: hasExpanded ? "arrow.down.and.line.horizontal.and.arrow.up" : "arrow.up.and.line.horizontal.and.arrow.down",
+                                      accessibilityDescription: nil)
+        foldersButton.toolTip = title + "資料夾"
+        foldersButton.setAccessibilityLabel(title + "資料夾")
     }
 
     func update(_ workspace: Workspace) {
@@ -90,6 +103,7 @@ final class PillButton: BaseControl {
         let color = isProminent ? Palette.onInk : Palette.ink
         layer?.cornerRadius = 8
         label.stringValue = title
+        label.isHidden = title.isEmpty && symbol != nil
         label.font = .systemFont(ofSize: 12.5, weight: .medium)
         label.textColor = color
         label.lineBreakMode = .byTruncatingTail
