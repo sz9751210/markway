@@ -143,6 +143,17 @@ final class MainViewController: NSViewController {
         sidebar.onWorkspaceRename = workspaceSwitcher.onWorkspaceRename
         sidebar.onAddWorkspace = workspaceSwitcher.onAddWorkspace
         sidebar.onSettingsSelected = workspaceSwitcher.onSettingsSelected
+        sidebar.canDropNode = { [weak self] nodeId, workspaceId in
+            guard let self else { return false }
+            return self.nodeListViewController.draggedNodeIds(from: nodeId).contains {
+                self.model.workspaceId(forNodeId: $0).map { $0 != workspaceId } ?? false
+            }
+        }
+        sidebar.onNodeDropped = { [weak self] nodeId, workspaceId in
+            guard let self else { return }
+            self.model.moveNodesToWorkspace(nodeIds: self.nodeListViewController.draggedNodeIds(from: nodeId), toWorkspaceId: workspaceId)
+            self.nodeListViewController.clearSelections()
+        }
         sidebar.onDrop = { [weak self] item, drop in
             switch item {
             case .workspace(let id): self?.model.placeWorkspace(id: id, group: drop.group, before: drop.before)

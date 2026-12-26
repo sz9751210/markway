@@ -27,7 +27,7 @@ final class NodeListViewController: NSViewController {
     private let rowAnimationOffset: CGFloat = 10
 
     // Multi-selection support
-    fileprivate var selectedNodeIds: Set<UUID> = []
+    fileprivate(set) var selectedNodeIds: Set<UUID> = []
     fileprivate var isBulkContextMenu = false
 
     /// The row that Enter opens, moved with the arrow keys from the search field.
@@ -528,7 +528,7 @@ final class NodeListViewController: NSViewController {
         inlineRenameNodeId = nil
     }
 
-    private func toggleSelection(for nodeId: UUID) {
+    func toggleSelection(for nodeId: UUID) {
         if selectedNodeIds.contains(nodeId) {
             selectedNodeIds.remove(nodeId)
         } else {
@@ -796,7 +796,8 @@ extension NodeListViewController: NSCollectionViewDelegate {
             return false
         }
 
-        guard selectedNodeIds.isEmpty else {
+        // A selection is dragged as a whole, to the sidebar only.
+        guard selectedNodeIds.isEmpty || indexPaths.allSatisfy({ row(at: $0).map { selectedNodeIds.contains($0.id) } ?? false }) else {
             return false
         }
         if indexPaths.contains(where: { row(at: $0)?.isSharedHeader == true }) { return false }
@@ -876,7 +877,7 @@ extension NodeListViewController: NSCollectionViewDelegate {
                         validateDrop draggingInfo: NSDraggingInfo,
                         proposedIndexPath proposedDropIndexPath: AutoreleasingUnsafeMutablePointer<NSIndexPath>,
                         dropOperation proposedDropOperation: UnsafeMutablePointer<NSCollectionView.DropOperation>) -> NSDragOperation {
-        if isSearchActive {
+        if isSearchActive || !selectedNodeIds.isEmpty {
             hideDropIndicator()
             return []
         }
@@ -1177,6 +1178,11 @@ extension NodeListViewController: NSMenuDelegate {
     @objc private func contextDelete(_ sender: NSMenuItem) {
         guard let nodeId = sender.representedObject as? UUID else { return }
         onNodeDeleted?(nodeId)
+    }
+
+    /// What dragging a row moves: the whole selection if the row is part of one.
+    func draggedNodeIds(from id: UUID) -> [UUID] {
+        selectedNodeIds.contains(id) ? visibleRows.map(\.id).filter(selectedNodeIds.contains) : [id]
     }
 
     /// Adds "移到共用" and a menu of workspaces. Shared items can go to any workspace, also the current one.

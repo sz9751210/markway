@@ -46,6 +46,9 @@ final class SidebarView: NSView {
     var onAddWorkspace: (() -> Void)?
     var onGroupToggled: ((String) -> Void)?
     var onDrop: ((SidebarDragItem, SidebarDrop) -> Void)?
+    /// Whether a dragged bookmark (first id) can go to a workspace (second id).
+    var canDropNode: ((UUID, UUID) -> Bool)?
+    var onNodeDropped: ((UUID, UUID) -> Void)?
     var groupMenu: ((String) -> NSMenu)?
     var onTagToggled: ((String) -> Void)?
     var onSettingsSelected: (() -> Void)?
@@ -59,6 +62,8 @@ final class SidebarView: NSView {
     private var drop: SidebarDrop?
     private var dragImage: NSImageView?
     private let dropLine = NSView()
+    /// The collapsed group a bookmark is held over, and since when.
+    private var heldGroup: (name: String, since: Date)?
 
     init() {
         super.init(frame: .zero)
@@ -76,6 +81,7 @@ final class SidebarView: NSView {
         }
         addSubview(scrollView)
         addSubview(settingsHolder)
+        registerForDraggedTypes([nodePasteboardType])
         NSLayoutConstraint.activate([
             scrollView.leadingAnchor.constraint(equalTo: leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: trailingAnchor),
@@ -142,6 +148,7 @@ final class SidebarView: NSView {
         shared.toolTip = "管理每個工作區都看得到的書籤"
         shared.setAccessibilityLabel("共用書籤，\(new.sharedCount) 個\(isShared ? "，已選取" : "")")
         stack.arrangedSubviews.last.map { stack.setCustomSpacing(8, after: $0) }
+        workspaceRows[Workspace.sharedId] = shared
         addRow(shared)
 
         if !new.tags.isEmpty {
@@ -205,6 +212,74 @@ final class SidebarView: NSView {
             row?.alphaValue = 1
             if let target, !isCancelled { onDrop?(item, target) }
         }
+    }
+
+    // MARK: - Bookmarks dragged from the list
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { draggingUpdated(sender) }
+
+    // Also called regularly while the pointer rests, which keeps scrolling and opening groups going.
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        scrollNearEdge(sender)
+        openHeldGroup(sender)
+        let target = nodeDrop(sender)?.workspaceId
+        for (id, row) in workspaceRows { row.isDropTarget = id == target }
+        return target == nil ? [] : .move
+    }
+
+    override func draggingExited(_ sender: NSDraggingInfo?) { endNodeDrag() }
+
+    override func draggingEnded(_ sender: NSDraggingInfo) { endNodeDrag() }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        let drop = nodeDrop(sender)
+        endNodeDrag()
+        guard let drop else { return false }
+        onNodeDropped?(drop.nodeId, drop.workspaceId)
+        return true
+    }
+
+    private func endNodeDrag() {
+        heldGroup = nil
+        workspaceRows.values.forEach { $0.isDropTarget = false }
+    }
+
+    private func isOver(_ row: SidebarRow, _ info: NSDraggingInfo) -> Bool {
+        scrollView.frame.contains(convert(info.draggingLocation, from: nil))
+            && row.bounds.contains(row.convert(info.draggingLocation, from: nil))
+    }
+
+    private func nodeDrop(_ info: NSDraggingInfo) -> (nodeId: UUID, workspaceId: UUID)? {
+        guard let nodeId = info.draggingPasteboard.string(forType: nodePasteboardType).flatMap(UUID.init),
+              let workspaceId = workspaceRows.first(where: { isOver($0.value, info) })?.key,
+              canDropNode?(nodeId, workspaceId) == true else { return nil }
+        return (nodeId, workspaceId)
+    }
+
+    private func openHeldGroup(_ info: NSDraggingInfo) {
+        let collapsed = (content?.blocks ?? []).filter(\.isCollapsed).compactMap(\.group)
+        guard let name = collapsed.first(where: { groupRows[$0].map { isOver($0, info) } ?? false }) else {
+            heldGroup = nil
+            return
+        }
+        if heldGroup?.name != name {
+            heldGroup = (name, Date())
+        } else if let since = heldGroup?.since, Date().timeIntervalSince(since) > 0.6 {
+            // Never again for this stay, so it cannot flip back.
+            heldGroup = (name, .distantFuture)
+            onGroupToggled?(name)
+        }
+    }
+
+    private func scrollNearEdge(_ info: NSDraggingInfo) {
+        let y = scrollView.contentView.convert(info.draggingLocation, from: nil).y
+        let visible = scrollView.contentView.bounds
+        let edge: CGFloat = 24
+        let step: CGFloat = y < visible.minY + edge ? -8 : y > visible.maxY - edge ? 8 : 0
+        let top = min(max(0, visible.minY + step), max(0, stack.frame.height - visible.height))
+        guard step != 0, top != visible.minY else { return }
+        scrollView.contentView.scroll(to: NSPoint(x: visible.minX, y: top))
+        scrollView.reflectScrolledClipView(scrollView.contentView)
     }
 
     private func beginDrag(_ row: SidebarRow) {
