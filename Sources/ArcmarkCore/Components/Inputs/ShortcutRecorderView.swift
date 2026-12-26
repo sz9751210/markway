@@ -4,7 +4,12 @@ import Carbon.HIToolbox
 final class ShortcutRecorderView: NSView {
     var onShortcutChanged: ((KeyboardShortcut?) -> Void)?
 
-    private let titleLabel = NSTextField(labelWithString: "顯示或隱藏視窗")
+    var title: String {
+        get { titleLabel.stringValue }
+        set { titleLabel.stringValue = newValue }
+    }
+
+    private let titleLabel = NSTextField(labelWithString: "")
     private let recorderBox = RecorderBoxView()
 
     private var currentShortcut: KeyboardShortcut?

@@ -15,6 +15,7 @@ enum UserDefaultsKeys {
     static let lastArcImportDate = "lastArcImportDate"
     static let arcImportCount = "arcImportCount"
     static let toggleSidebarShortcut = "toggleSidebarShortcut"
+    static let searchShortcut = "searchShortcut"
     static let tooltipsEnabled = "tooltipsEnabled"
     static let swipeToSwitchEnabled = "swipeToSwitchEnabled"
     static let samplesOffered = "samplesOffered"

@@ -35,7 +35,14 @@ final class AppModel {
     /// The workspace whose browser opens a bookmark: the one it is in, or the current one for a shared bookmark.
     func openingWorkspace(forNodeId id: UUID) -> Workspace {
         let owner = workspaceIdContaining(nodeId: id)
-        return state.workspaces.first { $0.id == owner } ?? currentWorkspace
+        return state.workspaces.first { $0.id == owner } ?? activeWorkspace
+    }
+
+    /// The current workspace, or the one shown last while Settings is open.
+    var activeWorkspace: Workspace {
+        guard state.isSettingsSelected else { return currentWorkspace }
+        let last = UserDefaults.standard.string(forKey: UserDefaultsKeys.lastSelectedWorkspaceId).flatMap(UUID.init)
+        return selectableWorkspaces.first { $0.id == last } ?? currentWorkspace
     }
 
     private func container(_ id: UUID) -> Workspace? {

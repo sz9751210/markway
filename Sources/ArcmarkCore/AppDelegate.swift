@@ -16,6 +16,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
     private var noteServer: NoteServer?
     private var scheduler: SchedulerService?
     private var tutorial: TutorialWindowController?
+    private var searchPanel: SearchPanelController?
     private var agentEndpointFileURL: URL?
 
     // Attachment state
@@ -346,6 +347,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         nextWorkspaceItem.keyEquivalentModifierMask = [.command, .option]
         windowMenu.addItem(nextWorkspaceItem)
         windowMenu.addItem(withTitle: "快速切換工作區…", action: #selector(quickSwitch), keyEquivalent: "k")
+        windowMenu.addItem(withTitle: "全域搜尋視窗", action: #selector(toggleSearchPanel), keyEquivalent: "")
         let jumpItem = NSMenuItem(title: "前往工作區", action: nil, keyEquivalent: "")
         let jumpMenu = NSMenu(title: "前往工作區")
         for number in 1...9 {
@@ -477,19 +479,26 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
 
     private func setupGlobalHotkey() {
         GlobalHotkeyService.shared.delegate = self
+        GlobalHotkeyService.shared.registerAll()
+    }
 
-        if let data = UserDefaults.standard.data(forKey: UserDefaultsKeys.toggleSidebarShortcut) {
-            // Key exists: decode saved shortcut, or treat as explicitly cleared
-            if let saved = try? JSONDecoder().decode(KeyboardShortcut.self, from: data) {
-                GlobalHotkeyService.shared.register(shortcut: saved)
-            }
-        } else {
-            // No data = first launch, use default
-            GlobalHotkeyService.shared.register(shortcut: .defaultToggleSidebar)
+    func hotkeyServiceDidTrigger(_ shortcut: GlobalShortcut) {
+        switch shortcut {
+        case .toggleWindow: toggleWindow()
+        case .search: toggleSearchPanel()
         }
     }
 
-    func hotkeyServiceDidTrigger(_ service: GlobalHotkeyService) {
+    @objc private func toggleSearchPanel() {
+        if searchPanel == nil, let model = mainViewController?.model {
+            searchPanel = SearchPanelController(model: model, openLink: BrowserManager.open) { [weak self] in
+                self?.mainViewController?.openNote($0)
+            }
+        }
+        searchPanel?.toggle()
+    }
+
+    private func toggleWindow() {
         // Silently ignore when Always on Top is enabled
         let alwaysOnTopEnabled = UserDefaults.standard.bool(forKey: UserDefaultsKeys.alwaysOnTopEnabled)
         guard !alwaysOnTopEnabled else { return }
@@ -698,12 +707,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
     }
 
     @objc private func handleToggleSidebarShortcutChanged() {
-        if let data = UserDefaults.standard.data(forKey: UserDefaultsKeys.toggleSidebarShortcut),
-           let shortcut = try? JSONDecoder().decode(KeyboardShortcut.self, from: data) {
-            GlobalHotkeyService.shared.register(shortcut: shortcut)
-        } else {
-            GlobalHotkeyService.shared.unregister()
-        }
+        GlobalHotkeyService.shared.registerAll()
     }
 
     @objc private func handleSwipeToSwitchSettingChanged() {

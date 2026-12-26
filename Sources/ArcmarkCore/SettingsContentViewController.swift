@@ -26,6 +26,7 @@ final class SettingsContentViewController: NSViewController {
 
     // Keyboard Shortcuts section
     private let shortcutRecorder = ShortcutRecorderView()
+    private let searchShortcutRecorder = ShortcutRecorderView()
 
     // Workspace management section
     private let workspaceCollectionView = WorkspaceContextMenuCollectionView()
@@ -196,7 +197,10 @@ final class SettingsContentViewController: NSViewController {
             button.action = action
         }
         sidebarPositionSelector.onPositionChanged = { [weak self] _ in self?.sidebarPositionChanged() }
-        shortcutRecorder.onShortcutChanged = { [weak self] shortcut in self?.shortcutChanged(shortcut) }
+        shortcutRecorder.title = "顯示或隱藏視窗"
+        shortcutRecorder.onShortcutChanged = { GlobalShortcut.toggleWindow.save($0) }
+        searchShortcutRecorder.title = "全域搜尋視窗"
+        searchShortcutRecorder.onShortcutChanged = { GlobalShortcut.search.save($0) }
 
         browserPopup.target = self
         browserPopup.action = #selector(browserChanged)
@@ -246,7 +250,7 @@ final class SettingsContentViewController: NSViewController {
         let sections: [NSView] = [
             title,
             SettingsSection("視窗", rows: [alwaysOnTopToggle, attachSidebarToggle, sidebarPositionSelector]),
-            SettingsSection("快捷鍵與顯示", rows: [shortcutRecorder, tooltipsToggle, swipeToSwitchToggle]),
+            SettingsSection("快捷鍵與顯示", rows: [shortcutRecorder, searchShortcutRecorder, tooltipsToggle, swipeToSwitchToggle]),
             SettingsSection("管理工作區", rows: [workspaceCollectionView]),
             SettingsSection("預設瀏覽器", rows: [browserRow]),
             SettingsSection("匯入", rows: [browserImportButton, importButton, chromeImportButton], footer: importFooter),
@@ -292,17 +296,8 @@ final class SettingsContentViewController: NSViewController {
         sidebarPositionSelector.selectedPosition = positionString
 
         // Load keyboard shortcut
-        if let data = UserDefaults.standard.data(forKey: UserDefaultsKeys.toggleSidebarShortcut) {
-            if let shortcut = try? JSONDecoder().decode(KeyboardShortcut.self, from: data) {
-                shortcutRecorder.configure(shortcut: shortcut)
-            } else {
-                // Empty data = explicitly cleared by user
-                shortcutRecorder.configure(shortcut: nil)
-            }
-        } else {
-            // No data = first launch, use default
-            shortcutRecorder.configure(shortcut: .defaultToggleSidebar)
-        }
+        shortcutRecorder.configure(shortcut: GlobalShortcut.toggleWindow.current)
+        searchShortcutRecorder.configure(shortcut: GlobalShortcut.search.current)
 
         // Load tooltips state
         let tooltipsEnabled = UserDefaults.standard.bool(forKey: UserDefaultsKeys.tooltipsEnabled)
@@ -484,18 +479,6 @@ final class SettingsContentViewController: NSViewController {
         let enabled = swipeToSwitchToggle.isOn
         UserDefaults.standard.set(enabled, forKey: UserDefaultsKeys.swipeToSwitchEnabled)
         NotificationCenter.default.post(name: .swipeToSwitchSettingChanged, object: nil)
-    }
-
-    private func shortcutChanged(_ shortcut: KeyboardShortcut?) {
-        if let shortcut = shortcut {
-            if let data = try? JSONEncoder().encode(shortcut) {
-                UserDefaults.standard.set(data, forKey: UserDefaultsKeys.toggleSidebarShortcut)
-            }
-        } else {
-            // Store empty data to distinguish "explicitly cleared" from "never configured"
-            UserDefaults.standard.set(Data(), forKey: UserDefaultsKeys.toggleSidebarShortcut)
-        }
-        NotificationCenter.default.post(name: .toggleSidebarShortcutChanged, object: nil)
     }
 
     @objc private func browserChanged() {

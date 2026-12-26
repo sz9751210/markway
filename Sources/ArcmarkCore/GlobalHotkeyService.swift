@@ -3,7 +3,7 @@ import Carbon.HIToolbox
 
 @MainActor
 protocol GlobalHotkeyServiceDelegate: AnyObject {
-    func hotkeyServiceDidTrigger(_ service: GlobalHotkeyService)
+    func hotkeyServiceDidTrigger(_ shortcut: GlobalShortcut)
 }
 
 // File-scope C-compatible callback for Carbon event handler
@@ -12,8 +12,12 @@ private func hotkeyCallback(
     _ event: EventRef?,
     _ userData: UnsafeMutableRawPointer?
 ) -> OSStatus {
+    var id = EventHotKeyID()
+    let status = GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
+                                   nil, MemoryLayout<EventHotKeyID>.size, nil, &id)
+    guard status == noErr, let shortcut = GlobalShortcut(rawValue: id.id) else { return status }
     Task { @MainActor in
-        GlobalHotkeyService.shared.handleHotkeyEvent()
+        GlobalHotkeyService.shared.delegate?.hotkeyServiceDidTrigger(shortcut)
     }
     return noErr
 }
@@ -24,58 +28,28 @@ final class GlobalHotkeyService {
 
     weak var delegate: GlobalHotkeyServiceDelegate?
 
-    private var hotkeyRef: EventHotKeyRef?
+    private var hotkeys: [EventHotKeyRef] = []
     private var eventHandlerRef: EventHandlerRef?
 
     // Signature: "ARMK"
     private let hotkeySignature: OSType = 0x41524D4B
-    private let hotkeyId: UInt32 = 1
 
     private init() {}
 
-    func register(shortcut: KeyboardShortcut) {
-        unregister()
-
-        // Install event handler
-        var eventType = EventTypeSpec(
-            eventClass: OSType(kEventClassKeyboard),
-            eventKind: UInt32(kEventHotKeyPressed)
-        )
-
-        InstallEventHandler(
-            GetApplicationEventTarget(),
-            hotkeyCallback,
-            1,
-            &eventType,
-            nil,
-            &eventHandlerRef
-        )
-
-        // Register hotkey
-        let hotKeyID = EventHotKeyID(signature: hotkeySignature, id: hotkeyId)
-
-        Carbon.RegisterEventHotKey(
-            shortcut.keyCode,
-            shortcut.modifierFlags,
-            hotKeyID,
-            GetApplicationEventTarget(),
-            0,
-            &hotkeyRef
-        )
-    }
-
-    func unregister() {
-        if let hotkeyRef = hotkeyRef {
-            UnregisterEventHotKey(hotkeyRef)
-            self.hotkeyRef = nil
+    /// Registers every shortcut as currently set, replacing earlier ones.
+    func registerAll() {
+        hotkeys.forEach { UnregisterEventHotKey($0) }
+        hotkeys = []
+        if eventHandlerRef == nil {
+            var eventType = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+            InstallEventHandler(GetApplicationEventTarget(), hotkeyCallback, 1, &eventType, nil, &eventHandlerRef)
         }
-        if let eventHandlerRef = eventHandlerRef {
-            RemoveEventHandler(eventHandlerRef)
-            self.eventHandlerRef = nil
+        for shortcut in GlobalShortcut.allCases {
+            guard let keys = shortcut.current else { continue }
+            var ref: EventHotKeyRef?
+            RegisterEventHotKey(keys.keyCode, keys.modifierFlags, EventHotKeyID(signature: hotkeySignature, id: shortcut.rawValue),
+                                GetApplicationEventTarget(), 0, &ref)
+            if let ref { hotkeys.append(ref) }
         }
-    }
-
-    func handleHotkeyEvent() {
-        delegate?.hotkeyServiceDidTrigger(self)
     }
 }

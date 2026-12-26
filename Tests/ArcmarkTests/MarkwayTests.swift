@@ -3,6 +3,8 @@ import XCTest
 
 final class MarkwayTests: XCTestCase {
     private func makeModel() -> (AppModel, DataStore) {
+        // Otherwise the page another test ended on would be restored.
+        UserDefaults.standard.removeObject(forKey: UserDefaultsKeys.lastSelectedWorkspaceId)
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("markway-\(UUID().uuidString)")
         let store = DataStore(baseDirectory: dir)
         return (AppModel(store: store), store)
@@ -337,6 +339,48 @@ final class MarkwayTests: XCTestCase {
         XCTAssertTrue(model.state.shared.items.isEmpty)
         XCTAssertEqual(model.workspaces.first { $0.id == work }?.items.map(\.id), [a])
         XCTAssertEqual(model.workspaces.first { $0.id == home }?.items.count, 0)
+    }
+
+    // MARK: - Search window
+
+    func testGlobalSearchFindsEverythingAndRanksTitles() {
+        let (model, _) = makeModel()
+        let home = model.workspaces[0].id
+        let pinned = model.addLink(urlString: "https://pin.example", title: "Docs pinned", parentId: nil)
+        model.pinLink(id: pinned)
+        let work = model.createWorkspace(name: "Work", colorId: .ocean)
+        let folder = model.addFolder(name: "Docs folder", parentId: nil)
+        model.addLink(urlString: "https://docs.example", title: "Manual", parentId: folder)
+        model.addLink(urlString: "https://a.example", title: "My docs", parentId: folder)
+        model.addLink(urlString: "https://s.example", title: "Docs shared", parentId: Workspace.sharedId)
+        func titles(_ text: String, _ id: UUID) -> [String] {
+            GlobalSearch.hits(text, in: model.selectableWorkspaces, currentId: id).map(\.title)
+        }
+        XCTAssertEqual(titles("docs", work), ["Docs shared", "Docs pinned", "My docs", "Manual"])
+        XCTAssertEqual(titles("docs", home), ["Docs pinned", "Docs shared", "My docs", "Manual"])
+        XCTAssertEqual(titles("docs my", home), ["My docs"])
+        XCTAssertEqual(titles("nothing", home), [])
+        // Without text only what the current workspace lists.
+        XCTAssertEqual(titles("", home), ["Docs pinned", "Docs shared"])
+    }
+
+    func testActiveWorkspaceSurvivesOpeningSettings() {
+        let (model, _) = makeModel()
+        let work = model.createWorkspace(name: "Work", colorId: .ocean)
+        model.selectWorkspace(id: work)
+        model.selectSettings()
+        XCTAssertEqual(model.activeWorkspace.id, work)
+        let shared = model.addLink(urlString: "https://s.example", title: "S", parentId: Workspace.sharedId)
+        XCTAssertEqual(model.openingWorkspace(forNodeId: shared).id, work)
+    }
+
+    func testGlobalShortcutsAreSavedSeparately() {
+        let old = GlobalShortcut.search.current
+        defer { GlobalShortcut.search.save(old) }
+        XCTAssertEqual(old?.displayString, "⌃⌘B")
+        GlobalShortcut.search.save(nil)
+        XCTAssertNil(GlobalShortcut.search.current)
+        XCTAssertEqual(GlobalShortcut.toggleWindow.current?.displayString, "⇧⌘B")
     }
 
     func testDataSavedBeforeSharedBookmarksStillLoads() throws {

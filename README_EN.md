@@ -22,7 +22,7 @@
 - **A browser and profile per workspace**: keep work and personal links apart
 - **Shared bookmarks**: listed in every workspace, and opened with the browser and profile of the one you are in; manage them on their own page in the sidebar, or drag bookmarks onto it or any workspace
 - **Tags**: give a bookmark several tags, nest them like `dev/web`, then filter with a click or by typing `#tag`
-- **Search everywhere**: press `⌘F` to search every workspace, `↑` `↓` to choose and `Enter` to open in the right browser
+- **Search everywhere**: press `⌘F` to search every workspace, `↑` `↓` to choose and `Enter` to open in the right browser. `⌃⌘B` opens a search window over any app, and `⌥Enter` there picks another workspace to open with
 - **Direct import**: reads bookmarks from installed browsers without an export, and never changes them
 - **Sidebar mode**: attach to a browser window, or use it as a standalone window
 - **Workspace groups**: workspaces are listed on the left and can be grouped, collapsed and rearranged by dragging; jump to one with `⌘K` or `⌘1` – `⌘9`

@@ -1070,7 +1070,7 @@ final class MainViewController: NSViewController {
         nodeListViewController.scheduleInlineRename(for: newId)
     }
 
-    private func openNote(_ note: Note) {
+    func openNote(_ note: Note) {
         guard let url = noteServer?.editorURL(noteId: note.id) else { return }
         BrowserManager.open(url: url)
     }
