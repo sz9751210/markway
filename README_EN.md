@@ -20,7 +20,7 @@
 ## Features
 
 - **A browser and profile per workspace**: keep work and personal links apart
-- **Shared bookmarks**: listed in every workspace, and opened with the browser and profile of the one you are in
+- **Shared bookmarks**: listed in every workspace, and opened with the browser and profile of the one you are in; manage them on their own page in the sidebar
 - **Tags**: give a bookmark several tags, nest them like `dev/web`, then filter with a click or by typing `#tag`
 - **Search everywhere**: press `⌘F` to search every workspace, `↑` `↓` to choose and `Enter` to open in the right browser
 - **Direct import**: reads bookmarks from installed browsers without an export, and never changes them

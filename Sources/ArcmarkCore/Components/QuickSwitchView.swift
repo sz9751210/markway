@@ -143,7 +143,7 @@ final class QuickSwitchView: NSView, NSTextFieldDelegate {
         rows.arrangedSubviews.forEach { $0.removeFromSuperview() }
         for index in QuickSwitch.visibleRange(count: results.count, around: highlighted, limit: Self.rowLimit) {
             let workspace = results[index]
-            let number = workspaces.firstIndex { $0.id == workspace.id }.flatMap { $0 < 9 ? $0 + 1 : nil }
+            let number = workspaces.firstIndex { $0.id == workspace.id }.flatMap { $0 < 9 && workspace.id != Workspace.sharedId ? $0 + 1 : nil }
             let row = QuickSwitchRow(workspace, number: number, isHighlighted: index == highlighted) { [weak self] in
                 self?.onChoose(workspace.id)
             }

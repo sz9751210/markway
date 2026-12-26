@@ -316,6 +316,29 @@ final class MarkwayTests: XCTestCase {
         XCTAssertEqual(Tags.links(in: model.workspacesAndShared.flatMap(\.items)).filter { $0.tags == ["t"] }.count, 2)
     }
 
+    func testSharedPageManagesSharedBookmarks() throws {
+        let (model, store) = makeModel()
+        let home = model.workspaces[0].id
+        let work = model.createWorkspace(name: "Work", colorId: .ocean)
+        model.selectWorkspace(id: Workspace.sharedId)
+        XCTAssertTrue(model.isSharedSelected)
+        XCTAssertEqual(model.workspaces.count, 2)
+        let a = model.addLink(urlString: "https://a.example", title: "A", parentId: nil)
+        XCTAssertEqual(model.state.shared.items.map(\.id), [a])
+        model.setWorkspaceBrowser(id: Workspace.sharedId, bundleId: "com.example.shared", profile: nil)
+        XCTAssertEqual(model.openingWorkspace(forNodeId: a).browserBundleId, "com.example.shared")
+        model.scheduleLink(id: a, at: Date().addingTimeInterval(60))
+        XCTAssertEqual(model.scheduledLinks(in: Workspace.sharedId).count, 1)
+        XCTAssertEqual(store.load().selectedWorkspaceId, Workspace.sharedId)
+
+        // Moved to one workspace, it is gone from the shared page and from the other workspace.
+        model.moveNodeToWorkspace(id: a, workspaceId: work)
+        XCTAssertTrue(model.isSharedSelected)
+        XCTAssertTrue(model.state.shared.items.isEmpty)
+        XCTAssertEqual(model.workspaces.first { $0.id == work }?.items.map(\.id), [a])
+        XCTAssertEqual(model.workspaces.first { $0.id == home }?.items.count, 0)
+    }
+
     func testDataSavedBeforeSharedBookmarksStillLoads() throws {
         let (model, _) = makeModel()
         var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(model.state)) as! [String: Any]

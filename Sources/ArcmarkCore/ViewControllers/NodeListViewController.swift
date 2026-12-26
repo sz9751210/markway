@@ -73,6 +73,7 @@ final class NodeListViewController: NSViewController {
     // Data provider closure
     var nodeProvider: (() -> [Node])?
     var workspacesProvider: (() -> [Workspace])?
+    var onManageShared: (() -> Void)?
     var currentWorkspaceIdProvider: (() -> UUID?)?
     var findNodeById: ((UUID) -> Node?)?
     var findNodeLocation: ((UUID) -> NodeLocation?)?
@@ -222,7 +223,7 @@ final class NodeListViewController: NSViewController {
                 NodeListRow(node: $0.node, depth: $0.depth, otherWorkspaceId: matches.id)
             }
         }
-        emptyState.show(isSearching: isSearchActive)
+        emptyState.show(isSearching: isSearchActive, isShared: currentWorkspaceIdProvider?() == Workspace.sharedId)
         emptyState.isHidden = !newRows.isEmpty
         if !newRows.contains(where: { $0.id == highlightedId && $0.canOpen }) || !isSearchActive {
             // While searching, Enter opens the first result.
@@ -994,6 +995,8 @@ extension NodeListViewController: NSMenuDelegate {
         }
 
         if row.isSharedHeader {
+            menu.addItem(ActionMenuItem(title: "管理共用書籤") { [weak self] in self?.onManageShared?() })
+            menu.addItem(.separator())
             menu.addItem(ActionMenuItem(title: "在共用中新增資料夾…") { [weak self] in self?.onNewFolderRequested?(node.id) })
             menu.addItem(ActionMenuItem(title: "在共用中新增筆記…") { [weak self] in self?.onNewNoteRequested?(node.id) })
             return
@@ -1037,7 +1040,7 @@ extension NodeListViewController: NSMenuDelegate {
             menu.addItem(delete)
         case .link:
             // Pins belong to one workspace, so shared links have none.
-            if !row.isShared {
+            if !row.isShared, currentWorkspaceIdProvider?() != Workspace.sharedId {
                 let pinItem = NSMenuItem(title: "釘選此連結", action: #selector(contextPinLink(_:)), keyEquivalent: "")
                 pinItem.target = self
                 pinItem.representedObject = node.id
@@ -1178,11 +1181,12 @@ extension NodeListViewController: NSMenuDelegate {
 
     /// Adds "移到共用" and a menu of workspaces. Shared items can go to any workspace, also the current one.
     private func addMoveItems(to menu: NSMenu, isShared: Bool, move: @escaping (UUID) -> Void) {
+        let currentId = currentWorkspaceIdProvider?()
+        let isShared = isShared || currentId == Workspace.sharedId
         if !isShared {
             menu.addItem(ActionMenuItem(title: "移到共用") { move(Workspace.sharedId) })
         }
         let submenu = NSMenu()
-        let currentId = currentWorkspaceIdProvider?()
         for workspace in workspacesProvider?() ?? [] where isShared || workspace.id != currentId {
             submenu.addItem(ActionMenuItem(title: workspace.name) { move(workspace.id) })
         }

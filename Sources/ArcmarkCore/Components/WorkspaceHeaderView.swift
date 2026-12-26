@@ -54,7 +54,7 @@ final class WorkspaceHeaderView: NSView {
 
     func update(_ workspace: Workspace) {
         title.stringValue = workspace.name
-        subtitle.stringValue = "\(BookmarkExporter.linkCount(in: [workspace])) 個書籤"
+        subtitle.stringValue = "\(BookmarkExporter.linkCount(in: [workspace])) 個書籤" + (workspace.id == Workspace.sharedId ? "，每個工作區都看得到" : "")
         let target = BrowserManager.target(for: workspace)
         browserButton.title = target.map(BrowserManager.displayName) ?? "預設瀏覽器"
         let app = target.flatMap { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0.bundleId) }

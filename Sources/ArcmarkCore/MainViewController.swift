@@ -344,6 +344,7 @@ final class MainViewController: NSViewController {
             self?.model.location(of: id)
         }
 
+        nodeListViewController.onManageShared = { [weak self] in self?.model.selectWorkspace(id: Workspace.sharedId) }
         nodeListViewController.onNodeSelected = { [weak self] nodeId in
             guard let self, let node = self.model.nodeAcrossWorkspaces(id: nodeId) else { return }
             switch node {
@@ -570,10 +571,12 @@ final class MainViewController: NSViewController {
 
     /// Tags of everything listed in the current workspace.
     private var visibleTags: [TagCount] {
-        Tags.counts(in: model.currentWorkspace.items + model.state.shared.items)
+        Tags.counts(in: model.currentWorkspace.items + (model.isSharedSelected ? [] : model.state.shared.items))
     }
 
     private var sharedSection: SharedSection? {
+        // Their own page lists them directly.
+        if model.isSharedSelected { return nil }
         let items = model.state.shared.items
         let nodes = searchCoordinator.isSearchActive ? searchCoordinator.filter(nodes: items) : ScheduledLinkFiltering.hideScheduled(items)
         guard !nodes.isEmpty else { return nil }
@@ -596,6 +599,7 @@ final class MainViewController: NSViewController {
         let selectedId = model.state.isSettingsSelected ? nil : model.currentWorkspace.id
         sidebar.update(SidebarContent(
             blocks: SidebarContent.blocks(for: model.workspaces, collapsed: model.state.collapsedGroups, selectedId: selectedId),
+            sharedCount: BookmarkExporter.linkCount(in: [model.state.shared]),
             tags: tags, selectedId: selectedId
         ))
     }
@@ -629,7 +633,7 @@ final class MainViewController: NSViewController {
             return
         }
         let overlay = QuickSwitchView(
-            workspaces: model.workspaces,
+            workspaces: model.selectableWorkspaces,
             currentId: model.state.isSettingsSelected ? nil : model.currentWorkspace.id,
             onChoose: { [weak self] in self?.jump(to: $0) },
             onClose: { [weak self] in self?.closeQuickSwitch() }
@@ -672,7 +676,7 @@ final class MainViewController: NSViewController {
         closeQuickSwitch()
         if model.state.isSettingsSelected {
             let last = UserDefaults.standard.string(forKey: UserDefaultsKeys.lastSelectedWorkspaceId).flatMap(UUID.init)
-            model.selectWorkspace(id: model.workspaces.first { $0.id == last }?.id ?? model.currentWorkspace.id)
+            model.selectWorkspace(id: model.selectableWorkspaces.first { $0.id == last }?.id ?? model.currentWorkspace.id)
         }
         focusSearchField()
     }
@@ -696,7 +700,7 @@ final class MainViewController: NSViewController {
     }
 
     private func reloadWorkspaceMenu() {
-        let workspaces = model.workspaces
+        let workspaces = model.selectableWorkspaces
 
         workspaceSwitcher.workspaces = workspaces.map { workspace in
             WorkspaceSwitcherView.WorkspaceItem(
@@ -792,7 +796,19 @@ final class MainViewController: NSViewController {
 
     // MARK: - Workspace Management
 
+    private func showSharedMenu(at point: NSPoint) {
+        model.selectWorkspace(id: Workspace.sharedId)
+        let menu = NSMenu()
+        let browserItem = NSMenuItem(title: "在這一頁的連結開啟方式", action: nil, keyEquivalent: "")
+        browserItem.submenu = BrowserMenu.forWorkspace(model.state.shared) { [weak self] target in
+            self?.model.setWorkspaceBrowser(id: Workspace.sharedId, bundleId: target?.bundleId, profile: target?.profile)
+        }
+        menu.addItem(browserItem)
+        menu.popUp(positioning: nil, at: view.convert(point, from: nil), in: view)
+    }
+
     private func showWorkspaceContextMenu(for workspaceId: UUID, at point: NSPoint) {
+        if workspaceId == Workspace.sharedId { return showSharedMenu(at: point) }
         // Temporarily select the workspace for context menu actions
         let previousWorkspaceId = model.currentWorkspace.id
         if previousWorkspaceId != workspaceId {
@@ -973,7 +989,7 @@ final class MainViewController: NSViewController {
     var workspaceSwitcherView: NSView { workspaceSwitcher }
 
     func navigateToPreviousWorkspace() {
-        let workspaces = model.workspaces
+        let workspaces = model.selectableWorkspaces
         if model.state.isSettingsSelected {
             return
         }
@@ -990,7 +1006,7 @@ final class MainViewController: NSViewController {
     }
 
     func navigateToNextWorkspace() {
-        let workspaces = model.workspaces
+        let workspaces = model.selectableWorkspaces
         if model.state.isSettingsSelected {
             guard let firstWorkspace = workspaces.first else { return }
             model.selectWorkspace(id: firstWorkspace.id)
@@ -1461,7 +1477,7 @@ extension MainViewController: SwipeGestureServiceDelegate {
     private func canNavigatePrevious() -> Bool {
         // Swipe disabled from/to settings — only between workspaces
         if model.state.isSettingsSelected { return false }
-        let workspaces = model.workspaces
+        let workspaces = model.selectableWorkspaces
         guard let currentIndex = workspaces.firstIndex(where: { $0.id == model.currentWorkspace.id }) else { return false }
         return currentIndex > 0
     }
@@ -1469,7 +1485,7 @@ extension MainViewController: SwipeGestureServiceDelegate {
     private func canNavigateNext() -> Bool {
         // Swipe disabled from/to settings — only between workspaces
         if model.state.isSettingsSelected { return false }
-        let workspaces = model.workspaces
+        let workspaces = model.selectableWorkspaces
         guard let currentIndex = workspaces.firstIndex(where: { $0.id == model.currentWorkspace.id }) else { return false }
         return currentIndex < workspaces.count - 1
     }
@@ -1574,7 +1590,7 @@ extension MainViewController: SwipeGestureServiceDelegate {
     private func adjacentWorkspace(for direction: SwipeDirection) -> Workspace? {
         // Swipe only between workspaces, not to/from settings
         if model.state.isSettingsSelected { return nil }
-        let workspaces = model.workspaces
+        let workspaces = model.selectableWorkspaces
         guard let currentIndex = workspaces.firstIndex(where: { $0.id == model.currentWorkspace.id }) else { return nil }
         switch direction {
         case .right:

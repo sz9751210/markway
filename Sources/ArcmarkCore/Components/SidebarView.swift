@@ -18,6 +18,7 @@ struct SidebarContent: Equatable {
     }
 
     var blocks: [Block] = []
+    var sharedCount = 0
     var tags: [TagBarItem] = []
     /// `nil` while Settings is shown.
     var selectedId: UUID?
@@ -133,6 +134,15 @@ final class SidebarView: NSView {
                 addRow(row)
             }
         }
+
+        let isShared = new.selectedId == Workspace.sharedId
+        let shared = SidebarRow(title: "共用", symbol: "square.on.square", isOn: isShared, count: new.sharedCount)
+        shared.onClick = { [weak self] in self?.onWorkspaceSelected?(Workspace.sharedId) }
+        shared.onMenu = { [weak self] in self?.onWorkspaceMenu?(Workspace.sharedId, $0.locationInWindow) }
+        shared.toolTip = "管理每個工作區都看得到的書籤"
+        shared.setAccessibilityLabel("共用書籤，\(new.sharedCount) 個\(isShared ? "，已選取" : "")")
+        stack.arrangedSubviews.last.map { stack.setCustomSpacing(8, after: $0) }
+        addRow(shared)
 
         if !new.tags.isEmpty {
             stack.setCustomSpacing(18, after: stack.arrangedSubviews.last!)

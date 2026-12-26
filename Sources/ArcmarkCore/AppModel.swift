@@ -16,7 +16,7 @@ final class AppModel {
         if !state.isSettingsSelected {
             if let savedId = UserDefaults.standard.string(forKey: UserDefaultsKeys.lastSelectedWorkspaceId),
                let uuid = UUID(uuidString: savedId),
-               state.workspaces.contains(where: { $0.id == uuid }) {
+               container(uuid) != nil {
                 state.selectedWorkspaceId = uuid
             }
             if state.selectedWorkspaceId == nil {
@@ -49,7 +49,14 @@ final class AppModel {
         return (workspaceIdContaining(nodeId: parentId) ?? currentWorkspace.id, parentId)
     }
 
+    /// What can be selected: the workspaces, then the page that manages the shared bookmarks.
+    var selectableWorkspaces: [Workspace] { state.workspaces + [state.shared] }
+
+    var isSharedSelected: Bool { state.selectedWorkspaceId == Workspace.sharedId }
+
+    /// The selected workspace, or the shared bookmarks while their page is shown.
     var currentWorkspace: Workspace {
+        if isSharedSelected { return state.shared }
         if let selected = state.selectedWorkspaceId,
            let workspace = state.workspaces.first(where: { $0.id == selected }) {
             return workspace
@@ -65,7 +72,7 @@ final class AppModel {
     }
 
     func selectWorkspace(id: UUID) {
-        guard state.workspaces.contains(where: { $0.id == id }) else { return }
+        guard container(id) != nil else { return }
         state.selectedWorkspaceId = id
         state.isSettingsSelected = false
         UserDefaults.standard.set(id.uuidString, forKey: UserDefaultsKeys.lastSelectedWorkspaceId)
@@ -322,7 +329,7 @@ final class AppModel {
         state = backup.state
         state.workspaces = WorkspaceGroups.gathered(state.workspaces)
         state.isSettingsSelected = staysInSettings
-        let selected = state.workspaces.first { $0.id == state.selectedWorkspaceId } ?? state.workspaces.first
+        let selected = selectableWorkspaces.first { $0.id == state.selectedWorkspaceId } ?? state.workspaces.first
         state.selectedWorkspaceId = staysInSettings ? nil : selected?.id
         UserDefaults.standard.set(selected?.id.uuidString, forKey: UserDefaultsKeys.lastSelectedWorkspaceId)
         persist()
@@ -549,9 +556,10 @@ final class AppModel {
 
     /// Includes the shared links, which are listed in every workspace.
     func scheduledLinks(in workspaceId: UUID) -> [ScheduledLinkEntry] {
-        guard let workspace = state.workspaces.first(where: { $0.id == workspaceId }) else { return [] }
+        guard let workspace = container(workspaceId) else { return [] }
         var result: [ScheduledLinkEntry] = []
-        collectScheduledEntries(in: workspace.items + state.shared.items, into: &result)
+        let shared = workspaceId == Workspace.sharedId ? [] : state.shared.items
+        collectScheduledEntries(in: workspace.items + shared, into: &result)
         return result
     }
 

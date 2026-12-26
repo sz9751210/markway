@@ -337,7 +337,7 @@ final class NoteServer {
         }
         let state = model.state
         let selectedId = state.selectedWorkspaceId
-        let workspace = selectedId.flatMap { id in model.workspaces.first(where: { $0.id == id }) }
+        let workspace = selectedId.flatMap { id in model.selectableWorkspaces.first(where: { $0.id == id }) }
 
         if let workspace {
             let payload: [String: Any] = [
