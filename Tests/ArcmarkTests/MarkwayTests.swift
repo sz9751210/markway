@@ -197,6 +197,22 @@ final class MarkwayTests: XCTestCase {
         XCTAssertEqual(order(model), "ADBC")
     }
 
+    func testQuickSwitchMatches() {
+        let (model, _) = makeModel()
+        model.renameWorkspace(id: model.workspaces[0].id, newName: "My Work")
+        for name in ["Work", "公司", "專案 A"] { model.createWorkspace(name: name, colorId: .ember) }
+        model.setWorkspaceGroup(id: id("專案 A", model), group: "公司客戶")
+        func names(_ text: String) -> [String] { QuickSwitch.matches(text, in: model.workspaces).map(\.name) }
+        XCTAssertEqual(names(" "), ["My Work", "Work", "公司", "專案 A"])
+        XCTAssertEqual(names("work"), ["Work", "My Work"])
+        XCTAssertEqual(names("公司"), ["公司", "專案 A"])
+        XCTAssertEqual(names("客戶 a"), ["專案 A"])
+        XCTAssertEqual(names("zzz"), [])
+        XCTAssertEqual(QuickSwitch.visibleRange(count: 3, around: 2, limit: 9), 0..<3)
+        XCTAssertEqual(QuickSwitch.visibleRange(count: 30, around: 29, limit: 9), 21..<30)
+        XCTAssertEqual(QuickSwitch.visibleRange(count: 30, around: 15, limit: 9), 11..<20)
+    }
+
     // MARK: - Export and backup
 
     func testExportedHTMLImportsBackWithFoldersAndTags() async throws {

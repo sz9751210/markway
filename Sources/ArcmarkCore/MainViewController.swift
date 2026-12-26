@@ -19,6 +19,7 @@ final class MainViewController: NSViewController {
     private let tagBar = TagBarView()
     private let sidebar = SidebarView()
     private let topBar = NSView()
+    private var quickSwitch: QuickSwitchView?
     private var contentLeading: NSLayoutConstraint?
     private var settingsTopNarrow: NSLayoutConstraint?
     private var settingsTopWide: NSLayoutConstraint?
@@ -571,13 +572,60 @@ final class MainViewController: NSViewController {
         tagBar.isHidden = wide || model.state.isSettingsSelected || Tags.counts(in: model.currentWorkspace.items).isEmpty
     }
 
+    // MARK: - Quick switch
+
+    func toggleQuickSwitch() {
+        guard quickSwitch == nil else {
+            closeQuickSwitch()
+            return
+        }
+        let overlay = QuickSwitchView(
+            workspaces: model.workspaces,
+            currentId: model.state.isSettingsSelected ? nil : model.currentWorkspace.id,
+            onChoose: { [weak self] in self?.jump(to: $0) },
+            onClose: { [weak self] in self?.closeQuickSwitch() }
+        )
+        overlay.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(overlay)
+        NSLayoutConstraint.activate([
+            overlay.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            overlay.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            overlay.topAnchor.constraint(equalTo: view.topAnchor),
+            overlay.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
+        quickSwitch = overlay
+        overlay.focus()
+    }
+
+    /// Selects a workspace and leaves the cursor in the search field.
+    func jump(to id: UUID) {
+        closeQuickSwitch()
+        model.selectWorkspace(id: id)
+        workspaceSwitcher.scrollToWorkspace(id: id)
+        focusSearchField()
+    }
+
+    private func focusSearchField() {
+        // Settings hides the field until the next reload, and a hidden field cannot take the cursor.
+        searchField.isHidden = false
+        searchField.focus()
+    }
+
+    private func closeQuickSwitch() {
+        guard let overlay = quickSwitch else { return }
+        quickSwitch = nil
+        overlay.removeFromSuperview()
+        if !model.state.isSettingsSelected { focusSearchField() }
+    }
+
     /// Goes to the search field, leaving Settings if it is open.
     func focusSearch() {
+        closeQuickSwitch()
         if model.state.isSettingsSelected {
             let last = UserDefaults.standard.string(forKey: UserDefaultsKeys.lastSelectedWorkspaceId).flatMap(UUID.init)
             model.selectWorkspace(id: model.workspaces.first { $0.id == last }?.id ?? model.currentWorkspace.id)
         }
-        searchField.focus()
+        focusSearchField()
     }
 
     /// The placeholder also says where this workspace's links open, when it has its own browser.

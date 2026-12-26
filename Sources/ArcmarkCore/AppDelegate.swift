@@ -1,7 +1,7 @@
 import AppKit
 
 @MainActor
-public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WindowAttachmentServiceDelegate, GlobalHotkeyServiceDelegate {
+public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WindowAttachmentServiceDelegate, GlobalHotkeyServiceDelegate, NSMenuItemValidation {
     public override init() {
         super.init()
     }
@@ -314,6 +314,17 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         )
         nextWorkspaceItem.keyEquivalentModifierMask = [.command, .option]
         windowMenu.addItem(nextWorkspaceItem)
+        windowMenu.addItem(withTitle: "快速切換工作區…", action: #selector(quickSwitch), keyEquivalent: "k")
+        let jumpItem = NSMenuItem(title: "前往工作區", action: nil, keyEquivalent: "")
+        let jumpMenu = NSMenu(title: "前往工作區")
+        for number in 1...9 {
+            // Titles are filled in by validateMenuItem.
+            let item = NSMenuItem(title: "第 \(number) 個工作區", action: #selector(jumpToWorkspace(_:)), keyEquivalent: "\(number)")
+            item.tag = number
+            jumpMenu.addItem(item)
+        }
+        jumpItem.submenu = jumpMenu
+        windowMenu.addItem(jumpItem)
 
         windowMenu.addItem(NSMenuItem.separator())
         windowMenu.addItem(withTitle: "縮到最小", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
@@ -393,6 +404,28 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
 
     @objc private func navigateToNextWorkspace() {
         mainViewController?.navigateToNextWorkspace()
+    }
+
+    @objc private func quickSwitch() {
+        showMainWindow()
+        mainViewController?.toggleQuickSwitch()
+    }
+
+    @objc private func jumpToWorkspace(_ sender: NSMenuItem) {
+        guard let controller = mainViewController, controller.model.workspaces.indices.contains(sender.tag - 1) else { return }
+        showMainWindow()
+        controller.jump(to: controller.model.workspaces[sender.tag - 1].id)
+    }
+
+    public func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        guard item.action == #selector(jumpToWorkspace(_:)) else { return true }
+        let workspaces = mainViewController?.model.workspaces ?? []
+        guard workspaces.indices.contains(item.tag - 1) else {
+            item.title = "第 \(item.tag) 個工作區"
+            return false
+        }
+        item.title = workspaces[item.tag - 1].name
+        return true
     }
 
     // MARK: - Swipe Gesture

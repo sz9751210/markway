@@ -147,6 +147,7 @@ final class TutorialWindowController: NSWindowController {
             titleLabel.stringValue = "完成了"
             bodyLabel.stringValue = """
             • 按 ⌘F 搜尋所有工作區，用 ↑ ↓ 選擇，按 Enter 開啟
+            • 按 ⌘K 輸入名稱切換工作區，或用 ⌘1 到 ⌘9 切換前 9 個
             • 複製網址後，按左下角的「從剪貼簿加入連結」就能新增書籤
             • 按 ⇧⌘B 可以隨時顯示或隱藏 Markway
 
