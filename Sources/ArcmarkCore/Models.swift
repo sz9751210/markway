@@ -50,6 +50,8 @@ struct Workspace: Codable, Identifiable, Equatable {
     var browserBundleId: String?
     /// Name of the group it is listed under. Members of a group are kept next to each other.
     var group: String?
+    /// How its bookmarks are listed. `nil` is the normal list.
+    var layout: BookmarkLayout?
 
     /// The id of `AppState.shared`, which is stored like a workspace but never listed as one.
     static let sharedId = UUID(uuidString: "5A4ED000-0000-4000-8000-000000000001")!
@@ -76,6 +78,7 @@ struct Workspace: Codable, Identifiable, Equatable {
         pinnedLinks = try container.decodeIfPresent([Link].self, forKey: .pinnedLinks) ?? []
         browserBundleId = try container.decodeIfPresent(String.self, forKey: .browserBundleId)
         group = try container.decodeIfPresent(String.self, forKey: .group)
+        layout = try container.decodeIfPresent(String.self, forKey: .layout).flatMap(BookmarkLayout.init)
 
         // Support new format (browserProfiles dictionary) and migrate old format
         if let profiles = try container.decodeIfPresent([String: String].self, forKey: .browserProfiles) {
@@ -89,7 +92,7 @@ struct Workspace: Codable, Identifiable, Equatable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, colorId, items, pinnedLinks, browserProfiles, browserBundleId, group
+        case id, name, colorId, items, pinnedLinks, browserProfiles, browserBundleId, group, layout
         // Legacy keys for backward compatibility decoding
         case browserProfile, browserProfileBundleId
     }
@@ -104,6 +107,7 @@ struct Workspace: Codable, Identifiable, Equatable {
         try container.encode(browserProfiles, forKey: .browserProfiles)
         try container.encodeIfPresent(browserBundleId, forKey: .browserBundleId)
         try container.encodeIfPresent(group, forKey: .group)
+        try container.encodeIfPresent(layout?.rawValue, forKey: .layout)
     }
 }
 

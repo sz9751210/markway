@@ -30,6 +30,13 @@ final class NodeRowView: BaseView {
     private var titleTrailingToDeleteButton: NSLayoutConstraint!
     private var titleTrailingToEdge: NSLayoutConstraint!
     private var titleTrailingToTags: NSLayoutConstraint!
+    private var iconTileSize: [NSLayoutConstraint] = []
+    private var titleLeading: NSLayoutConstraint!
+    /// Active for a row and for a tile in the grid, never together.
+    private var rowConstraints: [NSLayoutConstraint] = []
+    private var tileConstraints: [NSLayoutConstraint] = []
+    /// The title of a tile, which can take two lines. `editableTitle` replaces it while renaming.
+    private let tileTitle = NSTextField(wrappingLabelWithString: "")
 
     private static let scheduleBadgeSize: CGFloat = 14
     private static let scheduleBadgePadding: CGFloat = 1.5
@@ -87,6 +94,13 @@ final class NodeRowView: BaseView {
         addSubview(iconView)
         addSubview(editableTitle)
         addSubview(deleteButton)
+        tileTitle.translatesAutoresizingMaskIntoConstraints = false
+        tileTitle.isSelectable = false
+        tileTitle.alignment = .center
+        tileTitle.maximumNumberOfLines = 2
+        tileTitle.cell?.truncatesLastVisibleLine = true
+        tileTitle.isHidden = true
+        addSubview(tileTitle)
 
         tagsView.isHidden = true
         tagsView.setContentHuggingPriority(.required, for: .horizontal)
@@ -121,35 +135,48 @@ final class NodeRowView: BaseView {
         titleTrailingToTags = editableTitle.trailingAnchor.constraint(
             lessThanOrEqualTo: tagsView.leadingAnchor, constant: -8)
 
+        iconTileSize = [iconTile.widthAnchor.constraint(equalToConstant: 28), iconTile.heightAnchor.constraint(equalToConstant: 28)]
+        titleLeading = editableTitle.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 15)
+        rowConstraints = [
+            iconLeadingConstraint!,
+            iconView.centerYAnchor.constraint(equalTo: centerYAnchor),
+            titleLeading,
+            editableTitle.centerYAnchor.constraint(equalTo: centerYAnchor),
+            deleteButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
+            deleteButton.centerYAnchor.constraint(equalTo: centerYAnchor),
+            domainLabel.leadingAnchor.constraint(equalTo: editableTitle.trailingAnchor, constant: 8),
+            domainLabel.trailingAnchor.constraint(lessThanOrEqualTo: tagsView.leadingAnchor, constant: -8),
+            domainLabel.trailingAnchor.constraint(lessThanOrEqualTo: deleteButton.leadingAnchor, constant: -8),
+            domainLabel.firstBaselineAnchor.constraint(equalTo: editableTitle.textField.firstBaselineAnchor)
+        ]
+        tileConstraints = [
+            iconView.centerXAnchor.constraint(equalTo: centerXAnchor),
+            iconView.centerYAnchor.constraint(equalTo: topAnchor, constant: 34),
+            tileTitle.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
+            tileTitle.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6),
+            tileTitle.topAnchor.constraint(equalTo: topAnchor, constant: 64),
+            editableTitle.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
+            editableTitle.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6),
+            editableTitle.topAnchor.constraint(equalTo: topAnchor, constant: 64),
+            deleteButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -2),
+            deleteButton.topAnchor.constraint(equalTo: topAnchor, constant: 2)
+        ]
+        NSLayoutConstraint.activate(iconTileSize + rowConstraints + [titleTrailingToEdge])
         NSLayoutConstraint.activate([
             tagsView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
             tagsView.centerYAnchor.constraint(equalTo: centerYAnchor),
             tagsView.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, multiplier: 0.4),
             iconTile.centerXAnchor.constraint(equalTo: iconView.centerXAnchor),
             iconTile.centerYAnchor.constraint(equalTo: iconView.centerYAnchor),
-            iconTile.widthAnchor.constraint(equalToConstant: 28),
-            iconTile.heightAnchor.constraint(equalToConstant: 28),
-            domainLabel.leadingAnchor.constraint(equalTo: editableTitle.trailingAnchor, constant: 8),
-            domainLabel.trailingAnchor.constraint(lessThanOrEqualTo: tagsView.leadingAnchor, constant: -8),
-            domainLabel.trailingAnchor.constraint(lessThanOrEqualTo: deleteButton.leadingAnchor, constant: -8),
-            domainLabel.firstBaselineAnchor.constraint(equalTo: editableTitle.textField.firstBaselineAnchor),
             disclosure.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -14),
             disclosure.centerYAnchor.constraint(equalTo: centerYAnchor),
             disclosure.widthAnchor.constraint(equalToConstant: 12),
             folderCount.trailingAnchor.constraint(equalTo: disclosure.leadingAnchor, constant: -6),
             folderCount.centerYAnchor.constraint(equalTo: centerYAnchor),
 
-            iconLeadingConstraint!,
-            iconView.centerYAnchor.constraint(equalTo: centerYAnchor),
             iconWidthConstraint!,
             iconHeightConstraint!,
 
-            editableTitle.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 15),
-            editableTitle.centerYAnchor.constraint(equalTo: centerYAnchor),
-            titleTrailingToEdge,
-
-            deleteButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
-            deleteButton.centerYAnchor.constraint(equalTo: centerYAnchor),
             deleteButton.widthAnchor.constraint(equalToConstant: 22),
             deleteButton.heightAnchor.constraint(equalToConstant: 22),
 
@@ -187,6 +214,7 @@ final class NodeRowView: BaseView {
         tooltipShowTask = nil
         self.tooltipURL = tooltipURL
         self.metrics = metrics
+        setTile(metrics.isTile)
         self.isSelected = isSelected
         self.isScheduled = isScheduled
         self.scheduleBadgeBackgroundColor = scheduleBadgeBackgroundColor
@@ -207,6 +235,12 @@ final class NodeRowView: BaseView {
         }
         editableTitle.font = titleFont
         editableTitle.textColor = metrics.titleColor
+        tileTitle.stringValue = title
+        tileTitle.font = titleFont
+        tileTitle.textColor = metrics.titleColor
+        updateTileTitle()
+        // The address tooltip takes its place when that is on.
+        toolTip = metrics.isTile && !UserDefaults.standard.bool(forKey: UserDefaultsKeys.tooltipsEnabled) ? title : nil
 
         iconView.image = icon
         if let icon {
@@ -222,6 +256,9 @@ final class NodeRowView: BaseView {
         deleteButton.contentTintColor = metrics.deleteTintColor
         iconWidthConstraint?.constant = metrics.iconSize
         iconHeightConstraint?.constant = metrics.iconSize
+        iconTileSize.forEach { $0.constant = metrics.iconTileSize }
+        iconTile.layer?.cornerRadius = metrics.iconTileSize / 4
+        titleLeading.constant = metrics.titleGap
 
         showsDeleteButton = showDelete
         self.onDelete = onDelete
@@ -237,6 +274,24 @@ final class NodeRowView: BaseView {
         folderCount.stringValue = "\(folder.count)"
         disclosure.image = NSImage(systemSymbolName: folder.isExpanded ? "chevron.down" : "chevron.right",
                                    accessibilityDescription: folder.isExpanded ? tr("已展開", "Expanded") : tr("已收合", "Collapsed"))
+    }
+
+    private func setTile(_ isTile: Bool) {
+        guard isTile != tileConstraints[0].isActive else { return }
+        if isTile {
+            NSLayoutConstraint.deactivate(rowConstraints + [titleTrailingToDeleteButton, titleTrailingToEdge, titleTrailingToTags])
+            NSLayoutConstraint.activate(tileConstraints)
+        } else {
+            NSLayoutConstraint.deactivate(tileConstraints)
+            NSLayoutConstraint.activate(rowConstraints)
+        }
+        editableTitle.textField.alignment = isTile ? .center : .natural
+        iconView.imageScaling = isTile ? .scaleProportionallyUpOrDown : .scaleProportionallyDown
+    }
+
+    private func updateTileTitle() {
+        tileTitle.isHidden = !metrics.isTile || editableTitle.isEditing
+        editableTitle.isHidden = metrics.isTile && !editableTitle.isEditing
     }
 
     override func layout() {
@@ -258,7 +313,15 @@ final class NodeRowView: BaseView {
     }
 
     func beginInlineRename(onCommit: @escaping (String) -> Void, onCancel: @escaping () -> Void) {
-        editableTitle.beginInlineRename(onCommit: onCommit, onCancel: onCancel)
+        editableTitle.beginInlineRename(onCommit: { [weak self] name in
+            self?.tileTitle.stringValue = name
+            self?.updateTileTitle()
+            onCommit(name)
+        }, onCancel: { [weak self] in
+            self?.updateTileTitle()
+            onCancel()
+        })
+        updateTileTitle()
         updateDomainVisibility()
     }
 
@@ -319,9 +382,10 @@ final class NodeRowView: BaseView {
         clockBadgeHoverOverlay.isHidden = !showBadgeHoverOverlay
         clockBadgeHoverOverlay.layer?.backgroundColor = metrics.hoverBackgroundColor.cgColor
 
-        let showTags = !showDelete && !tagsView.tags.isEmpty
+        let showTags = !metrics.isTile && !showDelete && !tagsView.tags.isEmpty
         tagsView.isHidden = !showTags
         updateDomainVisibility()
+        if metrics.isTile { return }
         // Deactivate before activating so no two of these are ever active together.
         NSLayoutConstraint.deactivate([titleTrailingToDeleteButton, titleTrailingToEdge, titleTrailingToTags])
         if showDelete {

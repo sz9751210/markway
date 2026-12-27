@@ -378,6 +378,19 @@ final class MainViewController: NSViewController {
             guard let model = self?.model else { return }
             model.setAllFoldersExpanded(!model.hasExpandedFolder)
         }
+        nodeListViewController.onLayoutChosen = { [weak self] in
+            guard let model = self?.model else { return }
+            model.setLayout(id: model.currentWorkspace.id, $0)
+        }
+        header.layoutButton.onClick = { [weak self] in
+            guard let self else { return }
+            let menu = NSMenu()
+            BookmarkLayout.addItems(to: menu, current: self.model.currentWorkspace.layout ?? .list) { [weak self] in
+                self?.nodeListViewController.onLayoutChosen?($0)
+            }
+            let button = self.header.layoutButton
+            menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.maxY + 4), in: button)
+        }
         nodeListViewController.onManageShared = { [weak self] in self?.model.selectWorkspace(id: Workspace.sharedId) }
         nodeListViewController.onNodeSelected = { [weak self] nodeId in
             guard let self, let node = self.model.nodeAcrossWorkspaces(id: nodeId) else { return }
@@ -597,6 +610,7 @@ final class MainViewController: NSViewController {
             let filteredNodes = searchCoordinator.filter(nodes: visibleItems)
             let forceExpand = searchCoordinator.isSearchActive
             nodeListViewController.isSearchActive = searchCoordinator.isSearchActive
+            nodeListViewController.bookmarkLayout = model.currentWorkspace.layout ?? .list
             let animated = !suppressNodeAnimations
             nodeListViewController.reloadData(with: filteredNodes, shared: sharedSection, elsewhere: matchesElsewhere, forceExpand: forceExpand, animated: animated)
         }

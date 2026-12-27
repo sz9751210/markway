@@ -6,6 +6,7 @@ final class WorkspaceHeaderView: NSView {
     var onChooseBrowser: ((NSView) -> Void)?
     /// Closes the open folders, or opens all if none is open.
     let foldersButton = PillButton(title: "", symbol: "arrow.down.and.line.horizontal.and.arrow.up")
+    let layoutButton = PillButton(title: "", symbol: BookmarkLayout.list.symbol)
     let addButton = PillButton(title: tr("貼上連結", "Paste Link"), symbol: "plus", isProminent: true)
 
     private let title = NSTextField(labelWithString: "")
@@ -33,7 +34,7 @@ final class WorkspaceHeaderView: NSView {
         text.orientation = .vertical
         text.alignment = .leading
         text.spacing = 1
-        for view in [text, foldersButton, browserButton, addButton] as [NSView] {
+        for view in [text, foldersButton, layoutButton, browserButton, addButton] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
@@ -42,8 +43,10 @@ final class WorkspaceHeaderView: NSView {
             text.topAnchor.constraint(equalTo: topAnchor),
             text.bottomAnchor.constraint(equalTo: bottomAnchor),
             text.trailingAnchor.constraint(lessThanOrEqualTo: foldersButton.leadingAnchor, constant: -12),
-            foldersButton.trailingAnchor.constraint(equalTo: browserButton.leadingAnchor, constant: -8),
+            foldersButton.trailingAnchor.constraint(equalTo: layoutButton.leadingAnchor, constant: -8),
             foldersButton.centerYAnchor.constraint(equalTo: centerYAnchor),
+            layoutButton.trailingAnchor.constraint(equalTo: browserButton.leadingAnchor, constant: -8),
+            layoutButton.centerYAnchor.constraint(equalTo: centerYAnchor),
             browserButton.trailingAnchor.constraint(equalTo: addButton.leadingAnchor, constant: -8),
             browserButton.centerYAnchor.constraint(equalTo: centerYAnchor),
             browserButton.widthAnchor.constraint(lessThanOrEqualToConstant: 220),
@@ -68,6 +71,10 @@ final class WorkspaceHeaderView: NSView {
     func update(_ workspace: Workspace) {
         title.stringValue = workspace.name
         subtitle.stringValue = tr("\(BookmarkExporter.linkCount(in: [workspace])) 個書籤", plural(BookmarkExporter.linkCount(in: [workspace]), "bookmark")) + (workspace.id == Workspace.sharedId ? tr("，每個工作區都看得到", ", listed in every workspace") : "")
+        let layout = workspace.layout ?? .list
+        layoutButton.image = NSImage(systemSymbolName: layout.symbol, accessibilityDescription: nil)
+        layoutButton.toolTip = tr("顯示方式：\(layout.title)", "Layout: \(layout.title)")
+        layoutButton.setAccessibilityLabel(layoutButton.toolTip)
         let target = BrowserManager.target(for: workspace)
         browserButton.title = target.map(BrowserManager.displayName) ?? tr("預設瀏覽器", "Default browser")
         let app = target.flatMap { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0.bundleId) }

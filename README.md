@@ -102,6 +102,10 @@ The first launch adds a few sample bookmarks and shows a five-step tutorial. To 
 
 You can also click the browser name at the top right of the window. To use another browser just once, right-click a bookmark → **Open Once In**.
 
+### Layouts
+
+The button to the left of the browser name switches between **List**, **Compact List** and **Grid**. In a narrow window, right-click empty space → **Layout**. Each workspace remembers its own. Search results are never shown as a grid, because they need room for the address.
+
 ### Search
 
 `⌘F` searches titles, addresses and tags in every workspace. `⌃⌘B` does the same from any app, while Markway is running. Use `↑` `↓` to choose and `Enter` to open. In the `⌃⌘B` window, `⌥Enter` lets you pick another workspace to open with.
@@ -150,7 +154,7 @@ HTML import reads tags too, if the file has them.
 Go to **Settings → Sync between Macs → Start Syncing…** on each Mac and choose the same folder, such as iCloud Drive.
 
 - Changes made on two Macs are combined. If both changed the same thing, the newest change wins
-- Bookmarks, folders, tags, notes, workspaces and shared bookmarks sync. Browsers, profiles, shortcuts and scheduled links stay on each Mac
+- Bookmarks, folders, tags, notes, workspaces and shared bookmarks sync. Browsers, profiles, layouts, shortcuts and scheduled links stay on each Mac
 - Workspaces you uncheck are never put in the folder. Workspaces with the same name are combined
 - Before a sync replaces or deletes anything on a Mac, a backup is saved in its `Backups` folder
 - Changes that arrive from another Mac clear the undo steps

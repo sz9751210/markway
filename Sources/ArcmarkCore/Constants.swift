@@ -43,16 +43,31 @@ struct LayoutConstants {
 }
 
 struct ListMetrics {
-    let rowHeight: CGFloat = 40
-    let verticalGap: CGFloat = 2
+    var rowHeight: CGFloat = 40
+    var verticalGap: CGFloat = 2
     let overscrollBottom: CGFloat = 80
     let leftPadding: CGFloat = 12
-    let iconSize: CGFloat = 18
+    var iconSize: CGFloat = 18
+    /// The square behind an icon.
+    var iconTileSize: CGFloat = 28
+    var titleGap: CGFloat = 15
     let indentWidth: CGFloat = 20
-    let rowCornerRadius: CGFloat = 8
-    let iconCornerRadius: CGFloat = 4
-    let linkTitleFont: NSFont = NSFont.systemFont(ofSize: 13.5, weight: .regular)
-    let folderTitleFont: NSFont = NSFont.systemFont(ofSize: 13.5, weight: .semibold)
+    var rowCornerRadius: CGFloat = 8
+    var iconCornerRadius: CGFloat = 4
+    var linkTitleFont: NSFont = NSFont.systemFont(ofSize: 13.5, weight: .regular)
+    var folderTitleFont: NSFont = NSFont.systemFont(ofSize: 13.5, weight: .semibold)
+    /// Drawn as an icon with the title below it.
+    var isTile = false
+
+    static var compact: ListMetrics {
+        ListMetrics(rowHeight: 27, verticalGap: 1, iconSize: 15, iconTileSize: 21, titleGap: 11, rowCornerRadius: 6, iconCornerRadius: 3,
+                    linkTitleFont: .systemFont(ofSize: 13), folderTitleFont: .systemFont(ofSize: 13, weight: .semibold))
+    }
+
+    static var tile: ListMetrics {
+        ListMetrics(iconSize: 28, iconTileSize: 48, rowCornerRadius: 10, iconCornerRadius: 6, linkTitleFont: .systemFont(ofSize: 12), isTile: true)
+    }
+
     var titleColor: NSColor { Palette.ink.withAlphaComponent(0.92) }
     var hoverBackgroundColor: NSColor { Palette.hover }
     var selectedBackgroundColor: NSColor { Palette.selection }

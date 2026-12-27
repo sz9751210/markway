@@ -45,7 +45,10 @@ struct UndoHistory {
             return link
         }
         var result = past
+        result.shared.layout = current.shared.layout
         for index in result.workspaces.indices {
+            // The layout is not part of any step.
+            if let same = current.workspaces.first(where: { $0.id == result.workspaces[index].id }) { result.workspaces[index].layout = same.layout }
             result.workspaces[index].items = Tags.mapLinks(in: result.workspaces[index].items, fixed)
             result.workspaces[index].pinnedLinks = result.workspaces[index].pinnedLinks.map(fixed)
         }

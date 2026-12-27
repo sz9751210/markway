@@ -16,7 +16,9 @@ final class NodeListViewController: NSViewController {
     private let topShadowView = NSView()
     private let bottomShadowView = NSView()
     private let dropIndicator = DropIndicatorView()
-    private let listMetrics = ListMetrics()
+    private var listMetrics: ListMetrics { shownLayout == .compact ? .compact : ListMetrics() }
+    /// The layout on screen, which differs from the workspace's own while searching.
+    private var shownLayout = BookmarkLayout.list
     private let contextMenu = NSMenu()
 
     private var visibleRows: [NodeListRow] = []
@@ -82,6 +84,8 @@ final class NodeListViewController: NSViewController {
 
     // State
     var isSearchActive: Bool = false
+    var bookmarkLayout = BookmarkLayout.list
+    var onLayoutChosen: ((BookmarkLayout) -> Void)?
     var workspaceColor: WorkspaceColorId = .defaultColor() {
         didSet {
             updateShadows()
@@ -233,6 +237,20 @@ final class NodeListViewController: NSViewController {
             highlightedId = isSearchActive ? newRows.first(where: \.canOpen)?.id : nil
         }
 
+        // Search results need the address and the workspace, which tiles have no room for.
+        let layout = isSearchActive && bookmarkLayout == .grid ? .list : bookmarkLayout
+        if layout != shownLayout {
+            // Emptied first, so the new layout never meets the old rows.
+            visibleRows = []
+            collectionView.reloadData()
+            shownLayout = layout
+            collectionView.collectionViewLayout = layout == .grid ? makeGridLayout() : ListFlowLayout(metrics: listMetrics)
+            visibleRows = newRows
+            collectionView.reloadData()
+            handlePendingInlineRename()
+            return
+        }
+
         if !animated {
             visibleRows = newRows
             collectionView.reloadData()
@@ -256,6 +274,14 @@ final class NodeListViewController: NSViewController {
             item.updateFolder(count: folder.children.count, isExpanded: folder.isExpanded || forceExpand)
         }
         handlePendingInlineRename()
+    }
+
+    private func makeGridLayout() -> GridLayout {
+        let layout = GridLayout()
+        layout.items = { [weak self] in
+            self?.visibleRows.map { GridLayout.Item(isFolder: !$0.canOpen, depth: $0.depth) } ?? []
+        }
+        return layout
     }
 
     func moveHighlight(by offset: Int) {
@@ -370,7 +396,7 @@ final class NodeListViewController: NSViewController {
     }
 
     private func applyVisibleRows(_ newRows: [NodeListRow]) {
-        if isSearchActive || collectionView.window == nil {
+        if isSearchActive || shownLayout == .grid || collectionView.window == nil {
             visibleRows = newRows
             collectionView.reloadData()
             return
@@ -558,6 +584,36 @@ final class NodeListViewController: NSViewController {
 
     // MARK: - Drop Indicator
 
+    /// Where a dragged bookmark goes, as indices of visible rows.
+    private enum DropPlace {
+        case on(Int), before(Int), after(Int), end
+    }
+
+    private func gridDropPlace(for draggingInfo: NSDraggingInfo) -> DropPlace {
+        let point = collectionView.convert(draggingInfo.draggingLocation, from: nil)
+        guard let last = visibleRows.indices.last, let lastFrame = frameForItem(at: IndexPath(item: last, section: 0)), point.y <= lastFrame.maxY,
+              let index = (collectionView.collectionViewLayout as? GridLayout)?.nearest(to: point),
+              let frame = frameForItem(at: IndexPath(item: index, section: 0)) else { return .end }
+        if visibleRows[index].canOpen { return point.x < frame.midX ? .before(index) : .after(index) }
+        return point.y < frame.minY + frame.height * 0.25 ? .before(index) : .on(index)
+    }
+
+    private func showGridDropIndicator(at place: DropPlace) {
+        func frame(_ index: Int) -> NSRect { frameForItem(at: IndexPath(item: index, section: 0)) ?? .zero }
+        func sideLine(_ frame: NSRect, x: CGFloat) -> NSRect {
+            NSRect(x: max(0, x - 1), y: frame.minY + 8, width: 2, height: frame.height - 16)
+        }
+        switch place {
+        case .on(let index): dropIndicator.showHighlight(in: frame(index).insetBy(dx: 2, dy: 2))
+        case .before(let index) where visibleRows[index].canOpen: dropIndicator.showLine(in: sideLine(frame(index), x: frame(index).minX - GridLayout.gap / 2))
+        case .before(let index): dropIndicator.showLine(in: NSRect(x: 12, y: max(0, frame(index).minY - 2), width: collectionView.bounds.width - 24, height: 2))
+        case .after(let index): dropIndicator.showLine(in: sideLine(frame(index), x: frame(index).maxX + GridLayout.gap / 2))
+        case .end:
+            let bottom = visibleRows.indices.last.map { frame($0).maxY } ?? 0
+            dropIndicator.showLine(in: NSRect(x: 12, y: bottom + 2, width: collectionView.bounds.width - 24, height: 2))
+        }
+    }
+
     private func showDropIndicator(at indexPath: IndexPath, operation: NSCollectionView.DropOperation) {
         switch operation {
         case .on:
@@ -659,6 +715,7 @@ extension NodeListViewController: NSCollectionViewDataSource {
         let isSelected = selectedNodeIds.contains(row.node.id) || row.id == highlightedId
         // Rows from another workspace can be opened here, but are edited in their own workspace.
         let canEdit = row.otherWorkspaceId == nil
+        let linkMetrics = shownLayout == .grid ? ListMetrics.tile : listMetrics
 
         switch row.node {
         case .folder(let folder):
@@ -719,9 +776,9 @@ extension NodeListViewController: NSCollectionViewDataSource {
             nodeItem.configure(
                 title: link.title,
                 icon: iconToUse,
-                titleFont: listMetrics.linkTitleFont,
+                titleFont: linkMetrics.linkTitleFont,
                 depth: row.depth,
-                metrics: listMetrics,
+                metrics: linkMetrics,
                 showDelete: canEdit,
                 onDelete: { [weak self] in
                     self?.onNodeDeleted?(link.id)
@@ -776,9 +833,9 @@ extension NodeListViewController: NSCollectionViewDataSource {
             nodeItem.configure(
                 title: note.title,
                 icon: iconToUse,
-                titleFont: listMetrics.linkTitleFont,
+                titleFont: linkMetrics.linkTitleFont,
                 depth: row.depth,
-                metrics: listMetrics,
+                metrics: linkMetrics,
                 showDelete: canEdit,
                 onDelete: { [weak self] in
                     self?.onNodeDeleted?(note.id)
@@ -895,6 +952,20 @@ extension NodeListViewController: NSCollectionViewDelegate {
             return []
         }
 
+        if shownLayout == .grid {
+            let place = gridDropPlace(for: draggingInfo)
+            let index: Int
+            switch place {
+            case .on(let row), .before(let row): index = row
+            case .after(let row): index = row + 1
+            case .end: index = visibleRows.count
+            }
+            proposedDropIndexPath.pointee = NSIndexPath(forItem: index, inSection: 0)
+            if case .on = place { proposedDropOperation.pointee = .on } else { proposedDropOperation.pointee = .before }
+            showGridDropIndicator(at: place)
+            return .move
+        }
+
         let indexPath = proposedDropIndexPath.pointee as IndexPath
         if indexPath.item < visibleRows.count,
            let row = row(at: indexPath),
@@ -919,49 +990,39 @@ extension NodeListViewController: NSCollectionViewDelegate {
               let nodeId = UUID(uuidString: idString),
               let nodes = nodeProvider?() else { return false }
 
+        let place: DropPlace = shownLayout == .grid ? gridDropPlace(for: draggingInfo)
+            : indexPath.item >= visibleRows.count ? .end
+            : dropOperation == .on ? .on(indexPath.item) : .before(indexPath.item)
         var targetParentId: UUID?
-        var targetIndex: Int
-        // Below everything means below the shared bookmarks, when they are shown.
-        var isShared = visibleRows.last?.isShared ?? false
-
-        if indexPath.item < visibleRows.count, let row = row(at: indexPath) {
-            // Just above the header is still the end of the workspace.
-            isShared = row.isShared && !(row.isSharedHeader && dropOperation != .on)
-            switch row.node {
-            case .folder where row.isSharedHeader && dropOperation == .on:
-                targetParentId = nil
+        var targetIndex = nodes.count
+        let isShared: Bool
+        func target(nextTo row: NodeListRow, offset: Int) {
+            guard let location = findNodeLocation?(row.id) else { return }
+            targetParentId = location.parentId
+            targetIndex = location.index + offset
+        }
+        switch place {
+        case .on(let index):
+            isShared = visibleRows[index].isShared
+            if visibleRows[index].isSharedHeader {
                 targetIndex = .max
-            case .folder(let folder):
-                if dropOperation == .on {
-                    targetParentId = folder.id
-                    targetIndex = folder.children.count
-                } else if let location = findNodeLocation?(folder.id) {
-                    targetParentId = location.parentId
-                    targetIndex = location.index
-                } else {
-                    targetParentId = nil
-                    targetIndex = nodes.count
-                }
-            case .link(let link):
-                if let location = findNodeLocation?(link.id) {
-                    targetParentId = location.parentId
-                    targetIndex = location.index
-                } else {
-                    targetParentId = nil
-                    targetIndex = nodes.count
-                }
-            case .note(let note):
-                if let location = findNodeLocation?(note.id) {
-                    targetParentId = location.parentId
-                    targetIndex = location.index
-                } else {
-                    targetParentId = nil
-                    targetIndex = nodes.count
-                }
+            } else if case .folder(let folder) = visibleRows[index].node {
+                targetParentId = folder.id
+                targetIndex = folder.children.count
+            } else {
+                target(nextTo: visibleRows[index], offset: 0)
             }
-        } else {
-            targetParentId = nil
-            targetIndex = isShared ? .max : nodes.count
+        case .before(let index):
+            // Just above the header is still the end of the workspace.
+            isShared = visibleRows[index].isShared && !visibleRows[index].isSharedHeader
+            target(nextTo: visibleRows[index], offset: 0)
+        case .after(let index):
+            isShared = visibleRows[index].isShared
+            target(nextTo: visibleRows[index], offset: 1)
+        case .end:
+            // Below everything means below the shared bookmarks, when they are shown.
+            isShared = visibleRows.last?.isShared ?? false
+            if isShared { targetIndex = .max }
         }
 
         if targetIndex < 0 { targetIndex = nodes.count }
@@ -993,6 +1054,12 @@ extension NodeListViewController: NSMenuDelegate {
             newNote.target = self
             menu.addItem(newNote)
             addFolderStateItems(to: menu)
+            menu.addItem(.separator())
+            let layoutItem = NSMenuItem(title: tr("顯示方式", "Layout"), action: nil, keyEquivalent: "")
+            let layoutMenu = NSMenu()
+            BookmarkLayout.addItems(to: layoutMenu, current: bookmarkLayout) { [weak self] in self?.onLayoutChosen?($0) }
+            layoutItem.submenu = layoutMenu
+            menu.addItem(layoutItem)
             return
         }
 

@@ -579,6 +579,50 @@ final class MarkwayTests: XCTestCase {
         window.close()
     }
 
+    func testLayoutIsKeptPerWorkspace() throws {
+        let (model, store) = makeModel()
+        let first = model.workspaces[0].id
+        let second = model.createWorkspace(name: "B", colorId: .ocean)
+        model.setLayout(id: first, .grid)
+        model.setLayout(id: Workspace.sharedId, .compact)
+        let saved = store.load()
+        XCTAssertEqual(saved.workspaces.first { $0.id == first }?.layout, .grid)
+        XCTAssertNil(saved.workspaces.first { $0.id == second }?.layout)
+        XCTAssertEqual(saved.shared.layout, .compact)
+
+        // Undoing something else leaves it alone.
+        model.addLink(urlString: "https://example.com", title: "x", workspaceId: second, parentId: nil, tags: [])
+        model.setLayout(id: second, .compact)
+        model.undo()
+        XCTAssertEqual(model.workspaces.first { $0.id == second }?.layout, .compact)
+
+        // One written by a newer version is ignored.
+        let data = try JSONEncoder().encode(saved.workspaces.first { $0.id == first }!)
+        let newer = String(decoding: data, as: UTF8.self).replacingOccurrences(of: "\"grid\"", with: "\"board\"")
+        XCTAssertNil(try JSONDecoder().decode(Workspace.self, from: Data(newer.utf8)).layout)
+    }
+
+    func testGridFrames() {
+        typealias Item = GridLayout.Item
+        let link = Item(isFolder: false, depth: 0), folder = Item(isFolder: true, depth: 0), inside = Item(isFolder: false, depth: 1)
+        // Two columns fit, so the third starts a new line, and so does everything after a folder.
+        let frames = GridLayout.frames(for: [link, link, link, folder, inside, inside, link], width: 240)
+        XCTAssertEqual(frames[0].minY, frames[1].minY)
+        XCTAssertTrue(frames[1].minX > frames[0].maxX && frames[1].maxX <= 240)
+        XCTAssertEqual(frames[2].minX, 0)
+        XCTAssertTrue(frames[2].minY > frames[0].maxY)
+        XCTAssertEqual(frames[3].width, 240)
+        XCTAssertTrue(frames[3].minY > frames[2].maxY)
+        XCTAssertEqual(frames[4].minX, 20)
+        XCTAssertEqual(frames[4].minY, frames[5].minY)
+        XCTAssertTrue(frames[5].maxX <= 240)
+        XCTAssertEqual(frames[6].minX, 0)
+        XCTAssertTrue(frames[6].minY > frames[5].maxY)
+        // Right of the last tile in a line still belongs to that line.
+        XCTAssertEqual(GridLayout.nearest(to: NSPoint(x: 230, y: frames[2].maxY - 1), in: frames), 2)
+        XCTAssertEqual(GridLayout.frames(for: [link], width: 0).count, 1)
+    }
+
     func testBrowserPage() {
         XCTAssertNil(BrowserPage.script(forBrowser: "org.mozilla.firefox"))
         XCTAssertNil(BrowserPage.script(forBrowser: "a\" to quit"))

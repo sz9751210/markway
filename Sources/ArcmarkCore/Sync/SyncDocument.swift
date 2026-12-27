@@ -449,6 +449,7 @@ struct SyncDocument: Codable, Equatable {
             result.workspaces[index] = Workspace(id: other.id, name: mine.name, colorId: mine.colorId, items: mine.items, pinnedLinks: mine.pinnedLinks,
                                                  browserProfiles: mine.browserProfiles, browserBundleId: mine.browserBundleId)
             result.workspaces[index].group = mine.group
+            result.workspaces[index].layout = mine.layout
             if !excluded.contains(mine.id) { matchContents(&result.workspaces[index], other) }
         }
         matchContents(&result.shared, remote.shared)

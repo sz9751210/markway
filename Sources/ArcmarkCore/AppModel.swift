@@ -142,6 +142,11 @@ final class AppModel {
         }
     }
 
+    /// Only changes how things look, so it is not a step to undo.
+    func setLayout(id: UUID, _ layout: BookmarkLayout) {
+        updateWorkspace(id: id) { $0.layout = layout == .list ? nil : layout }
+    }
+
     /// Creates and selects a workspace that already has its bookmarks, saving once.
     @discardableResult
     func createWorkspace(name: String, colorId: WorkspaceColorId, items: [Node], browserBundleId: String?, profile: String?) -> UUID {

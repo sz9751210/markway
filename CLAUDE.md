@@ -15,6 +15,7 @@ Updates use Sparkle, which only the app target links (`SparkleUpdater.swift`); A
 Colors come from `Utilities/Theme/Palette.swift`, which has light and dark values; views read them once, so `AppDelegate.applyAppearance` rebuilds the main view when the appearance changes.
 Interface texts are written in both languages where they are used, as `tr("中文", "English")` (`AppLanguage.swift`); never keep them in a `static let`, because the language can change in Settings while the app runs. Set `MARKWAY_LANGUAGE=en` or `zh` to force one.
 Sync lives in `Sources/ArcmarkCore/Sync`: each Mac writes only its own file, `SyncDocument` merges them value by value, and something missing never means deleted. A new field on a bookmark or workspace must be added to `entries` and `outcome` to sync.
+Each workspace has a `BookmarkLayout` (`GridLayout.swift`), which stays on each Mac and is not an undo step; `NodeRowView` draws both rows and grid tiles (`ListMetrics.isTile`).
 The `build.sh`, `run.sh`, production-signing and `docs/` instructions below come from upstream Arcmark and are not used here.
 
 ## Development Commands
