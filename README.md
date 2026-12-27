@@ -8,6 +8,7 @@
   <img src="https://img.shields.io/badge/macOS-13%2B-black?style=flat-square&logo=apple" alt="macOS 13+">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square" alt="MIT license"></a>
   <a href="https://github.com/sz9751210/markway/commits"><img src="https://img.shields.io/github/commit-activity/m/sz9751210/markway?style=flat-square" alt="Commits"></a>
+  <a href="https://buymeacoffee.com/alanwang1207"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?style=flat-square&logo=buymeacoffee&logoColor=black" alt="Buy me a coffee"></a>
 </div>
 
 <p align="center">
@@ -261,7 +262,7 @@ Run `./scripts/setup-signing-key.sh` once, then `./scripts/release.sh X.Y.Z`. Gi
 
 </details>
 
-If Markway keeps your work and personal links apart, a star helps other people find it.
+If Markway keeps your work and personal links apart, a star helps other people find it. You can also [buy me a coffee](https://buymeacoffee.com/alanwang1207).
 
 ## Credits
 

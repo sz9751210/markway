@@ -7,6 +7,7 @@
   <img src="https://img.shields.io/badge/macOS-13%2B-black?style=flat-square&logo=apple" alt="macOS 13+">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square" alt="License"></a>
   <a href="https://github.com/sz9751210/markway/commits"><img src="https://img.shields.io/github/commit-activity/m/sz9751210/markway?style=flat-square" alt="Commits"></a>
+  <a href="https://buymeacoffee.com/alanwang1207"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?style=flat-square&logo=buymeacoffee&logoColor=black" alt="請我喝杯咖啡"></a>
 </div>
 
 <p align="center">
@@ -287,6 +288,10 @@ cp -R skills/arcmark ~/.claude/skills/
 ```
 
 請保管好金鑰。金鑰遺失後，已安裝的 Markway 就無法再自動更新。
+
+## 支持 Markway
+
+如果 Markway 對你有幫助，歡迎在 GitHub 給一顆星，或[請我喝杯咖啡](https://buymeacoffee.com/alanwang1207)。
 
 ## 致謝
 
