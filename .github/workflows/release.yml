@@ -48,4 +48,6 @@ jobs:
           DMG="build/Markway-$VERSION.dmg"
           ./scripts/create-appcast.sh "$DMG" \
             "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/Markway-$VERSION.dmg" build/appcast.xml
-          gh release create "$GITHUB_REF_NAME" "$DMG" build/appcast.xml --title "Markway $VERSION" --generate-notes
+          NOTES=(--generate-notes)
+          [ -f "release-notes/$VERSION.md" ] && NOTES=(--notes-file "release-notes/$VERSION.md")
+          gh release create "$GITHUB_REF_NAME" "$DMG" build/appcast.xml --title "Markway $VERSION" "${NOTES[@]}"
