@@ -36,6 +36,7 @@ final class NodeListViewController: NSViewController {
     /// Rows that name another workspace above its search results.
     private var otherWorkspaceIds: Set<UUID> = []
     private var sharedDetail: String?
+    private var drawnColor: WorkspaceColorId?
 
     // Inline rename support
     private weak var inlineRenameItem: NodeCollectionViewItem?
@@ -211,7 +212,9 @@ final class NodeListViewController: NSViewController {
     /// `shared` is the section of bookmarks that every workspace lists.
     func reloadData(with nodes: [Node], shared: SharedSection? = nil, elsewhere: [WorkspaceMatches] = [], forceExpand: Bool, animated: Bool = true) {
         var newRows = buildVisibleRows(nodes: nodes, depth: 0, forceExpand: forceExpand)
+        let isRestyled = sharedDetail != shared?.detail || drawnColor != workspaceColor
         sharedDetail = shared?.detail
+        drawnColor = workspaceColor
         if let shared {
             let header = Folder(id: Workspace.sharedId, name: tr("共用", "Shared"), children: shared.nodes, isExpanded: shared.isExpanded)
             newRows += buildVisibleRows(nodes: [.folder(header)], depth: 0, forceExpand: forceExpand).map {
@@ -238,7 +241,16 @@ final class NodeListViewController: NSViewController {
             return
         }
 
+        let oldIds = Set(visibleRows.map(\.id))
         applyVisibleRows(newRows)
+        if isRestyled {
+            // Shared rows stay in place between workspaces, but show the current one's browser and color.
+            for (index, row) in newRows.enumerated() where row.isShared && oldIds.contains(row.id) {
+                guard let item = collectionView.item(at: IndexPath(item: index, section: 0)) as? NodeCollectionViewItem,
+                      !item.isInlineRenaming else { continue }
+                configure(item, for: row)
+            }
+        }
         // Opening a folder inserts rows without redrawing the folder's own row.
         for item in collectionView.visibleItems() {
             guard let item = item as? NodeCollectionViewItem, let id = item.folderId,
@@ -641,7 +653,11 @@ extension NodeListViewController: NSCollectionViewDataSource {
         let item = collectionView.makeItem(withIdentifier: NodeCollectionViewItem.identifier, for: indexPath)
         guard let nodeItem = item as? NodeCollectionViewItem else { return item }
         guard let row = row(at: indexPath) else { return item }
+        configure(nodeItem, for: row)
+        return nodeItem
+    }
 
+    private func configure(_ nodeItem: NodeCollectionViewItem, for row: NodeListRow) {
         let isSelected = selectedNodeIds.contains(row.node.id) || row.id == highlightedId
         // Rows from another workspace can be opened here, but are edited in their own workspace.
         let canEdit = row.otherWorkspaceId == nil
@@ -774,8 +790,6 @@ extension NodeListViewController: NSCollectionViewDataSource {
                 isSelected: isSelected
             )
         }
-
-        return nodeItem
     }
 
     func collectionView(_ collectionView: NSCollectionView,

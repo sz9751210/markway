@@ -1,3 +1,4 @@
+import AppKit
 import XCTest
 @testable import ArcmarkCore
 
@@ -497,6 +498,44 @@ final class MarkwayTests: XCTestCase {
         state.shared.name = "Shared"
         let saved = try JSONDecoder().decode(AppState.self, from: JSONEncoder().encode(state))
         XCTAssertEqual(saved.shared.name, "共用")
+    }
+
+    @MainActor
+    func testSharedHeaderFollowsTheWorkspace() async throws {
+        let (model, _) = makeModel()
+        let first = model.workspaces[0].id
+        let second = model.createWorkspace(name: "B", colorId: .ember)
+        model.setWorkspaceBrowser(id: first, bundleId: "com.apple.Safari", profile: nil)
+        model.setWorkspaceBrowser(id: second, bundleId: "com.google.Chrome", profile: nil)
+        for id in [first, second, Workspace.sharedId] {
+            model.addLink(urlString: "https://example.com", title: "x", workspaceId: id, parentId: nil, tags: [])
+        }
+        model.selectWorkspace(id: first)
+
+        let controller = MainViewController(model: model)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 700), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentViewController = controller
+        window.setContentSize(NSSize(width: 900, height: 700))
+
+        func texts(_ view: NSView) -> [String] {
+            ((view as? NSTextField).map { [$0.stringValue] } ?? []) + view.subviews.flatMap(texts)
+        }
+        // The view reloads on the main queue, which only runs while this test is suspended.
+        func settle() async throws {
+            window.layoutIfNeeded()
+            try await Task.sleep(nanoseconds: 500_000_000)
+            window.layoutIfNeeded()
+        }
+        try await settle()
+        for id in [second, first] {
+            model.selectWorkspace(id: id)
+            try await settle()
+            let browser = BrowserManager.target(for: model.currentWorkspace).map(BrowserManager.displayName) ?? ""
+            let shown = texts(controller.view).filter { $0.hasPrefix("用 ") && $0.hasSuffix(" 開啟") }
+            XCTAssertEqual(shown, ["用 \(browser) 開啟"])
+        }
+        window.close()
     }
 
     func testBrowserPage() {
