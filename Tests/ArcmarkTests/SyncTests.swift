@@ -146,8 +146,8 @@ final class SyncTests: XCTestCase {
         a.model.setFolderCustomIcon(id: id, icon: .sfSymbol("star.fill"))
         try await settle(a, b)
 
-        // As left behind by a version that knows nothing of folder icons.
-        b.model.setFolderCustomIcon(id: id, icon: nil)
+        // As left behind by a version that knows nothing of folder icons. Changed without b's sync, which would pass it on.
+        AppModel(store: DataStore(baseDirectory: b.directory)).setFolderCustomIcon(id: id, icon: nil)
         let file = b.directory.appendingPathComponent("sync.json")
         var text = try String(contentsOf: file, encoding: .utf8)
         text = text.replacingOccurrences(of: ",\"knowsFolderIcons\":true", with: "").replacingOccurrences(of: "\"knowsFolderIcons\":true,", with: "")

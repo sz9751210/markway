@@ -25,7 +25,9 @@ for path in sorted(pathlib.Path("Tests/ArcmarkTests").rglob("*.swift")):
         if !TestLog.failures.isEmpty {
             failed += 1
             print("FAIL \\(name)")
-            TestLog.failures.forEach { print("     \\($0)") }
+            // On GitHub, also shown on the page of the run.
+            let mark = ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] == nil ? "     " : "::error::\\(name) "
+            TestLog.failures.forEach { print(mark + $0) }
         }
     }
     static func main() async {
