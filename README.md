@@ -3,7 +3,7 @@
   <h1>Markway</h1>
   <p><b>The bookmark manager that opens work links in your work browser and personal links in your own.</b></p>
   <p>Native macOS app · Free and open source · No account, no browser extension</p>
-  <p>English · <a href="README.zh-TW.md">繁體中文</a></p>
+  <p><a href="https://sz9751210.github.io/markway/">Website</a> · English · <a href="README.zh-TW.md">繁體中文</a></p>
   <a href="https://github.com/sz9751210/markway/stargazers"><img src="https://img.shields.io/github/stars/sz9751210/markway?style=flat-square" alt="Stars"></a>
   <img src="https://img.shields.io/badge/macOS-13%2B-black?style=flat-square&logo=apple" alt="macOS 13+">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square" alt="MIT license"></a>

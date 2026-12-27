@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="{{en||zh-Hant-TW}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{Markway: a Mac bookmark manager that opens links in the right browser||Markway：用對的瀏覽器開啟書籤的 Mac app}}</title>
+  <meta name="description" content="{{A free, native Mac app. Each workspace opens its bookmarks in its own browser and profile, so work and personal accounts stay apart.||免費的 Mac 原生 app。每個工作區用自己的瀏覽器和設定檔開啟書籤，公司和個人帳號不再混在一起。}}">
+  <link rel="canonical" href="https://sz9751210.github.io/markway/{{||zh-TW/}}">
+  <link rel="alternate" hreflang="en" href="https://sz9751210.github.io/markway/">
+  <link rel="alternate" hreflang="zh-Hant" href="https://sz9751210.github.io/markway/zh-TW/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Markway">
+  <meta property="og:description" content="{{The Mac bookmark manager that opens work links in your work browser and personal links in your own.||公司連結用公司的瀏覽器開，個人連結用自己的開。}}">
+  <meta property="og:url" content="https://sz9751210.github.io/markway/{{||zh-TW/}}">
+  <meta property="og:image" content="https://sz9751210.github.io/markway/images/{{||zh-TW/}}share.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" href="{{||../}}images/icon.png">
+  <link rel="stylesheet" href="{{||../}}style.css">
+  <script src="{{||../}}demo.js" defer></script>
+</head>
+<body data-workspace="work">
+<a class="skip" href="#main">{{Skip to content||跳到主要內容}}</a>
+
+<header class="bar">
+  <a class="brand" href="./"><img src="{{||../}}images/icon.png" alt="" width="32" height="32">Markway</a>
+  <nav aria-label="{{Main||主選單}}">
+    <a class="wide" href="#features">{{Features||功能}}</a>
+    <a class="wide" href="#examples">{{Examples||範例}}</a>
+    <a class="wide" href="#install">{{Install||安裝}}</a>
+    <a href="https://github.com/sz9751210/markway">GitHub</a>
+    <a href="{{zh-TW/||../}}" lang="{{zh-Hant||en}}" hreflang="{{zh-Hant||en}}">{{中文||English}}</a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <h1>{{Your bookmarks know which <em>browser</em> to use.||每個書籤，都用<em>對的瀏覽器</em>開啟。}}</h1>
+    <p class="lead">{{Markway is a Mac app that opens work links in your work browser and personal links in your own, each with the right account signed in.||Markway 是一款 Mac app。公司的連結用公司的瀏覽器開，個人的連結用自己的開，登入的帳號也不會弄錯。}}</p>
+    <p class="actions">
+      <a class="button" href="https://github.com/sz9751210/markway/releases/latest">{{Download for Mac||下載 Mac 版}}</a>
+      <a class="quiet" href="https://github.com/sz9751210/markway">{{View the source||查看原始碼}}</a>
+    </p>
+    <p class="fine">{{Free and open source. macOS 13 or later, Apple silicon and Intel.||免費、開放原始碼。需要 macOS 13 以上，支援 Apple 晶片和 Intel。}}</p>
+  </section>
+
+  <section class="demo" aria-label="{{Try it: switch workspaces and open a bookmark||試試看：切換工作區並開啟書籤}}">
+    <div class="app">
+      <div class="side">
+        <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+        <p>{{Workspaces||工作區}}</p>
+        <div role="group" aria-label="{{Workspaces||工作區}}">
+          <button type="button" data-choose="personal" aria-pressed="false">{{Personal||個人}}</button>
+          <button type="button" data-choose="work" aria-pressed="true">{{Work||公司}}</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="head">
+          <strong data-for="personal">{{Personal||個人}}</strong>
+          <strong data-for="work">{{Work||公司}}</strong>
+          <span class="chip" data-for="personal">Chrome</span>
+          <span class="chip" data-for="work">Edge</span>
+        </div>
+        <ul data-for="personal">
+          <li><button type="button" data-url="youtube.com"><b style="--c:#e5322d">Y</b>YouTube</button></li>
+          <li><button type="button" data-url="open.spotify.com"><b style="--c:#1a9c4b">S</b>Spotify</button></li>
+        </ul>
+        <ul data-for="work">
+          <li><button type="button" data-url="github.com"><b style="--c:#24292f">G</b>GitHub</button></li>
+          <li><button type="button" data-url="acme.example.com"><b style="--c:#6b4fd8">A</b>{{Company wiki||公司知識庫}}</button></li>
+        </ul>
+        <p class="shared">{{Shared||共用}}</p>
+        <ul>
+          <li><button type="button" data-url="calendar.google.com"><b style="--c:#2f6fde">C</b>{{Google Calendar||Google 日曆}}</button></li>
+          <li><button type="button" data-url="mail.google.com"><b style="--c:#d8453a">M</b>Gmail</button></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="path" aria-hidden="true"></div>
+
+    <div class="browser" aria-live="polite">
+      <div class="tabs">
+        <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+        <span data-for="personal">Chrome</span><span data-for="work">Edge</span>
+      </div>
+      <div class="address"><span id="address">calendar.google.com</span></div>
+      <div class="page">
+        <div class="ribbon" aria-hidden="true"></div>
+        <p id="opened" class="opened">{{Google Calendar||Google 日曆}}</p>
+        <p class="account" data-for="personal">{{Signed in as you||登入的是你自己的帳號}}<br><span>me@home.example</span></p>
+        <p class="account" data-for="work">{{Signed in with your work account||登入的是公司帳號}}<br><span>me@acme.example</span></p>
+      </div>
+    </div>
+    <p class="hint">{{Try it: switch between Personal and Work. Google Calendar is one bookmark, but the browser and account change with the workspace.||試試看：切換「個人」和「公司」。Google 日曆只有一個書籤，瀏覽器和帳號會跟著工作區改變。}}</p>
+  </section>
+
+  <section id="features" class="rows">
+    <div class="row">
+      <div>
+        <h2>{{Find it from any app||在任何 app 都找得到}}</h2>
+        <p>{{Press <kbd>⌃⌘B</kbd>, type a few letters and press <kbd>Enter</kbd>. Every result says which browser it will open in.||按 <kbd>⌃⌘B</kbd>，輸入幾個字，再按 <kbd>Enter</kbd> 就開啟。每筆結果都會標示用哪個瀏覽器開。}}</p>
+        <p>{{Titles, addresses, descriptions and tags are all searched, in every workspace.||名稱、網址、說明和標籤都能搜尋，而且涵蓋所有工作區。}}</p>
+      </div>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="{{||../}}images/{{||zh-TW/}}search-dark.png">
+        <img src="{{||../}}images/{{||zh-TW/}}search.png" width="1520" height="880" loading="lazy" alt="{{Search window listing Google bookmarks, each with its workspace and browser||搜尋視窗，每筆結果都標示工作區和瀏覽器}}">
+      </picture>
+    </div>
+    <div class="row flip">
+      <div>
+        <h2>{{Save a page without an extension||不裝擴充功能也能收藏}}</h2>
+        <p>{{Press <kbd>⌃⇧⌘B</kbd> in your browser. The title and address are filled in, so you only choose a workspace and tags.||在瀏覽器按 <kbd>⌃⇧⌘B</kbd>，名稱和網址會自動帶入，只要選工作區和標籤。}}</p>
+        <p>{{Already saved it? Markway tells you. In Firefox, copy the address first.||已經存過的網址會提醒你。使用 Firefox 時，要先複製網址。}}</p>
+      </div>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="{{||../}}images/{{||zh-TW/}}quick-save-dark.png">
+        <img src="{{||../}}images/{{||zh-TW/}}quick-save.png" width="@QW@" height="@QH@" loading="lazy" alt="{{Quick save window with title, address, workspace and tags||收藏視窗，有名稱、網址、工作區和標籤}}">
+      </picture>
+    </div>
+  </section>
+
+  <section id="examples" class="examples">
+    <h2>{{Start from a ready-made page||從現成的頁面開始}}</h2>
+    <p class="lead">{{Eight examples come with folders, icons and popular sites. Keep what you use and delete the rest.||內建 8 種範例，已經分好資料夾、配好圖示、放好常用網站。留下要用的，其他刪掉就好。}}</p>
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="{{||../}}images/{{||zh-TW/}}start-page-dark.png">
+      <img src="{{||../}}images/{{||zh-TW/}}start-page.png" width="2040" height="1640" loading="lazy" alt="{{The Start Page example, with everyday sites, news, social and media as a grid of icons||「每日導航」範例，以格狀圖示排列常用、新聞、社群和影音網站}}">
+    </picture>
+    <dl class="list">
+      <div><dt>{{Start Page||每日導航}}</dt><dd>{{Search, mail, maps, news and shopping||搜尋、信箱、地圖、新聞、購物}}</dd></div>
+      <div><dt>{{AI Tools||AI 工具}}</dt><dd>{{Chat, research, images and models||對話、研究、圖片、模型}}</dd></div>
+      <div><dt>{{Developer||開發者}}</dt><dd>{{Code, docs, cloud consoles and packages||程式碼、文件、雲端主控台、套件}}</dd></div>
+      <div><dt>{{Designer||設計師}}</dt><dd>{{Tools, inspiration, photos and fonts||設計工具、靈感、圖片、字型}}</dd></div>
+      <div><dt>{{Learning||學習}}</dt><dd>{{Courses, research, languages and writing||課程、查資料、語言、寫作}}</dd></div>
+      <div><dt>{{Entertainment||影音娛樂}}</dt><dd>{{Video, music, games and reviews||影片、音樂、遊戲、評分}}</dd></div>
+      <div><dt>{{Travel Planning||旅行規劃}}</dt><dd>{{Flights, stays, maps and activities||機票、住宿、地圖、景點}}</dd></div>
+      <div><dt>{{Team Portal||團隊入口}}</dt><dd>{{Placeholders for your internal systems||內部系統的範例，換成你們的網址}}</dd></div>
+    </dl>
+  </section>
+
+  <section class="more">
+    <h2>{{Made for a lot of bookmarks||書籤再多也管得住}}</h2>
+    <dl class="list">
+      <div><dt>{{Tags inside tags||階層式標籤}}</dt><dd>{{<code>dev/web</code> sits under <code>dev</code>. Click <code>dev</code> to see both.||<code>開發/前端</code> 在 <code>開發</code> 底下，點 <code>開發</code> 會包含所有子標籤。}}</dd></div>
+      <div><dt>{{Workspace groups||工作區分組}}</dt><dd>{{Collapse and drag them, or jump to a workspace with <kbd>⌘K</kbd>.||可以收合和拖曳，也能按 <kbd>⌘K</kbd> 直接跳過去。}}</dd></div>
+      <div><dt>{{Duplicates and dead links||重複和失效的連結}}</dt><dd>{{Find them in one place and choose what to remove.||集中列出來，由你決定要刪哪些。}}</dd></div>
+      <div><dt>{{Undo||還原}}</dt><dd>{{<kbd>⌘Z</kbd> brings back what you deleted, moved or renamed.||刪錯、移錯、改錯，按 <kbd>⌘Z</kbd> 就回來。}}</dd></div>
+      <div><dt>{{Direct import||直接匯入}}</dt><dd>{{Reads Chrome, Edge, Vivaldi and Brave bookmarks without changing them. Others import from an HTML file.||直接讀取 Chrome、Edge、Vivaldi、Brave 的書籤，不會更動原本的內容。其他瀏覽器可用 HTML 檔匯入。}}</dd></div>
+      <div><dt>{{Sync between Macs||多台 Mac 同步}}</dt><dd>{{Through iCloud Drive or another synced folder. You choose which workspaces take part.||透過 iCloud 雲碟或其他同步資料夾，並可選擇要同步哪些工作區。}}</dd></div>
+      <div><dt>{{Lists or a grid||清單或格狀}}</dt><dd>{{Each workspace keeps its own layout, with over 1,000 symbols and every emoji as icons.||每個工作區各自記住顯示方式，還有 1,000 多個圖示和所有表情符號可用。}}</dd></div>
+      <div><dt>{{Backup and export||備份與匯出}}</dt><dd>{{A full backup for another Mac, or HTML for any browser.||建立完整備份搬到另一台 Mac，或匯出成各瀏覽器通用的 HTML。}}</dd></div>
+    </dl>
+  </section>
+
+  <section class="privacy">
+    <h2>{{Your bookmarks stay on your Mac||書籤留在你的 Mac 上}}</h2>
+    <p>{{They are kept in one file on your Mac. There is no account and no tracking, and nothing is synced unless you turn it on.||所有書籤存在你 Mac 上的一個檔案。不需要帳號、沒有追蹤，也不會同步，除非你自己開啟。}}</p>
+    <p>{{Markway contacts bookmarked sites for their icons and titles. If a site has no icon, it asks Google’s icon service about that domain. Update checks contact GitHub and never send bookmarks.||Markway 會連到書籤的網站取得圖示和名稱；網站沒有圖示時，會用網域向 Google 的圖示服務查詢。檢查更新時會連到 GitHub，但不會傳送書籤。}}</p>
+  </section>
+
+  <section id="install" class="install">
+    <h2>{{Install||安裝}}</h2>
+    <ol>
+      <li><h3>{{Download||下載}}</h3><p>{{Get the <code>.dmg</code> file from the <a href="https://github.com/sz9751210/markway/releases/latest">latest release</a>.||到<a href="https://github.com/sz9751210/markway/releases/latest">最新版本</a>下載 <code>.dmg</code> 檔。}}</p></li>
+      <li><h3>{{Drag||拖曳}}</h3><p>{{Open it and drag Markway to Applications.||打開後，把 Markway 拖到「應用程式」。}}</p></li>
+      <li><h3>{{Allow it once||允許一次}}</h3><p>{{macOS blocks the first launch, because Apple has not notarized Markway. Open it once, then go to System Settings → Privacy &amp; Security and click <b>Open Anyway</b>.||Markway 沒有經過 Apple 公證，第一次打開會被 macOS 擋下。請先打開一次，再到「系統設定」→「隱私權與安全性」按<b>「強制打開」</b>。}}</p></li>
+    </ol>
+    <p>{{After that, Markway updates itself from inside the app and checks the signature of every update.||之後就能直接在 app 裡更新，每次更新都會驗證簽章。}}</p>
+  </section>
+
+  <section class="faq">
+    <h2>{{Questions||常見問題}}</h2>
+    <details><summary>{{Which browsers can it open?||可以用哪些瀏覽器開啟？}}</summary><p>{{Chrome, Edge, Vivaldi, Brave, Chromium, Firefox and Safari. You can choose a profile in all of them except Safari.||Chrome、Edge、Vivaldi、Brave、Chromium、Firefox 和 Safari。除了 Safari，都可以指定設定檔。}}</p></details>
+    <details><summary>{{Do I have to make it my default browser?||需要設成預設瀏覽器嗎？}}</summary><p>{{No. It only decides how the bookmarks you open from Markway are opened.||不用。它只決定從 Markway 開啟的書籤要用哪個瀏覽器。}}</p></details>
+    <details><summary>{{Does it change the bookmarks in my browser?||會更動瀏覽器裡的書籤嗎？}}</summary><p>{{No. Import only reads them, and later changes on either side are not synced.||不會。匯入只會讀取，之後兩邊的修改也不會互相同步。}}</p></details>
+    <details><summary>{{Is there an iPhone or Windows version?||有 iPhone 或 Windows 版嗎？}}</summary><p>{{No, Markway only runs on the Mac.||沒有，Markway 只支援 Mac。}}</p></details>
+  </section>
+
+  <section class="close">
+    <h2>{{Stop landing in the wrong account.||不再開到錯的帳號。}}</h2>
+    <a class="button" href="https://github.com/sz9751210/markway/releases/latest">{{Download for Mac||下載 Mac 版}}</a>
+  </section>
+</main>
+
+<footer>
+  <p>{{Markway is open source under the <a href="https://github.com/sz9751210/markway/blob/main/LICENSE">MIT license</a> and based on <a href="https://github.com/Geek-1001/arcmark">Arcmark</a>.||Markway 以 <a href="https://github.com/sz9751210/markway/blob/main/LICENSE">MIT 授權</a>開放原始碼，並以 <a href="https://github.com/Geek-1001/arcmark">Arcmark</a> 為基礎。}}</p>
+  <p><a href="https://github.com/sz9751210/markway/issues">{{Report a problem||回報問題}}</a> · <a href="https://github.com/sz9751210/markway/releases">{{All versions||所有版本}}</a></p>
+  <p class="fine">{{Browser and site names belong to their owners, who are not affiliated with Markway.||瀏覽器和網站名稱屬於各自的擁有者，與 Markway 無關。}}</p>
+</footer>
+</body>
+</html>

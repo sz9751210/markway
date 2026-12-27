@@ -2,7 +2,7 @@
   <img src="./Resources/AppIcon.png" alt="Markway 圖標" width="128" />
   <h1>Markway</h1>
   <p><b>讓每個書籤走對的路：公司開公司的瀏覽器，個人開個人的。macOS 原生、開源的書籤管理工具。</b></p>
-  <p><a href="README.md">English</a> · 繁體中文</p>
+  <p><a href="https://sz9751210.github.io/markway/zh-TW/">網站</a> · <a href="README.md">English</a> · 繁體中文</p>
   <a href="https://github.com/sz9751210/markway/stargazers"><img src="https://img.shields.io/github/stars/sz9751210/markway?style=flat-square" alt="Stars"></a>
   <img src="https://img.shields.io/badge/macOS-13%2B-black?style=flat-square&logo=apple" alt="macOS 13+">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square" alt="License"></a>
