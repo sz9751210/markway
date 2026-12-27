@@ -9,6 +9,7 @@ final class DataStore {
     private var hasBackedUpThisSession = false
     /// True when data.json exists but could not be read, so it must not be replaced without a user action.
     private(set) var didFailToLoad = false
+    private(set) var didFailToSave = false
     private let backupKeepCount = 10
     private let backupTimestampFormatter: DateFormatter = {
         let formatter = DateFormatter()
@@ -69,7 +70,9 @@ final class DataStore {
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
             let data = try encoder.encode(state)
             try data.write(to: dataURL, options: [.atomic])
+            didFailToSave = false
         } catch {
+            didFailToSave = true
             // Failing silently to avoid crashing; this can be surfaced later in a UI.
         }
     }
@@ -129,6 +132,19 @@ final class DataStore {
     func saveBeforeRestore(_ data: Data) throws {
         let name = "before-restore-\(backupTimestampFormatter.string(from: Date())).json"
         try data.write(to: backupsDirectory().appendingPathComponent(name), options: [.atomic])
+    }
+
+    /// Kept apart from the automatic backups. The newest 30 stay.
+    func saveBeforeSync(_ data: Data) throws {
+        let prefix = "before-sync-"
+        let directory = backupsDirectory()
+        try data.write(to: directory.appendingPathComponent("\(prefix)\(backupTimestampFormatter.string(from: Date())).json"), options: [.atomic])
+        let names = ((try? fileManager.contentsOfDirectory(atPath: directory.path)) ?? []).filter { $0.hasPrefix(prefix) }.sorted()
+        for name in names.dropLast(30) { try? fileManager.removeItem(at: directory.appendingPathComponent(name)) }
+    }
+
+    func syncMemoryURL() -> URL {
+        baseDirectory.appendingPathComponent("sync.json")
     }
 
     private func backupsDirectory() -> URL {

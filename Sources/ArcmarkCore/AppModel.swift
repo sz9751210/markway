@@ -343,6 +343,7 @@ final class AppModel {
     /// Replaces everything with the backup, after saving the current data next to the automatic backups.
     func restore(_ backup: Backup) throws {
         try store.saveBeforeRestore(makeBackup().encoded())
+        onRestore?()
         for (id, content) in backup.notes {
             guard let id = UUID(uuidString: id) else { continue }
             try noteStorage.write(id: id, content: content)
@@ -356,6 +357,55 @@ final class AppModel {
         state.selectedWorkspaceId = staysInSettings ? nil : selected?.id
         UserDefaults.standard.set(selected?.id.uuidString, forKey: UserDefaultsKeys.lastSelectedWorkspaceId)
         persist()
+    }
+
+    // MARK: - Sync
+
+    /// Called before a backup replaces everything, which must not reach the other Macs as deletions.
+    var onRestore: (() -> Void)?
+
+    /// Grows with every change to the bookmarks or the notes.
+    var changeCount: Int { saveCount + noteStorage.writeCount }
+
+    /// False when data.json could not be read, so an empty list must not be taken for deletions.
+    var isDataLoaded: Bool { !store.didFailToLoad }
+
+    var syncMemoryURL: URL { store.syncMemoryURL() }
+
+    func backUpBeforeSync() throws {
+        try store.saveBeforeSync(makeBackup().encoded())
+    }
+
+    /// Shows the result of a sync. Saves a backup first if anything here is deleted or replaced.
+    /// `ids` maps old ids to new ones.
+    func applySync(_ new: AppState, notes: [UUID: String], ids: [UUID: UUID]) throws {
+        let oldList = SyncDocument.entries(of: state, excluding: [], noteText: { _ in "" })
+        let nextList = SyncDocument.entries(of: new, excluding: [], noteText: { _ in "" })
+        let changedNotes = notes.filter { noteStorage.read(id: $0.key) != $0.value }
+        // Nothing to show, so what can be undone stays too.
+        if oldList == nextList, changedNotes.isEmpty { return }
+        let old = Dictionary(oldList.map { ($0.id, $0.values) }, uniquingKeysWith: { first, _ in first })
+        let next = Dictionary(nextList.map { ($0.id, $0.values) }, uniquingKeysWith: { first, _ in first })
+        if old.contains(where: { next[$0.key] != $0.value }) || changedNotes.contains(where: { old[$0.key.uuidString] != nil }) {
+            try backUpBeforeSync()
+        }
+        for (id, text) in changedNotes { try noteStorage.write(id: id, content: text) }
+        for (id, values) in old where next[id] == nil && values[SyncDocument.Key.kind] == SyncDocument.Kind.note.rawValue {
+            UUID(uuidString: id).map(noteStorage.delete)
+        }
+
+        let staysInSettings = state.isSettingsSelected
+        let selected = state.selectedWorkspaceId.map { ids[$0] ?? $0 }
+        let last = UserDefaults.standard.string(forKey: UserDefaultsKeys.lastSelectedWorkspaceId).flatMap(UUID.init)
+        state = new
+        state.isSettingsSelected = staysInSettings
+        let shown = selectableWorkspaces.first { $0.id == selected } ?? state.workspaces.first
+        state.selectedWorkspaceId = staysInSettings ? nil : shown?.id
+        if let last, let moved = ids[last] { UserDefaults.standard.set(moved.uuidString, forKey: UserDefaultsKeys.lastSelectedWorkspaceId) }
+        // Going back to a state from before would delete what came from the other Macs.
+        history = UndoHistory()
+        persist()
+        if store.didFailToSave { throw CocoaError(.fileWriteUnknown) }
     }
 
     func reorderWorkspace(id: UUID, toIndex: Int) {

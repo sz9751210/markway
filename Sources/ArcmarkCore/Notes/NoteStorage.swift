@@ -3,6 +3,7 @@ import Foundation
 final class NoteStorage {
     private let store: DataStore
     private let fileManager = FileManager.default
+    private(set) var writeCount = 0
 
     init(store: DataStore) {
         self.store = store
@@ -17,6 +18,7 @@ final class NoteStorage {
     func write(id: UUID, content: String) throws {
         let url = store.noteFileURL(for: id)
         try content.data(using: .utf8)?.write(to: url, options: [.atomic])
+        writeCount += 1
     }
 
     func delete(id: UUID) {

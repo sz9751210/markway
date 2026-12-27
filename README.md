@@ -35,8 +35,9 @@ In Markway, each **workspace** has its own browser and profile. Click a bookmark
 - **Undo**: `⌘Z` brings back deleted, moved or renamed bookmarks
 - **Direct import**: reads bookmarks from Chromium browsers without changing them
 - **Export and backup**: HTML for any browser, or a full backup to move to another Mac
+- **Sync between Macs**: through iCloud Drive or any synced folder, and you choose which workspaces take part
 - **English and Traditional Chinese**: follows your system language, or choose one in Settings
-- **Your data stays on your Mac**: one JSON file, no account, no tracking
+- **Your data stays on your Mac**: one JSON file, no account, no tracking, and nothing is synced unless you turn it on
 
 <table>
   <tr>
@@ -144,6 +145,18 @@ Both are in **Settings → Export and backup**.
 
 HTML import reads tags too, if the file has them.
 
+### Sync between Macs
+
+Go to **Settings → Sync between Macs → Start Syncing…** on each Mac and choose the same folder, such as iCloud Drive.
+
+- Changes made on two Macs are combined. If both changed the same thing, the newest change wins
+- Bookmarks, folders, tags, notes, workspaces and shared bookmarks sync. Browsers, profiles, shortcuts and scheduled links stay on each Mac
+- Workspaces you uncheck are never put in the folder. Workspaces with the same name are combined
+- Before a sync replaces or deletes anything on a Mac, a backup is saved in its `Backups` folder
+- Changes that arrive from another Mac clear the undo steps
+
+Do not put Markway's own data folder in iCloud Drive. Two Macs would overwrite each other's bookmarks.
+
 ### Keyboard shortcuts
 
 | Shortcut | Action |
@@ -173,12 +186,13 @@ HTML import reads tags too, if the file has them.
 - Bookmarks are stored in `~/Library/Application Support/Markway/data.json`. The 10 most recent automatic backups are in the `Backups` folder next to it
 - Markway contacts bookmarked sites to get their icons and titles. If a site has no icon, it asks Google's icon service about that domain
 - The dead link check contacts every bookmarked site when you start it, without your sign-ins
+- With sync on, the workspaces you chose are stored in the folder you chose, compressed but not encrypted by Markway
 - Update checks contact GitHub and never send bookmarks
 
 ## FAQ
 
 **Does it sync between devices or with my phone?**
-No. Markway is a Mac app that keeps its data on your Mac.
+Between Macs, yes, through a synced folder such as iCloud Drive. There is no phone app.
 
 **Does it change the bookmarks in my browser?**
 No. Import only reads them. Later changes on either side are not synced.

@@ -19,6 +19,8 @@
   const statusEl = document.getElementById("status");
   const titleEl = document.getElementById("note-title");
 
+  // Whether something typed here has not been saved yet.
+  let unsaved = false;
   let saveTimer = null;
   let lastSavedAt = null;
   let savedTickerTimer = null;
@@ -175,11 +177,12 @@
   async function saveNote() {
     if (!noteId || noteDeleted || serverDisconnected) return;
     setStatus(tr("儲存中…", "Saving…"));
+    const content = getContent();
     try {
       const response = await fetch(`/api/notes/${noteId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content: getContent() }),
+        body: JSON.stringify({ content }),
         cache: "no-store"
       });
       if (response.status === 404) {
@@ -191,6 +194,7 @@
         setStatus(tr(`儲存失敗 (${response.status})`, `Could not save (${response.status})`));
         return;
       }
+      if (content === getContent()) unsaved = false;
       lastSavedAt = Date.now();
       setStatus(tr("已儲存", "Saved"));
       scheduleSavedTicker();
@@ -199,8 +203,26 @@
     }
   }
 
+  // Another Mac may have changed the note. Without this, typing here would save the old text over it.
+  async function refreshIfIdle() {
+    if (!noteId || noteDeleted || serverDisconnected || unsaved || document.hidden) return;
+    try {
+      const response = await fetch(`/api/notes/${noteId}`, { cache: "no-store" });
+      if (!response.ok) return;
+      const data = await response.json();
+      if (unsaved || (data.content || "") === getContent()) return;
+      setContent(data.content || "");
+      serverTitle = data.title || "";
+      refreshTitle();
+      if (!previewPane.hidden) showPreview();
+    } catch (err) {
+      // The next save shows that the editor is disconnected.
+    }
+  }
+
   function scheduleSave() {
     if (noteDeleted || serverDisconnected) return;
+    unsaved = true;
     if (saveTimer) clearTimeout(saveTimer);
     setStatus(tr("編輯中…", "Editing…"));
     saveTimer = setTimeout(saveNote, 500);
@@ -278,4 +300,6 @@
   });
 
   loadNote();
+  window.addEventListener("focus", refreshIfIdle);
+  setInterval(refreshIfIdle, 5000);
 })();

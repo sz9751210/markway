@@ -19,6 +19,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
     private var searchPanel: SearchPanelController?
     private var cleanup: CleanupWindowController?
     private var capturePanel: CapturePanelController?
+    private var sync: SyncService?
     private var agentEndpointFileURL: URL?
 
     // Attachment state
@@ -101,6 +102,11 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
             DispatchQueue.main.async { [weak self] in self?.applyAppearance() }
         }
         setupScheduler(model: model)
+        let sync = SyncService(model: model)
+        sync.isBusy = { [weak self] in self?.mainViewController?.isEditingOtherText == true }
+        self.sync = sync
+        mainViewController.sync = sync
+        sync.run()
         guard !openedAtLogin else { return }
         NSApp.activate(ignoringOtherApps: true)
         if TutorialWindowController.shouldShowAtLaunch {
@@ -144,6 +150,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         let frame = window.frame
         let controller = MainViewController(model: old.model)
         controller.updater = updater
+        controller.sync = sync
         controller.noteServer = noteServer
         mainViewController = controller
         window.contentViewController = controller
@@ -213,6 +220,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
     }
 
     @objc private func handleSchedulerWakeOrActivate() {
+        sync?.syncNow()
         guard let scheduler, let model = mainViewController?.model else { return }
         scheduler.sync(with: model.allScheduledLinks())
     }
@@ -221,6 +229,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         if let window, !isAttachmentMode {
             saveWindowFrame(window)
         }
+        sync?.finishBeforeQuitting()
         noteServer?.stop()
         if let agentEndpointFileURL {
             try? FileManager.default.removeItem(at: agentEndpointFileURL)

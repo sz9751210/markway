@@ -4,6 +4,9 @@ import AppKit
 final class MainViewController: NSViewController {
     let model: AppModel
     var noteServer: NoteServer?
+    var sync: SyncService? {
+        didSet { settingsViewController.sync = sync }
+    }
     var updater: AppUpdater? {
         didSet { settingsViewController.updater = updater }
     }

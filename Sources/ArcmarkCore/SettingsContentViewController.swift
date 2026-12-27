@@ -62,6 +62,18 @@ final class SettingsContentViewController: NSViewController {
     private let restoreButton = SettingsActionButton(title: tr("從備份還原…", "Restore from a Backup…"), symbol: "clock.arrow.circlepath")
     private let exportStatusLabel = NSTextField(wrappingLabelWithString: tr("匯出的 HTML 檔可以匯入其他瀏覽器。完整備份還包含筆記、標籤、顏色和瀏覽器設定。", "HTML files can be imported into other browsers. A full backup also has notes, tags, colors and browser choices."))
     private let checkForUpdatesButton = SettingsActionButton(title: tr("檢查更新…", "Check for Updates…"), symbol: "arrow.triangle.2.circlepath")
+    // Sync section
+    private let startSyncButton = SettingsActionButton(title: tr("開始同步…", "Start Syncing…"), symbol: "arrow.triangle.2.circlepath.icloud")
+    private let syncNowButton = SettingsActionButton(title: tr("立即同步", "Sync Now"), symbol: "arrow.clockwise")
+    private let syncWorkspacesButton = SettingsActionButton(title: tr("選擇要同步的工作區…", "Choose Workspaces to Sync…"), symbol: "checklist")
+    private let stopSyncButton = SettingsActionButton(title: tr("停止同步…", "Stop Syncing…"), symbol: "xmark.circle")
+    private let syncStatusLabel = NSTextField(wrappingLabelWithString: "")
+    var sync: SyncService? {
+        didSet {
+            sync?.onStatusChange = { [weak self] in self?.updateSyncStatus() }
+            updateSyncStatus()
+        }
+    }
     var updater: AppUpdater? {
         didSet { checkForUpdatesButton.setRowHidden(updater == nil) }
     }
@@ -199,6 +211,8 @@ final class SettingsContentViewController: NSViewController {
             (browserImportButton, #selector(importFromInstalledBrowser)), (importButton, #selector(importFromArc)),
             (chromeImportButton, #selector(importFromChrome)), (exportButton, #selector(exportHTML)),
             (cleanupButton, #selector(openCleanup)), (backupButton, #selector(saveBackup)), (restoreButton, #selector(restoreBackup)),
+            (startSyncButton, #selector(startSync)), (syncNowButton, #selector(syncNow)),
+            (syncWorkspacesButton, #selector(chooseSyncedWorkspaces)), (stopSyncButton, #selector(stopSync)),
             (checkForUpdatesButton, #selector(checkForUpdates))
         ] {
             button.target = self
@@ -233,7 +247,7 @@ final class SettingsContentViewController: NSViewController {
         chromeHelpButton.action = #selector(openChromeExportInstructions)
         let helpRow = NSStackView(views: [chromeHelpIcon, chromeHelpButton])
         helpRow.spacing = 4
-        for label in [importStatusLabel, exportStatusLabel] {
+        for label in [importStatusLabel, exportStatusLabel, syncStatusLabel] {
             label.font = .systemFont(ofSize: 12)
             label.textColor = sectionHeaderColor
             label.maximumNumberOfLines = 0
@@ -258,6 +272,7 @@ final class SettingsContentViewController: NSViewController {
             SettingsSection(tr("快捷鍵與顯示", "Shortcuts and display"), rows: [shortcutRecorder, searchShortcutRecorder, captureShortcutRecorder, loginToggle, collapseToggle, tooltipsToggle, swipeToSwitchToggle]),
             SettingsSection(tr("管理工作區", "Manage workspaces"), rows: [workspaceCollectionView]),
             SettingsSection(tr("預設瀏覽器", "Default browser"), rows: [browserRow]),
+            SettingsSection(tr("在多台 Mac 之間同步", "Sync between Macs"), rows: [startSyncButton, syncNowButton, syncWorkspacesButton, stopSyncButton], footer: syncStatusLabel),
             SettingsSection(tr("匯入", "Import"), rows: [browserImportButton, importButton, chromeImportButton], footer: importFooter),
             SettingsSection(tr("整理", "Clean up"), rows: [cleanupButton]),
             SettingsSection(tr("匯出與備份", "Export and backup"), rows: [exportButton, backupButton, restoreButton], footer: exportStatusLabel),
@@ -265,6 +280,7 @@ final class SettingsContentViewController: NSViewController {
             SettingsSection(tr("版本", "Version"), rows: [versionLabel, checkForUpdatesButton])
         ]
         checkForUpdatesButton.setRowHidden(updater == nil)
+        updateSyncStatus()
         let stack = NSStackView(views: sections)
         stack.orientation = .vertical
         stack.alignment = .leading
@@ -310,6 +326,13 @@ final class SettingsContentViewController: NSViewController {
               let choice = AppLanguage.Choice(rawValue: id), choice != AppLanguage.choice else { return }
         updateAppearance(of: languagePopup)
         AppLanguage.choice = choice
+    }
+
+    func updateSyncStatus() {
+        let isOn = sync?.isOn == true
+        startSyncButton.setRowHidden(isOn)
+        [syncNowButton, syncWorkspacesButton, stopSyncButton].forEach { $0.setRowHidden(!isOn) }
+        syncStatusLabel.stringValue = Self.syncText(sync)
     }
 
     private func loadPreferences() {
@@ -596,7 +619,11 @@ final class SettingsContentViewController: NSViewController {
 
     @objc private func restoreBackup() {
         guard let appModel else { return }
+        let wasSyncing = sync?.isOn == true
         showExportStatus(ExportPanel.restoreBackup(into: appModel))
+        if wasSyncing, sync?.isOn == false {
+            exportStatusLabel.stringValue += "\n" + tr("這台 Mac 已停止同步，其他 Mac 不受影響。", "This Mac stopped syncing. Other Macs are not affected.")
+        }
         reloadWorkspaces()
     }
 
