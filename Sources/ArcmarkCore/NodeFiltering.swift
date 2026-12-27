@@ -1,6 +1,6 @@
 import Foundation
 
-/// A parsed search. `#word` terms match the start of a tag or of any level in it; every other word must be in the title, URL or a tag.
+/// A parsed search. `#word` terms match the start of a tag or of any level in it; every other word must be in the title, URL, description or a tag.
 struct NodeQuery {
     let words: [String]
     let tagPrefixes: [String]
@@ -30,7 +30,7 @@ struct NodeQuery {
         let tags = link.tags.map { $0.lowercased() }
         guard pickedTags.allSatisfy({ picked in tags.contains { $0 == picked || Tags.isBelow($0, picked) } }) else { return false }
         guard tagPrefixes.allSatisfy({ prefix in tags.contains { $0.hasPrefix(prefix) || $0.contains("/" + prefix) } }) else { return false }
-        let fields = [link.title.lowercased(), link.url.lowercased()] + tags
+        let fields = [link.title.lowercased(), link.url.lowercased(), link.details.lowercased()] + tags
         return words.allSatisfy { word in fields.contains { $0.contains(word) } }
     }
 

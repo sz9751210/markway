@@ -112,11 +112,23 @@ final class ChromeImportService: Sendable {
         let topLevelFolderNames: Set<String> = ["Bookmarks bar", "Other bookmarks", "Mobile bookmarks", "Bookmarks Bar",
                                                "書籤列", "其他書籤", "行動裝置書籤"]
 
+        /// Whether a description can follow, which belongs to the link just read.
+        var canDescribe = false
+
         let lines = content.components(separatedBy: .newlines)
 
         for line in lines {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
             let range = NSRange(trimmed.startIndex..., in: trimmed)
+
+            // A description: <DD>text, below its link
+            if canDescribe, trimmed.uppercased().hasPrefix("<DD>"), case .link(var link)? = stack[stack.count - 1].last {
+                link.details = decodeHTMLEntities(String(trimmed.dropFirst(4))).trimmingCharacters(in: .whitespaces)
+                stack[stack.count - 1][stack[stack.count - 1].count - 1] = .link(link)
+                canDescribe = false
+                continue
+            }
+            if !trimmed.isEmpty { canDescribe = false }
 
             // Check for folder header: <DT><H3...>Name</H3>
             if let folderMatch = folderPattern.firstMatch(in: trimmed, range: range) {
@@ -157,6 +169,7 @@ final class ChromeImportService: Sendable {
                     tags: Tags.normalize(tags.components(separatedBy: ","))
                 )
                 stack[stack.count - 1].append(.link(link))
+                canDescribe = true
                 continue
             }
 

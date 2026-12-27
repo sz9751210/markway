@@ -145,13 +145,13 @@ final class TutorialWindowController: NSWindowController {
 
             標籤可以用「/」分層，例如「影音/影片」。點「影音」會包含底下所有標籤，並展開下一層。
 
-            要修改標籤，在書籤上按右鍵 →「編輯標籤…」。
+            要修改標籤，在書籤上按右鍵 →「編輯…」。
             """, """
             Click a tag on the left, or below the search field, to list only the bookmarks that have it.
 
             Tags can have levels separated by “/”, such as “media/video”. Clicking “media” includes everything below it and shows the next level.
 
-            To change tags, right-click a bookmark → “Edit Tags…”.
+            To change tags, right-click a bookmark → “Edit…”.
             """)
         case .browsers:
             titleLabel.stringValue = tr("每個工作區用不同的瀏覽器", "A browser for each workspace")

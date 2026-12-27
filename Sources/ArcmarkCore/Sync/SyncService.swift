@@ -15,6 +15,8 @@ final class SyncService {
         /// Set until the bookmarks that were here before are combined with those of the other Macs.
         var needsJoin = true
         var document = SyncDocument()
+        /// Missing in what a version without descriptions saved.
+        var knowsDetails: Bool? = true
     }
 
     /// The contents of one Mac's file.
@@ -88,6 +90,11 @@ final class SyncService {
                 saved.device = UUID().uuidString
                 saved.needsJoin = true
                 saved.document = SyncDocument()
+            }
+            if saved.knowsDetails != true {
+                // That version passed descriptions on without showing them. Their absence here is not a change.
+                saved.document.forget(value: SyncDocument.Key.details)
+                saved.knowsDetails = true
             }
             memory = saved
             clock = saved.document.latestTime

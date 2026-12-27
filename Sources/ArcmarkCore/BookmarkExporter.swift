@@ -35,6 +35,7 @@ enum BookmarkExporter {
                 // Firefox and Raindrop read TAGS; other browsers ignore it.
                 let tags = link.tags.isEmpty ? "" : " TAGS=\"\(escape(link.tags.joined(separator: ",")))\""
                 lines.append("\(indent)<DT><A HREF=\"\(escape(link.url))\"\(tags)>\(escape(link.title))</A>")
+                if !link.details.isEmpty { lines.append("\(indent)<DD>\(escape(link.details))") }
             case .folder(let folder):
                 lines.append("\(indent)<DT><H3>\(escape(folder.name))</H3>")
                 lines.append("\(indent)<DL><p>")

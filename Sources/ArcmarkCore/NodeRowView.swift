@@ -209,10 +209,11 @@ final class NodeRowView: BaseView {
                    scheduleBadgeBackgroundColor: NSColor? = nil,
                    tooltipURL: String? = nil,
                    tags: [String] = [],
+                   details: String = "",
                    folder: (count: Int, isExpanded: Bool)? = nil) {
         tooltipShowTask?.cancel()
         tooltipShowTask = nil
-        self.tooltipURL = tooltipURL
+        self.tooltipURL = tooltipURL.map { details.isEmpty ? $0 : $0 + "\n" + details }
         self.metrics = metrics
         setTile(metrics.isTile)
         self.isSelected = isSelected
@@ -220,8 +221,10 @@ final class NodeRowView: BaseView {
         self.scheduleBadgeBackgroundColor = scheduleBadgeBackgroundColor
         tagsView.tags = RowDetail.tags.isShown ? tags : []
         let host = tooltipURL.flatMap { URL(string: $0)?.host } ?? ""
-        domainLabel.stringValue = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
-        hasDomain = RowDetail.address.isShown && !domainLabel.stringValue.isEmpty
+        let shown = [RowDetail.address.isShown ? (host.hasPrefix("www.") ? String(host.dropFirst(4)) : host) : "",
+                     RowDetail.details.isShown ? details : ""]
+        domainLabel.stringValue = shown.filter { !$0.isEmpty }.joined(separator: " · ")
+        hasDomain = !domainLabel.stringValue.isEmpty
         setFolder(folder)
         configureClockBadge()
         updateVisualState()
@@ -239,8 +242,9 @@ final class NodeRowView: BaseView {
         tileTitle.font = titleFont
         tileTitle.textColor = metrics.titleColor
         updateTileTitle()
-        // The address tooltip takes its place when that is on.
-        toolTip = metrics.isTile && !UserDefaults.standard.bool(forKey: UserDefaultsKeys.tooltipsEnabled) ? title : nil
+        // The address tooltip, which also has the description, takes its place when that is on.
+        let tip = [metrics.isTile ? title : "", details].filter { !$0.isEmpty }.joined(separator: "\n")
+        toolTip = tip.isEmpty || UserDefaults.standard.bool(forKey: UserDefaultsKeys.tooltipsEnabled) ? nil : tip
 
         iconView.image = icon
         if let icon {

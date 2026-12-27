@@ -458,10 +458,6 @@ final class MainViewController: NSViewController {
             self?.createNoteAndBeginRename(parentId: parentId)
         }
 
-        nodeListViewController.onLinkUrlEdited = { [weak self] nodeId, newUrl in
-            self?.model.updateLinkUrl(id: nodeId, newUrl: newUrl)
-        }
-
         nodeListViewController.onOpenFolderLinks = { [weak self] folderId in
             guard let self, let node = self.model.nodeById(folderId),
                   case .folder(let folder) = node else { return }
@@ -503,11 +499,11 @@ final class MainViewController: NSViewController {
             self?.model.scheduleLink(id: id, at: date)
         }
 
-        nodeListViewController.onEditTags = { [weak self] id in
+        nodeListViewController.onEditLink = { [weak self] id in
             guard let self, let link = self.linkById(id) else { return }
-            self.present(TagDialog(title: tr("「\(link.title)」的標籤", "Tags for “\(link.title)”"), message: nil, tags: link.tags, known: self.model.allTags) { [weak self] in
-                self?.model.setLinkTags(id: id, tags: $0)
-            })
+            let dialog = EditDialog(link: link, known: self.model.allTags) { [weak self] in self?.model.editLink(id: id, $0) }
+            self.present(dialog)
+            dialog.focusFirst()
         }
 
         nodeListViewController.onAddTags = { [weak self] ids in
@@ -515,13 +511,6 @@ final class MainViewController: NSViewController {
             self.present(TagDialog(title: tr("加上標籤", "Add Tags"), message: tr("會加到所有選取的連結，包括資料夾裡的連結。原有的標籤會保留。", "They are added to every selected link, including those in folders. Existing tags stay."),
                                    tags: [], known: self.model.allTags) { [weak self] in
                 self?.model.addTags($0, toNodeIds: ids)
-            })
-        }
-
-        nodeListViewController.onEditUrlRequested = { [weak self] link in
-            self?.present(TextDialog(title: tr("編輯網址", "Edit Address"), value: link.url, placeholder: "https://example.com") { [weak self] url in
-                guard url != link.url else { return }
-                self?.nodeListViewController.onLinkUrlEdited?(link.id, url)
             })
         }
 

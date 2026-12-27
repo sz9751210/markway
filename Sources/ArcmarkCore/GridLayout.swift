@@ -31,19 +31,20 @@ enum BookmarkLayout: String, CaseIterable {
 
 /// What a row in the lists shows next to a bookmark's title, in every workspace.
 enum RowDetail: String, CaseIterable {
-    case address, tags
+    case address, tags, details
 
     var title: String {
         switch self {
         case .address: return tr("網址", "Address")
         case .tags: return tr("標籤", "Tags")
+        case .details: return tr("說明", "Description")
         }
     }
 
     private var key: String { "rowDetail.\(rawValue)" }
 
     var isShown: Bool {
-        get { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
+        get { UserDefaults.standard.object(forKey: key) as? Bool ?? (self != .details) }
         nonmutating set { UserDefaults.standard.set(newValue, forKey: key) }
     }
 

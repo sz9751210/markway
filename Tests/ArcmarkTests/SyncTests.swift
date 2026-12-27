@@ -97,6 +97,42 @@ final class SyncTests: XCTestCase {
         XCTAssertEqual(outline(b.model), outline(a.model))
     }
 
+    func testDescriptionsAreSyncedAndNotRemovedByAnUpdate() async throws {
+        let (a, b, _) = try await makePair()
+        func link(_ mac: Mac) -> Link { Tags.links(in: mac.model.workspaces[0].items)[0] }
+        func edit(_ mac: Mac, _ details: String) {
+            let old = link(mac)
+            mac.model.editLink(id: old.id, .init(title: old.title, url: old.url, details: details, tags: old.tags))
+        }
+        edit(a, "from a")
+        try await settle(a, b)
+        XCTAssertEqual(link(b).details, "from a")
+        edit(b, "")
+        try await settle(b, a)
+        XCTAssertEqual(link(a).details, "")
+        edit(a, "again")
+        try await settle(a, b)
+
+        // As left behind by a version that knows nothing of descriptions.
+        for name in ["data.json", "sync.json"] {
+            let file = b.directory.appendingPathComponent(name)
+            var text = try String(contentsOf: file, encoding: .utf8)
+            if name == "sync.json" {
+                text = text.replacingOccurrences(of: ",\"knowsDetails\":true", with: "").replacingOccurrences(of: "\"knowsDetails\":true,", with: "")
+                XCTAssertFalse(text.contains("knowsDetails"))
+                XCTAssertTrue(text.contains("again"))
+            } else {
+                text = text.replacingOccurrences(of: "again", with: "")
+            }
+            try text.write(to: file, atomically: true, encoding: .utf8)
+        }
+        let updated = makeMac(b.directory)
+        XCTAssertEqual(link(updated).details, "")
+        try await settle(updated, a)
+        XCTAssertEqual(link(updated).details, "again")
+        XCTAssertEqual(link(a).details, "again")
+    }
+
     func testAddingToADeletedFolderKeepsIt() async throws {
         let (a, b, _) = try await makePair()
         let folder = a.model.addFolder(name: "F", parentId: nil)

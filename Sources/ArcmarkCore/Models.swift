@@ -165,6 +165,8 @@ struct Link: Codable, Identifiable, Equatable, Sendable {
     var customIcon: CustomIcon?
     var scheduledOpenAt: Date?
     var tags: [String] = []
+    /// A short note about it, which can be searched.
+    var details = ""
 }
 
 extension Link {
@@ -179,7 +181,8 @@ extension Link {
             faviconPath: try container.decodeIfPresent(String.self, forKey: .faviconPath),
             customIcon: try container.decodeIfPresent(CustomIcon.self, forKey: .customIcon),
             scheduledOpenAt: try container.decodeIfPresent(Date.self, forKey: .scheduledOpenAt),
-            tags: try container.decodeIfPresent([String].self, forKey: .tags) ?? []
+            tags: try container.decodeIfPresent([String].self, forKey: .tags) ?? [],
+            details: try container.decodeIfPresent(String.self, forKey: .details) ?? ""
         )
     }
 }

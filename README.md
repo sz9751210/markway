@@ -106,11 +106,11 @@ You can also click the browser name at the top right of the window. To use anoth
 
 The button to the left of the browser name switches between **List**, **Compact List** and **Grid**. In a narrow window, right-click empty space → **Layout**. Each workspace remembers its own.
 
-The same menu turns the **Address** and **Tags** next to each title on or off, for the lists of every workspace. Search results are never shown as a grid, because they need room for the address.
+The same menu turns the **Address**, **Tags** and **Description** next to each title on or off, for the lists of every workspace. Search results are never shown as a grid, because they need room for the address.
 
 ### Search
 
-`⌘F` searches titles, addresses and tags in every workspace. `⌃⌘B` does the same from any app, while Markway is running. Use `↑` `↓` to choose and `Enter` to open. In the `⌃⌘B` window, `⌥Enter` lets you pick another workspace to open with.
+`⌘F` searches titles, addresses, descriptions and tags in every workspace. `⌃⌘B` does the same from any app, while Markway is running. Use `↑` `↓` to choose and `Enter` to open. In the `⌃⌘B` window, `⌥Enter` lets you pick another workspace to open with.
 
 ```text
 #dev             tagged dev, or anything below it
@@ -121,7 +121,7 @@ The same menu turns the **Address** and **Tags** next to each title on or off, f
 
 ### Tags
 
-Right-click a bookmark → **Edit Tags…**. Select several bookmarks, or right-click a folder, to tag them together. Right-click a tag in the sidebar to rename, merge or delete it in every workspace.
+Right-click a bookmark → **Edit…** to change its title, address, description and tags in one place. The description is optional: a sentence such as “test server, reset weekly” that you can search for, and that shows when the pointer rests on the bookmark. Select several bookmarks, or right-click a folder, to tag them together. Right-click a tag in the sidebar to rename, merge or delete it in every workspace.
 
 ### Shared bookmarks
 
@@ -146,17 +146,17 @@ Both are in **Settings → Export and backup**.
 |---|---|---|
 | Use it to | move to another browser or app | move to another Mac, or restore |
 | Folders | ✓ | ✓ |
-| Tags | written, but most browsers ignore them | ✓ |
+| Tags and descriptions | written, but most browsers ignore them | ✓ |
 | Notes, colors, groups, chosen browsers | – | ✓ |
 
-HTML import reads tags too, if the file has them.
+HTML import reads tags and descriptions too, if the file has them.
 
 ### Sync between Macs
 
 Go to **Settings → Sync between Macs → Start Syncing…** on each Mac and choose the same folder, such as iCloud Drive.
 
 - Changes made on two Macs are combined. If both changed the same thing, the newest change wins
-- Bookmarks, folders, tags, notes, workspaces and shared bookmarks sync. Browsers, profiles, layouts, shortcuts and scheduled links stay on each Mac
+- Bookmarks, folders, tags, descriptions, notes, workspaces and shared bookmarks sync. Browsers, profiles, layouts, shortcuts and scheduled links stay on each Mac
 - Workspaces you uncheck are never put in the folder. Workspaces with the same name are combined
 - Before a sync replaces or deletes anything on a Mac, a backup is saved in its `Backups` folder
 - Changes that arrive from another Mac clear the undo steps

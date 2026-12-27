@@ -59,7 +59,6 @@ final class NodeListViewController: NSViewController {
     var onBulkNodesDeleted: (([UUID]) -> Void)?
     var onNewFolderRequested: ((UUID?) -> Void)?
     var onNewNoteRequested: ((UUID?) -> Void)?
-    var onLinkUrlEdited: ((UUID, String) -> Void)?
     var onOpenFolderLinks: ((UUID) -> Void)?
     var onBulkOpenLinks: (([UUID]) -> Void)?
     var onPinLink: ((UUID) -> Void)?
@@ -67,8 +66,7 @@ final class NodeListViewController: NSViewController {
     var onChangeIconRequested: ((UUID, NSView) -> Void)?
     var onLinkScheduled: ((UUID, Date) -> Void)?
     var onLinkScheduleCleared: ((UUID) -> Void)?
-    var onEditTags: ((UUID) -> Void)?
-    var onEditUrlRequested: ((Link) -> Void)?
+    var onEditLink: ((UUID) -> Void)?
     var onAddTags: (([UUID]) -> Void)?
     var onOpenLinkIn: ((UUID, BrowserTarget) -> Void)?
     var onShowWorkspace: ((UUID) -> Void)?
@@ -793,7 +791,8 @@ extension NodeListViewController: NSCollectionViewDataSource {
                 isScheduled: link.scheduledOpenAt != nil,
                 scheduleBadgeBackgroundColor: Palette.surface,
                 tooltipURL: link.url,
-                tags: link.tags
+                tags: link.tags,
+                details: link.details
             )
 
             if shouldFetch, let url = URL(string: link.url) {
@@ -1140,17 +1139,8 @@ extension NodeListViewController: NSMenuDelegate {
                 menu.addItem(NSMenuItem.separator())
             }
 
-            let rename = NSMenuItem(title: tr("重新命名…", "Rename…"), action: #selector(contextRename), keyEquivalent: "")
-            rename.target = self
-            menu.addItem(rename)
-
-            let editUrl = NSMenuItem(title: tr("編輯網址…", "Edit Address…"), action: #selector(contextEditUrl(_:)), keyEquivalent: "")
-            editUrl.target = self
-            editUrl.representedObject = node.id
-            menu.addItem(editUrl)
-
             let linkId = node.id
-            menu.addItem(ActionMenuItem(title: tr("編輯標籤…", "Edit Tags…")) { [weak self] in self?.onEditTags?(linkId) })
+            menu.addItem(ActionMenuItem(title: tr("編輯…", "Edit…")) { [weak self] in self?.onEditLink?(linkId) })
 
             let openIn = NSMenuItem(title: tr("這次改用其他瀏覽器開啟", "Open Once In"), action: nil, keyEquivalent: "")
             openIn.submenu = BrowserMenu.targets { [weak self] target in self?.onOpenLinkIn?(linkId, target) }
@@ -1231,13 +1221,6 @@ extension NodeListViewController: NSMenuDelegate {
         guard let indexPath = contextIndexPath,
               let row = row(at: indexPath) else { return }
         beginInlineRename(nodeId: row.id, indexPath: indexPath)
-    }
-
-    @objc private func contextEditUrl(_ sender: NSMenuItem) {
-        guard let nodeId = sender.representedObject as? UUID,
-              let node = findNodeById?(nodeId),
-              case .link(let link) = node else { return }
-        onEditUrlRequested?(link)
     }
 
     @objc private func contextDelete(_ sender: NSMenuItem) {

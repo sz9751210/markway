@@ -192,6 +192,19 @@ final class AppModel {
         }
     }
 
+    func editLink(id: UUID, _ entry: EditDialog.Entry) {
+        let change = beginChange(tr("編輯書籤", "Edit Bookmark")); defer { endChange(change) }
+        updateNode(id: id) { node in
+            guard case .link(var link) = node else { return }
+            if link.url != entry.url { link.faviconPath = nil }
+            link.title = entry.title
+            link.url = entry.url
+            link.details = entry.details
+            link.tags = Tags.normalize(entry.tags)
+            node = .link(link)
+        }
+    }
+
     /// Adds tags to links; folders pass them on to every link inside.
     func addTags(_ tags: [String], toNodeIds ids: [UUID]) {
         let change = beginChange(tr("加上標籤", "Add Tags")); defer { endChange(change) }
@@ -598,12 +611,17 @@ final class AppModel {
         guard !replacements.isEmpty else { return }
         let change = beginChange(tr("刪除重複的書籤", "Delete Duplicates")); defer { endChange(change) }
         let links = workspacesAndShared.flatMap { Tags.links(in: $0.items) + $0.pinnedLinks }
-        var added: [UUID: [String]] = [:]
-        for link in links { if let kept = replacements[link.id] { added[kept, default: []] += link.tags } }
+        var added: [UUID: [String]] = [:], details: [UUID: String] = [:]
+        for link in links {
+            guard let kept = replacements[link.id] else { continue }
+            added[kept, default: []] += link.tags
+            if !link.details.isEmpty, details[kept] == nil { details[kept] = link.details }
+        }
         func merged(_ link: Link) -> Link {
             guard let tags = added[link.id] else { return link }
             var link = link
             link.tags = Tags.normalize(link.tags + tags)
+            if link.details.isEmpty { link.details = details[link.id] ?? "" }
             return link
         }
         changeLinks { replacements[$0.id] == nil ? merged($0) : nil }

@@ -20,7 +20,7 @@ struct SyncDocument: Codable, Equatable {
     typealias Record = [String: SyncField]
 
     enum Key {
-        static let kind = "kind", name = "name", url = "url", tags = "tags", icon = "icon", color = "color", group = "group"
+        static let kind = "kind", name = "name", url = "url", tags = "tags", icon = "icon", details = "details", color = "color", group = "group"
         /// The folder or workspace something is in, and its place there.
         static let parent = "in", position = "pos"
         static let text = "text", deleted = "deleted"
@@ -53,7 +53,7 @@ struct SyncDocument: Codable, Equatable {
             result.append(Entry(id: id.uuidString, parent: parent, values: values.merging([Key.kind: kind.rawValue, Key.parent: parent]) { first, _ in first }))
         }
         func add(_ link: Link, in parent: String) {
-            add(link.id, .link, in: parent, [Key.name: link.title, Key.url: link.url, Key.tags: encoded(link.tags), Key.icon: encoded(link.customIcon)])
+            add(link.id, .link, in: parent, [Key.name: link.title, Key.url: link.url, Key.tags: encoded(link.tags), Key.icon: encoded(link.customIcon), Key.details: link.details])
         }
         func add(_ nodes: [Node], in parent: String) {
             for node in nodes {
@@ -109,7 +109,9 @@ struct SyncDocument: Codable, Equatable {
             var record = records[entry.id] ?? [:]
             if Self.isDeleted(record) { record = [:] }
             var changed = false
-            for (key, value) in entry.values where record[key]?.value != value {
+            for (key, value) in entry.values {
+                // Without a description nothing is recorded, so that this never counts as removing one set on another Mac.
+                guard (record[key]?.value ?? (key == Key.details ? "" : nil)) != value else { continue }
                 record[key] = field(value)
                 changed = true
             }
@@ -144,6 +146,9 @@ struct SyncDocument: Codable, Equatable {
                 let known = Self.tags(record[Key.tags]?.value)
                 let tags = Tags.normalize(known + Self.tags(entry.values[Key.tags]))
                 if tags.count > known.count { records[entry.id]?[Key.tags] = field(Self.encoded(tags)) }
+                if let details = entry.values[Key.details], !details.isEmpty, (record[Key.details]?.value ?? "").isEmpty {
+                    records[entry.id]?[Key.details] = field(details)
+                }
                 continue
             }
             var record = entry.values.mapValues(field)
@@ -157,6 +162,11 @@ struct SyncDocument: Codable, Equatable {
     /// Stops knowing about something without deleting it on the other Macs.
     mutating func forget(_ ids: Set<String>) {
         ids.forEach { records[$0] = nil }
+    }
+
+    /// Stops knowing one kind of value, so the other Macs' values are taken.
+    mutating func forget(value key: String) {
+        for id in records.keys { records[id]?[key] = nil }
     }
 
     private static let gap = 1024.0
@@ -221,7 +231,7 @@ struct SyncDocument: Codable, Equatable {
     /// An edit made after the deletion brings something back.
     private static func isDeleted(_ record: Record) -> Bool {
         guard let deleted = record[Key.deleted] else { return false }
-        return ![Key.name, Key.url, Key.tags, Key.text].contains { record[$0].map { $0.time > deleted.time } ?? false }
+        return ![Key.name, Key.url, Key.tags, Key.text, Key.details].contains { record[$0].map { $0.time > deleted.time } ?? false }
     }
 
     /// Bookmarks and notes lose their content. Folders and workspaces keep their name, in case another Mac put something in them.
@@ -331,6 +341,7 @@ struct SyncDocument: Codable, Equatable {
             link.title = record[Key.name]?.value ?? url
             link.url = url
             link.tags = Self.tags(record[Key.tags]?.value)
+            link.details = record[Key.details]?.value ?? ""
             link.customIcon = Self.icon(record[Key.icon]?.value, keeping: link.customIcon)
             return link
         }

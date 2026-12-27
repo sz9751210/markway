@@ -62,9 +62,12 @@ class TagDialog: CardDialog {
 
     var tags: [String] { draft.tags }
 
+    var suggestionLines: Int { bounds.height < 560 ? 2 : 5 }
+
     override func layout() {
         // Keeps the card inside a small window.
-        suggested.maxLines = bounds.height < 560 ? 2 : 5
+        suggested.maxLines = suggestionLines
+        suggestedTitle.isHidden = suggested.isHidden || suggestionLines == 0
         super.layout()
     }
 
@@ -85,7 +88,7 @@ class TagDialog: CardDialog {
         }
         suggested.chips = chips
         suggestedTitle.stringValue = typed == nil ? tr("點選現有標籤", "Your tags") : tr("符合的標籤", "Matching tags")
-        suggestedTitle.isHidden = chips.isEmpty
+        suggestedTitle.isHidden = chips.isEmpty || (window != nil && suggestionLines == 0)
         suggested.isHidden = chips.isEmpty
     }
 
@@ -174,7 +177,7 @@ private final class ChipFlowView: NSView {
             chip.frame = NSRect(origin: origin, size: NSSize(width: width, height: TagChip.height))
             origin.x += width + Self.gap
         }
-        height.constant = chips.isEmpty ? 0 : origin.y + TagChip.height
+        height.constant = chips.isEmpty || maxLines == 0 ? 0 : origin.y + TagChip.height
         height.isActive = true
     }
 }

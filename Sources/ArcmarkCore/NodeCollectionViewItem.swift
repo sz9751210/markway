@@ -21,6 +21,7 @@ final class NodeCollectionViewItem: NSCollectionViewItem {
                    scheduleBadgeBackgroundColor: NSColor? = nil,
                    tooltipURL: String? = nil,
                    tags: [String] = [],
+                   details: String = "",
                    folder: (id: UUID, count: Int, isExpanded: Bool)? = nil) {
         folderId = folder?.id
         view.alphaValue = 1
@@ -38,6 +39,7 @@ final class NodeCollectionViewItem: NSCollectionViewItem {
             scheduleBadgeBackgroundColor: scheduleBadgeBackgroundColor,
             tooltipURL: tooltipURL,
             tags: tags,
+            details: details,
             folder: folder.map { ($0.count, $0.isExpanded) }
         )
     }

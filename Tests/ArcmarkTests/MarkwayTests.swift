@@ -219,7 +219,7 @@ final class MarkwayTests: XCTestCase {
     // MARK: - Export and backup
 
     func testExportedHTMLImportsBackWithFoldersAndTags() async throws {
-        let odd = link("A <b> & \"c\"", "https://example.com/?a=1&b=2", tags: ["開發/前端", "x"])
+        let odd = Node.link(Link(id: UUID(), title: "A <b> & \"c\"", url: "https://example.com/?a=1&b=2", tags: ["開發/前端", "x"], details: "Resets <weekly> & \"often\""))
         let pinned = Link(id: UUID(), title: "Pinned", url: "https://pin.example")
         let workspace = Workspace(id: UUID(), name: "Work", colorId: .ember, items: [
             .folder(Folder(id: UUID(), name: "F & G", children: [odd, .note(Note(id: UUID(), title: "Note"))], isExpanded: false)), link("Plain")
@@ -235,6 +235,7 @@ final class MarkwayTests: XCTestCase {
         XCTAssertEqual(links[1].title, "A <b> & \"c\"")
         XCTAssertEqual(links[1].url, "https://example.com/?a=1&b=2")
         XCTAssertEqual(links[1].tags, ["開發/前端", "x"])
+        XCTAssertEqual(links.map(\.details), ["", "Resets <weekly> & \"often\"", ""])
         XCTAssertEqual(BookmarkExporter.linkCount(in: [workspace]), 3)
         let several = try await roundTrip([workspace, workspace])
         XCTAssertEqual(several.map(\.displayName), ["Work", "Work"])
@@ -604,7 +605,7 @@ final class MarkwayTests: XCTestCase {
 
     @MainActor
     func testChoosingWhatRowsShow() {
-        defer { RowDetail.allCases.forEach { $0.isShown = true } }
+        defer { RowDetail.allCases.forEach { $0.isShown = $0 != .details } }
         func all<T: NSView>(_ type: T.Type, in view: NSView) -> [T] {
             ((view as? T).map { [$0] } ?? []) + view.subviews.flatMap { all(type, in: $0) }
         }
@@ -627,6 +628,50 @@ final class MarkwayTests: XCTestCase {
         XCTAssertEqual(shown(), [false, true])
         RowDetail.tags.isShown = false
         XCTAssertEqual(shown(), [false, false])
+    }
+
+    func testDescriptions() throws {
+        let (model, store) = makeModel()
+        let id = model.addLink(urlString: "https://a.example", title: "Console", parentId: nil)
+        model.updateLinkFaviconPath(id: id, path: "/icon.png")
+        model.editLink(id: id, .init(title: "Console", url: "https://a.example", details: "Test server, reset weekly", tags: ["ops"]))
+        func link(_ model: AppModel) -> Link? { if case .link(let link)? = model.nodeById(id) { return link } else { return nil } }
+        XCTAssertEqual(link(model)?.details, "Test server, reset weekly")
+        XCTAssertEqual(link(model)?.tags, ["ops"])
+        XCTAssertEqual(link(model)?.faviconPath, "/icon.png")
+        XCTAssertEqual(link(AppModel(store: store))?.details, "Test server, reset weekly")
+        XCTAssertTrue(NodeQuery("RESET #ops").matches(link(model)!))
+        XCTAssertFalse(NodeQuery("monthly").matches(link(model)!))
+        model.undo()
+        XCTAssertEqual(link(model)?.details, "")
+        XCTAssertEqual(link(model)?.tags, [])
+
+        // Written before descriptions existed.
+        let old = #"{"id":"5A4ED000-0000-4000-8000-0000000000AA","title":"x","url":"https://x.example"}"#
+        XCTAssertEqual(try JSONDecoder().decode(Link.self, from: Data(old.utf8)).details, "")
+
+        // A duplicate's description is not lost.
+        let other = model.addLink(urlString: "https://a.example", title: "Copy", parentId: nil)
+        model.editLink(id: other, .init(title: "Copy", url: "https://a.example", details: "kept", tags: []))
+        model.removeDuplicates([other: id])
+        XCTAssertEqual(link(model)?.details, "kept")
+    }
+
+    @MainActor
+    func testEditDialog() {
+        var saved: EditDialog.Entry?
+        let link = Link(id: UUID(), title: "A", url: "https://a.example", tags: ["x"], details: "old")
+        let dialog = EditDialog(link: link, known: ["x", "y"]) { saved = $0 }
+        XCTAssertEqual(dialog.detailsField.stringValue, "old")
+        dialog.urlField.stringValue = "  "
+        dialog.save()
+        XCTAssertNil(saved)
+        dialog.urlField.stringValue = "https://b.example/1"
+        dialog.titleField.stringValue = ""
+        dialog.detailsField.stringValue = " two\nlines "
+        dialog.field.stringValue = "y"
+        dialog.save()
+        XCTAssertEqual(saved, .init(title: "b.example", url: "https://b.example/1", details: "two lines", tags: ["x", "y"]))
     }
 
     func testGridFrames() {
