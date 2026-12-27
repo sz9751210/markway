@@ -58,6 +58,36 @@ In Markway, each **workspace** has its own browser and profile. Click a bookmark
   </tr>
 </table>
 
+## Use Cases
+
+Not sure how to set things up? Choose **File → New Workspace from Example**. Each example is a ready-made page of folders, icons and popular sites, shown as a grid. Keep what you use and delete the rest.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/images/start-page-dark.png" />
+    <img src="./docs/images/start-page.png" alt="The Start Page example: everyday sites, news, social and media, each as a grid of icons" width="760" />
+  </picture>
+</p>
+
+| You want | Start with | What's in it |
+|---|---|---|
+| A start page for every day | **Start Page** | Search, mail, maps, news, social, media and shopping |
+| All your AI services in one place | **AI Tools** | Chat, research, images, audio and models |
+| Your development links at hand | **Developer** | Code, docs, cloud consoles, packages and small tools |
+| References and assets for design | **Designer** | Design tools, inspiration, photos, fonts and colors |
+| A desk for studying | **Learning** | Courses, research, languages and writing |
+| Something to watch, hear or play | **Entertainment** | Video, music, games and reviews |
+| To plan a trip | **Travel Planning** | Flights, stays, maps, activities and weather |
+| One door to your company's systems | **Team Portal** | Placeholders for your intranet, wiki, projects and environments |
+
+A few ideas that go further than a start page in the browser:
+
+- **One client per workspace**: give each its own browser profile, so you are always signed in to the right account
+- **Production and staging side by side**: a folder for each, with a description such as “reset weekly” that you can search for
+- **From any app**: press `⌃⌘B`, type a few letters and press `Enter`, without opening a tab first
+
+Folders close each time Markway starts. To keep a start page open, turn off **Collapse all folders when Markway opens** in Settings. Markway shows these pages on your Mac; it does not publish them as a website.
+
 ## Install
 
 Requires macOS 13 or newer, on Apple silicon or Intel.

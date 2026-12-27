@@ -828,6 +828,27 @@ final class MarkwayTests: XCTestCase {
         XCTAssertTrue(links.allSatisfy { !$0.tags.isEmpty && Tags.normalize($0.tags) == $0.tags && URL(string: $0.url)?.scheme == "https" })
     }
 
+    func testExampleWorkspaces() {
+        let (model, store) = makeModel()
+        let before = model.workspaces
+        for template in WorkspaceTemplate.allCases {
+            model.addWorkspace(from: template)
+            XCTAssertEqual(model.currentWorkspace.name, template.title)
+            XCTAssertEqual(model.currentWorkspace.layout, .grid)
+            let links = Tags.links(in: model.currentWorkspace.items)
+            XCTAssertTrue(links.count >= 10, template.title)
+            XCTAssertEqual(Set(links.map(\.url)).count, links.count, template.title)
+            XCTAssertTrue(links.allSatisfy { !$0.title.isEmpty && URL(string: $0.url)?.scheme == "https" }, template.title)
+            for case .folder(let folder) in model.currentWorkspace.items {
+                guard case .sfSymbol(let name)? = folder.customIcon else { XCTFail(folder.name); continue }
+                XCTAssertNotNil(NSImage(systemSymbolName: name, accessibilityDescription: nil), name)
+            }
+        }
+        XCTAssertEqual(store.load().workspaces, model.workspaces)
+        WorkspaceTemplate.allCases.forEach { _ in model.undo() }
+        XCTAssertEqual(model.workspaces, before)
+    }
+
     func testSamplesLeaveExistingBookmarksAlone() {
         let (model, _) = makeModel()
         model.addLink(urlString: "https://example.com", title: "Mine", parentId: nil)

@@ -342,6 +342,16 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         let fileMenu = NSMenu(title: tr("檔案", "File"))
         fileMenuItem.submenu = fileMenu
         fileMenu.addItem(withTitle: tr("新增工作區…", "New Workspace…"), action: #selector(newWorkspace), keyEquivalent: "n")
+        let templatesItem = NSMenuItem(title: tr("從範例新增工作區", "New Workspace from Example"), action: nil, keyEquivalent: "")
+        let templatesMenu = NSMenu(title: templatesItem.title)
+        for template in WorkspaceTemplate.allCases {
+            templatesMenu.addItem(ActionMenuItem(title: template.title) { [weak self] in
+                self?.showMainWindow()
+                self?.mainViewController?.model.addWorkspace(from: template)
+            })
+        }
+        templatesItem.submenu = templatesMenu
+        fileMenu.addItem(templatesItem)
         let newFolderItem = NSMenuItem(title: tr("新增資料夾…", "New Folder…"), action: #selector(newFolder), keyEquivalent: "N")
         newFolderItem.keyEquivalentModifierMask = [.command, .shift]
         fileMenu.addItem(newFolderItem)

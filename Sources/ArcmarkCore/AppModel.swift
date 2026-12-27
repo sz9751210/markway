@@ -160,6 +160,19 @@ final class AppModel {
         return workspace.id
     }
 
+    /// Adds an example workspace shown as a grid, and selects it.
+    @discardableResult
+    func addWorkspace(from template: WorkspaceTemplate) -> UUID {
+        let change = beginChange(tr("新增範例工作區", "New Example Workspace")); defer { endChange(change) }
+        var workspace = Workspace(id: UUID(), name: template.title, colorId: template.colorId, items: template.items)
+        workspace.layout = .grid
+        state.workspaces.append(workspace)
+        state.selectedWorkspaceId = workspace.id
+        UserDefaults.standard.set(workspace.id.uuidString, forKey: UserDefaultsKeys.lastSelectedWorkspaceId)
+        persist()
+        return workspace.id
+    }
+
     /// Imports a browser profile into a new workspace that opens links in that same profile.
     /// Returns the number of links; nothing is created when there are none.
     func importBookmarks(from directory: URL, title: String, target: BrowserTarget) throws -> Int {

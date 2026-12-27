@@ -196,6 +196,7 @@ final class TutorialWindowController: NSWindowController {
             • 按 ⌘K 輸入名稱切換工作區，或用 ⌘1 到 ⌘9 切換前 9 個
             • 在瀏覽器按 ⌃⇧⌘B 收藏目前的網頁，或複製網址後按「貼上連結」
             • 在任何 app 按 ⌃⌘B 搜尋書籤，按 ⇧⌘B 顯示或隱藏 Markway
+            • 想當成導航首頁，從選單「檔案」→「從範例新增工作區」挑一個
 
             想再看一次，可以從上方選單「說明」→「使用教學…」打開。
             """, """
@@ -203,6 +204,7 @@ final class TutorialWindowController: NSWindowController {
             • Press ⌘K to switch workspace by name, or ⌘1 to ⌘9 for the first nine
             • Press ⌃⇧⌘B in a browser to save the page, or copy an address and click “Paste Link”
             • Press ⌃⌘B in any app to search, and ⇧⌘B to show or hide Markway
+            • For a start page, choose File → “New Workspace from Example”
 
             To see this again, choose Help → “Tutorial…” in the menu bar.
             """)
