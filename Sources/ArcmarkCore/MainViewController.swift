@@ -1383,7 +1383,7 @@ final class MainViewController: NSViewController {
         }
 
         popover.contentViewController = pickerController
-        popover.contentSize = NSSize(width: 280, height: 320)
+        popover.contentSize = IconPickerPopoverController.size
         popover.behavior = .transient
         popover.show(relativeTo: anchorView.bounds, of: anchorView, preferredEdge: .minY)
     }

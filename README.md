@@ -121,7 +121,7 @@ The same menu turns the **Address**, **Tags** and **Description** next to each t
 
 ### Icons
 
-Right-click a folder, bookmark or note → **Change Icon…** to use a symbol, an emoji or a site's icon. Search by category or name, such as `work` or `rocket`, or paste any emoji.
+Right-click a folder, bookmark or note → **Change Icon…** to use one of over 1,000 symbols, any emoji or a site's icon. Search by category or name, such as `work`, `rocket` or `japan`, or paste any emoji.
 
 ### Tags
 

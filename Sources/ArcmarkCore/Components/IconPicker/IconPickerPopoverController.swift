@@ -3,6 +3,8 @@ import AppKit
 @MainActor
 final class IconPickerPopoverController: NSViewController, NSSearchFieldDelegate {
 
+    static let size = NSSize(width: 344, height: 440)
+
     private let segmentedControl = NSSegmentedControl()
     private let searchField = NSSearchField()
     private let gridView = IconPickerGridView()
@@ -18,7 +20,7 @@ final class IconPickerPopoverController: NSViewController, NSSearchFieldDelegate
     private var filteredFavicons: [(path: String, hostname: String, image: NSImage)] = []
 
     override func loadView() {
-        let container = NSView(frame: NSRect(x: 0, y: 0, width: 280, height: 320))
+        let container = NSView(frame: NSRect(origin: .zero, size: Self.size))
         container.wantsLayer = true
         self.view = container
     }
@@ -144,14 +146,20 @@ final class IconPickerPopoverController: NSViewController, NSSearchFieldDelegate
 
     private func showIcons() {
         switch segmentedControl.selectedSegment {
-        case 0: show(IconPickerConstants.emojis(matching: searchField.stringValue), as: IconPickerItemView.Content.emoji, CustomIcon.emoji)
-        case 1: show(IconPickerConstants.symbols(matching: searchField.stringValue), as: IconPickerItemView.Content.sfSymbol, CustomIcon.sfSymbol)
+        case 0: show(IconPickerConstants.emojiGroups, IconPickerConstants.emojis(matching:), as: IconPickerItemView.Content.emoji, CustomIcon.emoji)
+        case 1: show(IconPickerConstants.symbolGroups, IconPickerConstants.symbols(matching:), as: IconPickerItemView.Content.sfSymbol, CustomIcon.sfSymbol)
         default: filterAndShowFavicons()
         }
     }
 
-    private func show(_ icons: [String], as content: (String) -> IconPickerItemView.Content, _ icon: @escaping (String) -> CustomIcon) {
-        gridView.setItems(icons.map(content)) { [weak self] index in
+    /// Shows every group with its title, or what the search finds.
+    private func show(_ groups: [IconPickerConstants.Group], _ find: (String) -> [String],
+                      as content: (String) -> IconPickerItemView.Content, _ icon: @escaping (String) -> CustomIcon) {
+        let query = searchField.stringValue
+        let isSearching = !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let sections: [(title: String?, icons: [String])] = isSearching ? [(nil, find(query))] : groups.map { ($0.title, $0.icons) }
+        let icons = sections.flatMap(\.icons)
+        gridView.setSections(sections.map { ($0.title, $0.icons.map(content)) }) { [weak self] index in
             self?.onIconSelected?(icon(icons[index]))
             self?.dismissPopover()
         }
@@ -166,7 +174,7 @@ final class IconPickerPopoverController: NSViewController, NSSearchFieldDelegate
         }
 
         let items = filteredFavicons.map { IconPickerItemView.Content.favicon($0.image) }
-        gridView.setItems(items) { [weak self] index in
+        gridView.setSections([(nil, items)]) { [weak self] index in
             guard let self, index < self.filteredFavicons.count else { return }
             let path = self.filteredFavicons[index].path
             self.onFaviconPathSelected?(path)

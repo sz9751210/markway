@@ -648,9 +648,14 @@ final class MarkwayTests: XCTestCase {
 
     @MainActor
     func testSearchingIcons() {
-        let all = IconPickerConstants.symbolGroups.flatMap(\.icons)
+        let all = IconPickerSymbols.groups.flatMap { $0.icons.split(separator: " ").map(String.init) }
+        XCTAssertEqual(Set(all).count, all.count)
         print("symbols not on this system:", all.filter { !IconPickerConstants.sfSymbols.contains($0) })
-        XCTAssertTrue(IconPickerConstants.sfSymbols.count > 200)
+        XCTAssertTrue(IconPickerConstants.sfSymbols.count > 800)
+        XCTAssertTrue(IconPickerConstants.emojis.count > 1300)
+        XCTAssertEqual(IconPickerConstants.emojis(matching: "taiwan"), ["🇹🇼"])
+        XCTAssertTrue(IconPickerConstants.emojis(matching: "日本").contains("🇯🇵"))
+        XCTAssertTrue(IconPickerConstants.symbols(matching: "貨幣").contains("eurosign") || IconPickerConstants.symbols(matching: "貨幣").contains("yensign"))
         XCTAssertTrue(IconPickerConstants.symbols(matching: "工作").contains("briefcase.fill"))
         XCTAssertTrue(IconPickerConstants.symbols(matching: "Film").contains("film.fill"))
         XCTAssertEqual(IconPickerConstants.symbols(matching: "no such icon"), [])
