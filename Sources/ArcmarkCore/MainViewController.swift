@@ -614,8 +614,7 @@ final class MainViewController: NSViewController {
         let items = model.state.shared.items
         let nodes = searchCoordinator.isSearchActive ? searchCoordinator.filter(nodes: items) : ScheduledLinkFiltering.hideScheduled(items)
         guard !nodes.isEmpty else { return nil }
-        let browser = BrowserManager.target(for: model.currentWorkspace).map(BrowserManager.displayName) ?? tr("預設瀏覽器", "Default browser")
-        return SharedSection(nodes: nodes, isExpanded: !model.state.isSharedCollapsed, detail: tr("用 \(browser) 開啟", "Opens in \(browser)"))
+        return SharedSection(nodes: nodes, isExpanded: !model.state.isSharedCollapsed)
     }
 
     private var matchesElsewhere: [WorkspaceMatches] {

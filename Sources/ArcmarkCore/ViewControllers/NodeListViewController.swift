@@ -35,7 +35,6 @@ final class NodeListViewController: NSViewController {
     private let emptyState = EmptyStateView()
     /// Rows that name another workspace above its search results.
     private var otherWorkspaceIds: Set<UUID> = []
-    private var sharedDetail: String?
     private var drawnColor: WorkspaceColorId?
 
     // Inline rename support
@@ -212,8 +211,7 @@ final class NodeListViewController: NSViewController {
     /// `shared` is the section of bookmarks that every workspace lists.
     func reloadData(with nodes: [Node], shared: SharedSection? = nil, elsewhere: [WorkspaceMatches] = [], forceExpand: Bool, animated: Bool = true) {
         var newRows = buildVisibleRows(nodes: nodes, depth: 0, forceExpand: forceExpand)
-        let isRestyled = sharedDetail != shared?.detail || drawnColor != workspaceColor
-        sharedDetail = shared?.detail
+        let isRestyled = drawnColor != workspaceColor
         drawnColor = workspaceColor
         if let shared {
             let header = Folder(id: Workspace.sharedId, name: tr("共用", "Shared"), children: shared.nodes, isExpanded: shared.isExpanded)
@@ -244,7 +242,7 @@ final class NodeListViewController: NSViewController {
         let oldIds = Set(visibleRows.map(\.id))
         applyVisibleRows(newRows)
         if isRestyled {
-            // Shared rows stay in place between workspaces, but show the current one's browser and color.
+            // Shared rows stay in place between workspaces, but show the current one's color.
             for (index, row) in newRows.enumerated() where row.isShared && oldIds.contains(row.id) {
                 guard let item = collectionView.item(at: IndexPath(item: index, section: 0)) as? NodeCollectionViewItem,
                       !item.isInlineRenaming else { continue }
@@ -676,8 +674,7 @@ extension NodeListViewController: NSCollectionViewDataSource {
                 showDelete: false,
                 onDelete: nil,
                 isSelected: isSelected,
-                folder: isHeader ? nil : (folder.id, folder.children.count, folder.isExpanded || isSearchActive),
-                detail: row.isSharedHeader ? sharedDetail : nil
+                folder: isHeader ? nil : (folder.id, folder.children.count, folder.isExpanded || isSearchActive)
             )
         case .link(let link):
             var iconToUse: NSImage?
@@ -1336,11 +1333,10 @@ extension NodeListViewController: NSMenuDelegate {
 
 // MARK: - Supporting Types
 
-/// The shared bookmarks as listed in a workspace. `detail` says which browser opens them there.
+/// The shared bookmarks as listed in a workspace.
 struct SharedSection {
     let nodes: [Node]
     let isExpanded: Bool
-    let detail: String
 }
 
 private struct NodeListRow {

@@ -542,9 +542,7 @@ final class MarkwayTests: XCTestCase {
     func testSharedHeaderFollowsTheWorkspace() async throws {
         let (model, _) = makeModel()
         let first = model.workspaces[0].id
-        let second = model.createWorkspace(name: "B", colorId: .ember)
-        model.setWorkspaceBrowser(id: first, bundleId: "com.apple.Safari", profile: nil)
-        model.setWorkspaceBrowser(id: second, bundleId: "com.google.Chrome", profile: nil)
+        let second = model.createWorkspace(name: "B", colorId: .ocean)
         for id in [first, second, Workspace.sharedId] {
             model.addLink(urlString: "https://example.com", title: "x", workspaceId: id, parentId: nil, tags: [])
         }
@@ -556,8 +554,12 @@ final class MarkwayTests: XCTestCase {
         window.contentViewController = controller
         window.setContentSize(NSSize(width: 900, height: 700))
 
-        func texts(_ view: NSView) -> [String] {
-            ((view as? NSTextField).map { [$0.stringValue] } ?? []) + view.subviews.flatMap(texts)
+        func all<T: NSView>(_ type: T.Type, in view: NSView) -> [T] {
+            ((view as? T).map { [$0] } ?? []) + view.subviews.flatMap { all(type, in: $0) }
+        }
+        func headerColor() -> NSColor? {
+            let header = all(NodeRowView.self, in: controller.view).first { all(NSTextField.self, in: $0).contains { $0.stringValue == "共用" } }
+            return header.flatMap { all(NSImageView.self, in: $0).compactMap(\.contentTintColor).first }
         }
         // The view reloads on the main queue, which only runs while this test is suspended.
         func settle() async throws {
@@ -566,13 +568,14 @@ final class MarkwayTests: XCTestCase {
             window.layoutIfNeeded()
         }
         try await settle()
-        for id in [second, first] {
-            model.selectWorkspace(id: id)
-            try await settle()
-            let browser = BrowserManager.target(for: model.currentWorkspace).map(BrowserManager.displayName) ?? ""
-            let shown = texts(controller.view).filter { $0.hasPrefix("用 ") && $0.hasSuffix(" 開啟") }
-            XCTAssertEqual(shown, ["用 \(browser) 開啟"])
-        }
+        let color = headerColor()
+        XCTAssertNotNil(color)
+        model.selectWorkspace(id: second)
+        try await settle()
+        XCTAssertFalse(headerColor() == color)
+        model.selectWorkspace(id: first)
+        try await settle()
+        XCTAssertEqual(headerColor(), color)
         window.close()
     }
 

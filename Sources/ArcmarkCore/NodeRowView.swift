@@ -182,8 +182,7 @@ final class NodeRowView: BaseView {
                    scheduleBadgeBackgroundColor: NSColor? = nil,
                    tooltipURL: String? = nil,
                    tags: [String] = [],
-                   folder: (count: Int, isExpanded: Bool)? = nil,
-                   detail: String? = nil) {
+                   folder: (count: Int, isExpanded: Bool)? = nil) {
         tooltipShowTask?.cancel()
         tooltipShowTask = nil
         self.tooltipURL = tooltipURL
@@ -193,7 +192,7 @@ final class NodeRowView: BaseView {
         self.scheduleBadgeBackgroundColor = scheduleBadgeBackgroundColor
         tagsView.tags = tags
         let host = tooltipURL.flatMap { URL(string: $0)?.host } ?? ""
-        domainLabel.stringValue = detail ?? (host.hasPrefix("www.") ? String(host.dropFirst(4)) : host)
+        domainLabel.stringValue = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
         hasDomain = !domainLabel.stringValue.isEmpty
         setFolder(folder)
         configureClockBadge()
