@@ -630,6 +630,36 @@ final class MarkwayTests: XCTestCase {
         XCTAssertEqual(shown(), [false, false])
     }
 
+    @MainActor
+    func testFolderIcons() throws {
+        let (model, store) = makeModel()
+        let id = model.addFolder(name: "Videos", parentId: nil)
+        func icon(_ model: AppModel) -> CustomIcon? { if case .folder(let folder)? = model.nodeById(id) { return folder.customIcon } else { return nil } }
+        model.setFolderCustomIcon(id: id, icon: .sfSymbol("film.fill"))
+        XCTAssertEqual(icon(AppModel(store: store)), .sfSymbol("film.fill"))
+        model.renameNode(id: id, newName: "Films")
+        XCTAssertEqual(icon(model), .sfSymbol("film.fill"))
+        model.undo()
+        model.undo()
+        XCTAssertNil(icon(model))
+        let old = #"{"id":"5A4ED000-0000-4000-8000-0000000000AB","name":"x","children":[],"isExpanded":false}"#
+        XCTAssertNil(try JSONDecoder().decode(Folder.self, from: Data(old.utf8)).customIcon)
+    }
+
+    @MainActor
+    func testSearchingIcons() {
+        let all = IconPickerConstants.symbolGroups.flatMap(\.icons)
+        print("symbols not on this system:", all.filter { !IconPickerConstants.sfSymbols.contains($0) })
+        XCTAssertTrue(IconPickerConstants.sfSymbols.count > 200)
+        XCTAssertTrue(IconPickerConstants.symbols(matching: "工作").contains("briefcase.fill"))
+        XCTAssertTrue(IconPickerConstants.symbols(matching: "Film").contains("film.fill"))
+        XCTAssertEqual(IconPickerConstants.symbols(matching: "no such icon"), [])
+        XCTAssertTrue(IconPickerConstants.emojis(matching: "rocket").contains("🚀"))
+        XCTAssertTrue(IconPickerConstants.emojis(matching: "動物").contains("🐶"))
+        XCTAssertEqual(IconPickerConstants.emojis(matching: " 👩‍🚀🇹🇼 "), ["👩‍🚀", "🇹🇼"])
+        XCTAssertEqual(IconPickerConstants.emojis(matching: "").count, IconPickerConstants.emojis.count)
+    }
+
     func testDescriptions() throws {
         let (model, store) = makeModel()
         let id = model.addLink(urlString: "https://a.example", title: "Console", parentId: nil)

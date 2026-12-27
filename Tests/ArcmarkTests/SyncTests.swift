@@ -133,6 +133,34 @@ final class SyncTests: XCTestCase {
         XCTAssertEqual(link(a).details, "again")
     }
 
+    func testFolderIconsAreSyncedAndNotRemovedByAnUpdate() async throws {
+        let (a, b, _) = try await makePair()
+        let id = a.model.addFolder(name: "F", parentId: nil)
+        func icon(_ mac: Mac) -> CustomIcon? { if case .folder(let folder)? = mac.model.nodeById(id) { return folder.customIcon } else { return nil } }
+        a.model.setFolderCustomIcon(id: id, icon: .emoji("🎬"))
+        try await settle(a, b)
+        XCTAssertEqual(icon(b), .emoji("🎬"))
+        b.model.setFolderCustomIcon(id: id, icon: nil)
+        try await settle(b, a)
+        XCTAssertNil(icon(a))
+        a.model.setFolderCustomIcon(id: id, icon: .sfSymbol("star.fill"))
+        try await settle(a, b)
+
+        // As left behind by a version that knows nothing of folder icons.
+        b.model.setFolderCustomIcon(id: id, icon: nil)
+        let file = b.directory.appendingPathComponent("sync.json")
+        var text = try String(contentsOf: file, encoding: .utf8)
+        text = text.replacingOccurrences(of: ",\"knowsFolderIcons\":true", with: "").replacingOccurrences(of: "\"knowsFolderIcons\":true,", with: "")
+        XCTAssertFalse(text.contains("knowsFolderIcons"))
+        XCTAssertTrue(text.contains("star.fill"))
+        try text.write(to: file, atomically: true, encoding: .utf8)
+        let updated = makeMac(b.directory)
+        XCTAssertNil(icon(updated))
+        try await settle(updated, a)
+        XCTAssertEqual(icon(updated), .sfSymbol("star.fill"))
+        XCTAssertEqual(icon(a), .sfSymbol("star.fill"))
+    }
+
     func testAddingToADeletedFolderKeepsIt() async throws {
         let (a, b, _) = try await makePair()
         let folder = a.model.addFolder(name: "F", parentId: nil)

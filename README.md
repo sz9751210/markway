@@ -119,6 +119,10 @@ The same menu turns the **Address**, **Tags** and **Description** next to each t
 #dev grafana     tagged dev, with grafana in the title or address
 ```
 
+### Icons
+
+Right-click a folder, bookmark or note → **Change Icon…** to use a symbol, an emoji or a site's icon. Search by category or name, such as `work` or `rocket`, or paste any emoji.
+
 ### Tags
 
 Right-click a bookmark → **Edit…** to change its title, address, description and tags in one place. The description is optional: a sentence such as “test server, reset weekly” that you can search for, and that shows when the pointer rests on the bookmark. Select several bookmarks, or right-click a folder, to tag them together. Right-click a tag in the sidebar to rename, merge or delete it in every workspace.

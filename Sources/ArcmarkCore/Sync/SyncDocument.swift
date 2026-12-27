@@ -62,7 +62,7 @@ struct SyncDocument: Codable, Equatable {
                 case .note(let note):
                     add(note.id, .note, in: parent, [Key.name: note.title, Key.icon: encoded(note.customIcon), Key.text: noteText(note.id)])
                 case .folder(let folder):
-                    add(folder.id, .folder, in: parent, [Key.name: folder.name])
+                    add(folder.id, .folder, in: parent, [Key.name: folder.name, Key.icon: encoded(folder.customIcon)])
                     add(folder.children, in: folder.id.uuidString)
                 }
             }
@@ -110,8 +110,8 @@ struct SyncDocument: Codable, Equatable {
             if Self.isDeleted(record) { record = [:] }
             var changed = false
             for (key, value) in entry.values {
-                // Without a description nothing is recorded, so that this never counts as removing one set on another Mac.
-                guard (record[key]?.value ?? (key == Key.details ? "" : nil)) != value else { continue }
+                // Without a description or icon nothing is recorded, so that this never counts as removing one set on another Mac.
+                guard (record[key]?.value ?? ([Key.details, Key.icon].contains(key) ? "" : nil)) != value else { continue }
                 record[key] = field(value)
                 changed = true
             }
@@ -146,8 +146,9 @@ struct SyncDocument: Codable, Equatable {
                 let known = Self.tags(record[Key.tags]?.value)
                 let tags = Tags.normalize(known + Self.tags(entry.values[Key.tags]))
                 if tags.count > known.count { records[entry.id]?[Key.tags] = field(Self.encoded(tags)) }
-                if let details = entry.values[Key.details], !details.isEmpty, (record[Key.details]?.value ?? "").isEmpty {
-                    records[entry.id]?[Key.details] = field(details)
+                for key in [Key.details, Key.icon] {
+                    guard let value = entry.values[key], !value.isEmpty, (record[key]?.value ?? "").isEmpty else { continue }
+                    records[entry.id]?[key] = field(value)
                 }
                 continue
             }
@@ -165,8 +166,8 @@ struct SyncDocument: Codable, Equatable {
     }
 
     /// Stops knowing one kind of value, so the other Macs' values are taken.
-    mutating func forget(value key: String) {
-        for id in records.keys { records[id]?[key] = nil }
+    mutating func forget(value key: String, of kind: Kind) {
+        for (id, record) in records where record[Key.kind]?.value == kind.rawValue { records[id]?[key] = nil }
     }
 
     private static let gap = 1024.0
@@ -329,8 +330,10 @@ struct SyncDocument: Codable, Equatable {
                 return .note(note)
             case .folder:
                 var expanded = false
-                if case .folder(let old) = localNodes[id] { expanded = old.isExpanded }
-                return .folder(Folder(id: uuid, name: name, children: nodes(in: id), isExpanded: expanded))
+                var icon: CustomIcon?
+                if case .folder(let old) = localNodes[id] { (expanded, icon) = (old.isExpanded, old.customIcon) }
+                return .folder(Folder(id: uuid, name: name, children: nodes(in: id), isExpanded: expanded,
+                                      customIcon: Self.icon(record[Key.icon]?.value, keeping: icon)))
             }
         }
         func link(_ uuid: UUID, _ record: Record) -> Link {
@@ -436,7 +439,7 @@ struct SyncDocument: Codable, Equatable {
                 used.insert(other.id)
                 switch (node, other) {
                 case (.folder(let folder), .folder(let same)):
-                    return .folder(Folder(id: same.id, name: folder.name, children: match(folder.children, same.children), isExpanded: folder.isExpanded))
+                    return .folder(Folder(id: same.id, name: folder.name, children: match(folder.children, same.children), isExpanded: folder.isExpanded, customIcon: folder.customIcon))
                 case (.link(var link), _):
                     link.id = other.id
                     return .link(link)

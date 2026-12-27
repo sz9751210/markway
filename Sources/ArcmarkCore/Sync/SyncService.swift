@@ -17,6 +17,8 @@ final class SyncService {
         var document = SyncDocument()
         /// Missing in what a version without descriptions saved.
         var knowsDetails: Bool? = true
+        /// Missing in what a version without folder icons saved.
+        var knowsFolderIcons: Bool? = true
     }
 
     /// The contents of one Mac's file.
@@ -93,8 +95,12 @@ final class SyncService {
             }
             if saved.knowsDetails != true {
                 // That version passed descriptions on without showing them. Their absence here is not a change.
-                saved.document.forget(value: SyncDocument.Key.details)
+                saved.document.forget(value: SyncDocument.Key.details, of: .link)
                 saved.knowsDetails = true
+            }
+            if saved.knowsFolderIcons != true {
+                saved.document.forget(value: SyncDocument.Key.icon, of: .folder)
+                saved.knowsFolderIcons = true
             }
             memory = saved
             clock = saved.document.latestTime

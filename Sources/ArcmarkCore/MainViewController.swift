@@ -532,8 +532,8 @@ final class MainViewController: NSViewController {
                 self.showIconPicker(for: nodeId, relativeTo: anchorView, hasCustomIcon: link.customIcon != nil, kind: .link)
             case .note(let note):
                 self.showIconPicker(for: nodeId, relativeTo: anchorView, hasCustomIcon: note.customIcon != nil, kind: .note)
-            case .folder:
-                break
+            case .folder(let folder):
+                self.showIconPicker(for: nodeId, relativeTo: anchorView, hasCustomIcon: folder.customIcon != nil, kind: .folder)
             }
         }
     }
@@ -1344,12 +1344,14 @@ final class MainViewController: NSViewController {
         case link
         case pinnedLink
         case note
+        case folder
     }
 
     private func showIconPicker(for nodeId: UUID, relativeTo anchorView: NSView, hasCustomIcon: Bool, kind: IconPickerKind) {
         let popover = NSPopover()
         let pickerController = IconPickerPopoverController()
         pickerController.showRestoreButton = hasCustomIcon
+        pickerController.startsWithSymbols = kind == .folder
 
         let applyIcon: (CustomIcon?) -> Void = { [weak self] icon in
             guard let self else { return }
@@ -1360,6 +1362,8 @@ final class MainViewController: NSViewController {
                 self.model.setPinnedLinkCustomIcon(id: nodeId, icon: icon)
             case .note:
                 self.model.setNoteCustomIcon(id: nodeId, icon: icon)
+            case .folder:
+                self.model.setFolderCustomIcon(id: nodeId, icon: icon)
             }
         }
 

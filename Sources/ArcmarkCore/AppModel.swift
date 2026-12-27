@@ -946,6 +946,15 @@ final class AppModel {
         }
     }
 
+    func setFolderCustomIcon(id: UUID, icon: CustomIcon?) {
+        let change = beginChange(tr("更換圖示", "Change Icon")); defer { endChange(change) }
+        updateNode(id: id) { node in
+            guard case .folder(var folder) = node else { return }
+            folder.customIcon = icon
+            node = .folder(folder)
+        }
+    }
+
     func setPinnedLinkCustomIcon(id: UUID, icon: CustomIcon?) {
         let change = beginChange(tr("更換圖示", "Change Icon")); defer { endChange(change) }
         updateWorkspace(id: currentWorkspace.id) { workspace in

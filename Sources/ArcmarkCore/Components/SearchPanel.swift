@@ -375,7 +375,7 @@ private final class SearchPanelRow: BaseControl {
     }
 }
 
-/// The icon of a bookmark or note, from what is already on disk.
+/// The icon of a bookmark, note or folder, from what is already on disk.
 @MainActor
 enum NodeIcon {
     static func image(for node: Node) -> NSImage? {
@@ -384,8 +384,8 @@ enum NodeIcon {
             return link.customIcon.flatMap(image) ?? link.faviconPath.flatMap(NSImage.init(contentsOfFile:)) ?? symbol("globe")
         case .note(let note):
             return note.customIcon.flatMap(image) ?? symbol("doc.text.fill")
-        case .folder:
-            return symbol("folder.fill")
+        case .folder(let folder):
+            return folder.customIcon.flatMap(image) ?? symbol("folder.fill")
         }
     }
 
@@ -398,6 +398,8 @@ enum NodeIcon {
     }
 
     private static func symbol(_ name: String) -> NSImage? {
-        NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(.init(pointSize: 14, weight: .medium))
+        let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(.init(pointSize: 14, weight: .medium))
+        image?.isTemplate = true
+        return image
     }
 }

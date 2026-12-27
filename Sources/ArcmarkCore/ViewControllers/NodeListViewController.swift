@@ -723,8 +723,13 @@ extension NodeListViewController: NSCollectionViewDataSource {
         switch row.node {
         case .folder(let folder):
             let isHeader = otherWorkspaceIds.contains(folder.id)
-            let icon = NSImage(systemSymbolName: isHeader ? "square.stack" : row.isSharedHeader ? "square.on.square" : "folder.fill", accessibilityDescription: nil)
-            icon?.isTemplate = true
+            let icon: NSImage?
+            if isHeader || row.isSharedHeader {
+                icon = NSImage(systemSymbolName: isHeader ? "square.stack" : "square.on.square", accessibilityDescription: nil)
+                icon?.isTemplate = true
+            } else {
+                icon = NodeIcon.image(for: row.node)
+            }
             nodeItem.configure(
                 title: folder.name,
                 icon: icon,
@@ -1118,6 +1123,11 @@ extension NodeListViewController: NSMenuDelegate {
             let rename = NSMenuItem(title: tr("重新命名…", "Rename…"), action: #selector(contextRename), keyEquivalent: "")
             rename.target = self
             menu.addItem(rename)
+
+            let changeIcon = NSMenuItem(title: tr("更換圖示…", "Change Icon…"), action: #selector(contextChangeIcon(_:)), keyEquivalent: "")
+            changeIcon.target = self
+            changeIcon.representedObject = node.id
+            menu.addItem(changeIcon)
 
             addMoveItems(to: menu, isShared: row.isShared) { [weak self] in self?.onNodeMovedToWorkspace?(node.id, $0) }
 

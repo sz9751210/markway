@@ -192,6 +192,7 @@ struct Folder: Codable, Identifiable, Equatable, Sendable {
     var name: String
     var children: [Node]
     var isExpanded: Bool
+    var customIcon: CustomIcon?
 }
 
 struct Note: Codable, Identifiable, Equatable, Sendable {

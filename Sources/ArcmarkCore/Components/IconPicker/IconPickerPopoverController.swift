@@ -7,10 +7,9 @@ final class IconPickerPopoverController: NSViewController, NSSearchFieldDelegate
     private let searchField = NSSearchField()
     private let gridView = IconPickerGridView()
     private let restoreButton = NSButton()
-    private var gridTopToSegmentConstraint: NSLayoutConstraint!
-    private var gridTopToSearchConstraint: NSLayoutConstraint!
 
     var showRestoreButton: Bool = false
+    var startsWithSymbols = false
     var onIconSelected: ((CustomIcon) -> Void)?
     var onRestoreFavicon: (() -> Void)?
     var onFaviconPathSelected: ((String) -> Void)?
@@ -31,7 +30,8 @@ final class IconPickerPopoverController: NSViewController, NSSearchFieldDelegate
         setupGridView()
         setupRestoreButton()
         loadCachedFavicons()
-        showTab(0)
+        segmentedControl.selectedSegment = startsWithSymbols ? 1 : 0
+        showTab(segmentedControl.selectedSegment)
     }
 
     private func setupSegmentedControl() {
@@ -55,11 +55,9 @@ final class IconPickerPopoverController: NSViewController, NSSearchFieldDelegate
     }
 
     private func setupSearchField() {
-        searchField.placeholderString = tr("搜尋網站圖示…", "Search site icons…")
         searchField.translatesAutoresizingMaskIntoConstraints = false
         searchField.delegate = self
         searchField.sendsSearchStringImmediately = true
-        searchField.isHidden = true
 
         view.addSubview(searchField)
 
@@ -74,11 +72,8 @@ final class IconPickerPopoverController: NSViewController, NSSearchFieldDelegate
         gridView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(gridView)
 
-        gridTopToSegmentConstraint = gridView.topAnchor.constraint(equalTo: segmentedControl.bottomAnchor, constant: ThemeConstants.Spacing.medium)
-        gridTopToSearchConstraint = gridView.topAnchor.constraint(equalTo: searchField.bottomAnchor, constant: ThemeConstants.Spacing.medium)
-
         NSLayoutConstraint.activate([
-            gridTopToSegmentConstraint,
+            gridView.topAnchor.constraint(equalTo: searchField.bottomAnchor, constant: ThemeConstants.Spacing.medium),
             gridView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: ThemeConstants.Spacing.medium),
             gridView.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -ThemeConstants.Spacing.medium),
         ])
@@ -116,15 +111,6 @@ final class IconPickerPopoverController: NSViewController, NSSearchFieldDelegate
         }
     }
 
-    private func setSearchFieldVisible(_ visible: Bool) {
-        searchField.isHidden = !visible
-        gridTopToSegmentConstraint.isActive = !visible
-        gridTopToSearchConstraint.isActive = visible
-        if !visible {
-            searchField.stringValue = ""
-        }
-    }
-
     private func loadCachedFavicons() {
         let iconsDir = DataStore.defaultBaseDirectory.appendingPathComponent("Icons", isDirectory: true)
 
@@ -149,35 +135,24 @@ final class IconPickerPopoverController: NSViewController, NSSearchFieldDelegate
     }
 
     private func showTab(_ index: Int) {
-        switch index {
-        case 0:
-            setSearchFieldVisible(false)
-            showEmojiTab()
-        case 1:
-            setSearchFieldVisible(false)
-            showSFSymbolTab()
-        case 2:
-            setSearchFieldVisible(true)
-            filterAndShowFavicons()
-        default:
-            break
+        let placeholders = [tr("搜尋，或貼上表情符號", "Search, or paste an emoji"), tr("搜尋圖示，例如 工作", "Search icons, such as work"),
+                            tr("搜尋網站圖示…", "Search site icons…")]
+        searchField.placeholderString = placeholders[index]
+        searchField.stringValue = ""
+        showIcons()
+    }
+
+    private func showIcons() {
+        switch segmentedControl.selectedSegment {
+        case 0: show(IconPickerConstants.emojis(matching: searchField.stringValue), as: IconPickerItemView.Content.emoji, CustomIcon.emoji)
+        case 1: show(IconPickerConstants.symbols(matching: searchField.stringValue), as: IconPickerItemView.Content.sfSymbol, CustomIcon.sfSymbol)
+        default: filterAndShowFavicons()
         }
     }
 
-    private func showEmojiTab() {
-        let items = IconPickerConstants.emojis.map { IconPickerItemView.Content.emoji($0) }
-        gridView.setItems(items) { [weak self] index in
-            let emoji = IconPickerConstants.emojis[index]
-            self?.onIconSelected?(.emoji(emoji))
-            self?.dismissPopover()
-        }
-    }
-
-    private func showSFSymbolTab() {
-        let items = IconPickerConstants.sfSymbols.map { IconPickerItemView.Content.sfSymbol($0) }
-        gridView.setItems(items) { [weak self] index in
-            let symbol = IconPickerConstants.sfSymbols[index]
-            self?.onIconSelected?(.sfSymbol(symbol))
+    private func show(_ icons: [String], as content: (String) -> IconPickerItemView.Content, _ icon: @escaping (String) -> CustomIcon) {
+        gridView.setItems(icons.map(content)) { [weak self] index in
+            self?.onIconSelected?(icon(icons[index]))
             self?.dismissPopover()
         }
     }
@@ -202,8 +177,7 @@ final class IconPickerPopoverController: NSViewController, NSSearchFieldDelegate
     // MARK: - NSSearchFieldDelegate
 
     func controlTextDidChange(_ obj: Notification) {
-        guard segmentedControl.selectedSegment == 2 else { return }
-        filterAndShowFavicons()
+        showIcons()
     }
 
     @objc private func restoreTapped() {
