@@ -284,6 +284,11 @@ final class NodeListViewController: NSViewController {
         return layout
     }
 
+    func redrawRows() {
+        cancelInlineRename()
+        collectionView.reloadData()
+    }
+
     func moveHighlight(by offset: Int) {
         let candidates = visibleRows.indices.filter { visibleRows[$0].canOpen }
         guard !candidates.isEmpty else { return }
@@ -1058,6 +1063,7 @@ extension NodeListViewController: NSMenuDelegate {
             let layoutItem = NSMenuItem(title: tr("顯示方式", "Layout"), action: nil, keyEquivalent: "")
             let layoutMenu = NSMenu()
             BookmarkLayout.addItems(to: layoutMenu, current: bookmarkLayout) { [weak self] in self?.onLayoutChosen?($0) }
+            RowDetail.addItems(to: layoutMenu) { [weak self] in self?.redrawRows() }
             layoutItem.submenu = layoutMenu
             menu.addItem(layoutItem)
             return

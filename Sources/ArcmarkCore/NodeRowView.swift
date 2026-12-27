@@ -218,10 +218,10 @@ final class NodeRowView: BaseView {
         self.isSelected = isSelected
         self.isScheduled = isScheduled
         self.scheduleBadgeBackgroundColor = scheduleBadgeBackgroundColor
-        tagsView.tags = tags
+        tagsView.tags = RowDetail.tags.isShown ? tags : []
         let host = tooltipURL.flatMap { URL(string: $0)?.host } ?? ""
         domainLabel.stringValue = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
-        hasDomain = !domainLabel.stringValue.isEmpty
+        hasDomain = RowDetail.address.isShown && !domainLabel.stringValue.isEmpty
         setFolder(folder)
         configureClockBadge()
         updateVisualState()

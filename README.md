@@ -104,7 +104,9 @@ You can also click the browser name at the top right of the window. To use anoth
 
 ### Layouts
 
-The button to the left of the browser name switches between **List**, **Compact List** and **Grid**. In a narrow window, right-click empty space → **Layout**. Each workspace remembers its own. Search results are never shown as a grid, because they need room for the address.
+The button to the left of the browser name switches between **List**, **Compact List** and **Grid**. In a narrow window, right-click empty space → **Layout**. Each workspace remembers its own.
+
+The same menu turns the **Address** and **Tags** next to each title on or off, for the lists of every workspace. Search results are never shown as a grid, because they need room for the address.
 
 ### Search
 

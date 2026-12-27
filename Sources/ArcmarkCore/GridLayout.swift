@@ -29,6 +29,38 @@ enum BookmarkLayout: String, CaseIterable {
     }
 }
 
+/// What a row in the lists shows next to a bookmark's title, in every workspace.
+enum RowDetail: String, CaseIterable {
+    case address, tags
+
+    var title: String {
+        switch self {
+        case .address: return tr("網址", "Address")
+        case .tags: return tr("標籤", "Tags")
+        }
+    }
+
+    private var key: String { "rowDetail.\(rawValue)" }
+
+    var isShown: Bool {
+        get { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
+        nonmutating set { UserDefaults.standard.set(newValue, forKey: key) }
+    }
+
+    static func addItems(to menu: NSMenu, onChange: @escaping () -> Void) {
+        menu.addItem(.separator())
+        let heading = NSMenuItem(title: tr("清單中顯示（所有工作區）", "Show in Lists (All Workspaces)"), action: nil, keyEquivalent: "")
+        heading.isEnabled = false
+        menu.addItem(heading)
+        for detail in allCases {
+            menu.addItem(ActionMenuItem(title: detail.title, isOn: detail.isShown) {
+                detail.isShown.toggle()
+                onChange()
+            })
+        }
+    }
+}
+
 /// Places links as tiles in columns, and folders as rows across the whole width.
 final class GridLayout: NSCollectionViewLayout {
     struct Item: Equatable {

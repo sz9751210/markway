@@ -388,6 +388,7 @@ final class MainViewController: NSViewController {
             BookmarkLayout.addItems(to: menu, current: self.model.currentWorkspace.layout ?? .list) { [weak self] in
                 self?.nodeListViewController.onLayoutChosen?($0)
             }
+            RowDetail.addItems(to: menu) { [weak self] in self?.nodeListViewController.redrawRows() }
             let button = self.header.layoutButton
             menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.maxY + 4), in: button)
         }

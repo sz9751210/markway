@@ -602,6 +602,33 @@ final class MarkwayTests: XCTestCase {
         XCTAssertNil(try JSONDecoder().decode(Workspace.self, from: Data(newer.utf8)).layout)
     }
 
+    @MainActor
+    func testChoosingWhatRowsShow() {
+        defer { RowDetail.allCases.forEach { $0.isShown = true } }
+        func all<T: NSView>(_ type: T.Type, in view: NSView) -> [T] {
+            ((view as? T).map { [$0] } ?? []) + view.subviews.flatMap { all(type, in: $0) }
+        }
+        let row = NodeRowView(frame: NSRect(x: 0, y: 0, width: 600, height: 40))
+        func shown() -> [Bool] {
+            row.configure(title: "x", icon: nil, titleFont: .systemFont(ofSize: 13), showDelete: false, metrics: ListMetrics(), onDelete: nil,
+                          isSelected: false, tooltipURL: "https://www.example.com/a", tags: ["dev"])
+            row.layoutSubtreeIfNeeded()
+            let address = all(NSTextField.self, in: row).first { $0.stringValue == "example.com" }
+            return [address?.isHidden == false, all(RowTagsView.self, in: row).first?.isHidden == false]
+        }
+        XCTAssertEqual(shown(), [true, true])
+        let menu = NSMenu()
+        var changes = 0
+        RowDetail.addItems(to: menu) { changes += 1 }
+        let item = menu.items.first { $0.title == "網址" }!
+        XCTAssertEqual(item.state, .on)
+        _ = item.target?.perform(item.action)
+        XCTAssertEqual(changes, 1)
+        XCTAssertEqual(shown(), [false, true])
+        RowDetail.tags.isShown = false
+        XCTAssertEqual(shown(), [false, false])
+    }
+
     func testGridFrames() {
         typealias Item = GridLayout.Item
         let link = Item(isFolder: false, depth: 0), folder = Item(isFolder: true, depth: 0), inside = Item(isFolder: false, depth: 1)
