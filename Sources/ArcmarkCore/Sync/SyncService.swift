@@ -60,7 +60,13 @@ final class SyncService {
     /// Changes when syncing starts or stops, so that work begun before is dropped.
     private var session = 0
     private var timer: Timer?
-    private var observer: NSObjectProtocol?
+    private var watcher: FolderWatcher?
+    /// Keeps macOS from slowing Markway down in the background, where changes would then arrive late.
+    private var activity: NSObjectProtocol?
+    private var isScheduled = false
+    /// Files are written here one after another, so a large collection does not hold up the interface.
+    private let writing = DispatchQueue(label: "markway.sync.writing", qos: .userInitiated)
+    private var pendingWrites = 0
     private(set) var ignoredWorkspaces: [UUID: String] = [:]
     /// While something is being typed, changes from other Macs wait.
     var isBusy: () -> Bool = { false }
@@ -87,10 +93,11 @@ final class SyncService {
             clock = saved.document.latestTime
         }
         model.onRestore = { [weak self] in self?.stop() }
+        model.onSave = { [weak self] in self?.syncSoon() }
     }
 
     var isOn: Bool { memory != nil }
-    var isWorking: Bool { isRunning || runsAgain }
+    var isWorking: Bool { isRunning || runsAgain || pendingWrites > 0 }
     var folder: URL? { memory.map { URL(fileURLWithPath: $0.folder, isDirectory: true) } }
     var excluded: Set<UUID> { memory?.excluded ?? [] }
     var otherMacs: [String] { others.values.map(\.file.name).sorted() }
@@ -122,12 +129,18 @@ final class SyncService {
     /// Leaves the bookmarks as they are and takes this Mac's file out of the folder.
     func stop() {
         guard let memory else { return }
-        try? FileManager.default.removeItem(at: fileURL(memory))
+        // After the writes that have already begun.
+        writing.sync {
+            try? FileManager.default.removeItem(at: fileURL(memory))
+            try? FileManager.default.removeItem(at: memoryURL)
+        }
         reset()
         self.memory = nil
-        try? FileManager.default.removeItem(at: memoryURL)
         timer?.invalidate()
         timer = nil
+        watcher = nil
+        activity.map(ProcessInfo.processInfo.endActivity)
+        activity = nil
         status = .off
     }
 
@@ -160,8 +173,10 @@ final class SyncService {
     // MARK: - Running
 
     func run() {
-        guard isOn else { return }
+        guard let folder else { return }
+        watcher = FolderWatcher(folder) { [weak self] in MainActor.assumeIsolated { self?.syncSoon() } }
         if timer == nil {
+            activity = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "Syncing bookmarks")
             // Only in the default mode, so never during a drag or while a menu is open.
             let timer = Timer(timeInterval: 3, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.tick() } }
             timer.tolerance = 1
@@ -173,10 +188,20 @@ final class SyncService {
 
     private var ticks = 0
 
-    /// Own changes go out within seconds. The folder is looked at a little less often.
+    /// Only in case a notification about a change was missed.
     private func tick() {
         ticks += 1
-        if model.changeCount != seenChange || ticks % 2 == 0 { syncNow() }
+        if model.changeCount != seenChange || status == .waiting || ticks % 4 == 0 { syncNow() }
+    }
+
+    /// Right after a change here or in the folder. Changes made together go out together.
+    private func syncSoon() {
+        guard isOn, !isScheduled else { return }
+        isScheduled = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
+            self?.isScheduled = false
+            self?.syncNow()
+        }
     }
 
     func syncNow() {
@@ -194,7 +219,7 @@ final class SyncService {
         recordChanges()
         let session = session, folder = URL(fileURLWithPath: memory.folder, isDirectory: true)
         let own = fileURL(memory).lastPathComponent, known = others
-        DispatchQueue.global(qos: .utility).async {
+        DispatchQueue.global(qos: .userInitiated).async {
             let result = Result { try Self.readOthers(in: folder, except: own, known: known) }
             RunLoop.main.perform(inModes: [.default]) {
                 MainActor.assumeIsolated { [weak self] in
@@ -263,21 +288,23 @@ final class SyncService {
             status = reading.isWaiting ? .waiting : .failed(Self.text(for: reading.problem!))
             return
         }
-        guard !isBusy() else { return }
-        others = reading.files
-        do { try combine() } catch {
-            status = .failed(tr("無法備份或儲存，已暫停合併。", "Could not back up or save, so nothing was combined."))
-            return
-        }
-        do {
-            guard let memory else { return }
-            if memory.document != lastWritten || !reading.ownExists {
-                try write(memory)
-                lastWritten = memory.document
+        // While typing, changes made here still go out.
+        if !isBusy() {
+            others = reading.files
+            do { try combine() } catch {
+                status = .failed(tr("無法備份或儲存，已暫停合併。", "Could not back up or save, so nothing was combined."))
+                return
             }
-        } catch {
-            status = .failed(Self.text(for: .cannotWrite))
-            return
+        }
+        guard let memory, !memory.needsJoin else { return }
+        // A file still being written is not missing.
+        if memory.document != lastWritten || (!reading.ownExists && pendingWrites == 0) {
+            lastWritten = memory.document
+            let file = fileURL(memory), content = DeviceFile(name: Self.macName, document: memory.document)
+            write(to: file, { try content.encoded() }) { [weak self] in
+                self?.lastWritten = nil
+                self?.status = .failed(Self.text(for: .cannotWrite))
+            }
         }
         if let problem = reading.problem {
             status = .failed(Self.text(for: problem))
@@ -349,9 +376,10 @@ final class SyncService {
     /// Before quitting: the last changes go out now.
     func finishBeforeQuitting() {
         recordChanges()
+        writing.sync {}
         guard let memory, !memory.needsJoin, memory.document != lastWritten,
               FileManager.default.fileExists(atPath: memory.folder) else { return }
-        try? write(memory)
+        try? DeviceFile(name: Self.macName, document: memory.document).encoded().write(to: fileURL(memory), options: .atomic)
     }
 
     // MARK: - Files
@@ -360,13 +388,22 @@ final class SyncService {
         URL(fileURLWithPath: memory.folder, isDirectory: true).appendingPathComponent(memory.device).appendingPathExtension(Self.fileExtension)
     }
 
-    private func write(_ memory: Memory) throws {
-        try DeviceFile(name: Self.macName, document: memory.document).encoded().write(to: fileURL(memory), options: .atomic)
+    private func write(to url: URL, _ content: @escaping () throws -> Data, onFailure: (() -> Void)? = nil) {
+        pendingWrites += 1
+        let session = session
+        writing.async {
+            let result = Result { try content().write(to: url, options: .atomic) }
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.pendingWrites -= 1
+                if case .failure = result, self.session == session { onFailure?() }
+            }
+        }
     }
 
     private func saveMemory() {
-        guard let memory, let data = try? JSONEncoder().encode(memory) else { return }
-        try? data.write(to: memoryURL, options: .atomic)
+        guard let memory else { return }
+        write(to: memoryURL) { try JSONEncoder().encode(memory) }
     }
 
     private static let macName = Host.current().localizedName ?? "Mac"

@@ -364,6 +364,11 @@ final class AppModel {
     /// Called before a backup replaces everything, which must not reach the other Macs as deletions.
     var onRestore: (() -> Void)?
 
+    /// Called after every change to the bookmarks or the notes is saved.
+    var onSave: (() -> Void)? {
+        didSet { noteStorage.onWrite = onSave }
+    }
+
     /// Grows with every change to the bookmarks or the notes.
     var changeCount: Int { saveCount + noteStorage.writeCount }
 
@@ -1038,6 +1043,7 @@ final class AppModel {
     private func persist(notify: Bool = true) {
         saveCount += 1
         store.save(state)
+        onSave?()
         if notify {
             onChange?()
         }
