@@ -2,6 +2,7 @@ import AppKit
 import Foundation
 
 extension Notification.Name {
+    static let languageChanged = Notification.Name("languageChanged")
     static let defaultBrowserChanged = Notification.Name("defaultBrowserChanged")
 }
 

@@ -13,7 +13,7 @@ This fork is built with `scripts/build-app.sh` and tested with `scripts/test.sh`
 Updates use Sparkle, which only the app target links (`SparkleUpdater.swift`); ArcmarkCore sees the `AppUpdater` protocol.
 `scripts/update-public-key.txt` must never change once a version has been released, or installed copies stop updating.
 Colors come from `Utilities/Theme/Palette.swift`, which has light and dark values; views read them once, so `AppDelegate.applyAppearance` rebuilds the main view when the appearance changes.
-Interface texts are written in both languages where they are used, as `tr("中文", "English")` (`AppLanguage.swift`); set `MARKWAY_LANGUAGE=en` or `zh` to force one.
+Interface texts are written in both languages where they are used, as `tr("中文", "English")` (`AppLanguage.swift`); never keep them in a `static let`, because the language can change in Settings while the app runs. Set `MARKWAY_LANGUAGE=en` or `zh` to force one.
 The `build.sh`, `run.sh`, production-signing and `docs/` instructions below come from upstream Arcmark and are not used here.
 
 ## Development Commands

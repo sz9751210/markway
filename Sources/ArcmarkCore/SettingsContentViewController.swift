@@ -12,6 +12,8 @@ final class SettingsContentViewController: NSViewController {
     private var sectionHeaderColor: NSColor { Palette.secondaryText }
     private var regularTextColor: NSColor { Palette.ink }
 
+    private let languagePopup = NSPopUpButton()
+
     // Browser section
     private let browserPopup = NSPopUpButton()
     private var browsers: [BrowserInfo] = []
@@ -210,20 +212,14 @@ final class SettingsContentViewController: NSViewController {
         captureShortcutRecorder.title = tr("收藏瀏覽器目前的網頁", "Save the browser's current page")
         captureShortcutRecorder.onShortcutChanged = { GlobalShortcut.capture.save($0) }
 
-        browserPopup.target = self
-        browserPopup.action = #selector(browserChanged)
-        browserPopup.isBordered = false
-        browserPopup.focusRingType = .none
-        if #available(macOS 14.0, *) {
-            browserPopup.contentTintColor = regularTextColor
+        let browserRow = popupRow(tr("沒有另外指定的工作區使用", "Used by workspaces without their own"), browserPopup, #selector(browserChanged))
+        let languageRow = popupRow(tr("介面語言", "Interface language"), languagePopup, #selector(languageChanged))
+        for choice in AppLanguage.Choice.allCases {
+            languagePopup.addItem(withTitle: choice.title)
+            languagePopup.lastItem?.representedObject = choice.rawValue
         }
-        let browserLabel = NSTextField(labelWithString: tr("沒有另外指定的工作區使用", "Used by workspaces without their own"))
-        browserLabel.font = .systemFont(ofSize: 13)
-        browserLabel.textColor = regularTextColor
-        browserLabel.lineBreakMode = .byTruncatingTail
-        browserLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        browserLabel.setContentHuggingPriority(.init(1), for: .horizontal)
-        let browserRow = NSStackView(views: [browserLabel, browserPopup])
+        languagePopup.selectItem(at: AppLanguage.Choice.allCases.firstIndex(of: AppLanguage.choice) ?? 0)
+        updateAppearance(of: languagePopup)
 
         permissionStatusLabel.font = .systemFont(ofSize: 13, weight: .medium)
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? tr("未知", "Unknown")
@@ -257,6 +253,7 @@ final class SettingsContentViewController: NSViewController {
 
         let sections: [NSView] = [
             title,
+            SettingsSection(tr("語言", "Language"), rows: [languageRow]),
             SettingsSection(tr("視窗", "Window"), rows: [alwaysOnTopToggle, attachSidebarToggle, sidebarPositionSelector]),
             SettingsSection(tr("快捷鍵與顯示", "Shortcuts and display"), rows: [shortcutRecorder, searchShortcutRecorder, captureShortcutRecorder, loginToggle, collapseToggle, tooltipsToggle, swipeToSwitchToggle]),
             SettingsSection(tr("管理工作區", "Manage workspaces"), rows: [workspaceCollectionView]),
@@ -289,6 +286,30 @@ final class SettingsContentViewController: NSViewController {
         // Updated when the number of workspaces changes.
         workspaceCollectionViewHeightConstraint = workspaceCollectionView.heightAnchor.constraint(equalToConstant: 0)
         workspaceCollectionViewHeightConstraint?.isActive = true
+    }
+
+    private func popupRow(_ text: String, _ popup: NSPopUpButton, _ action: Selector) -> NSView {
+        popup.target = self
+        popup.action = action
+        popup.isBordered = false
+        popup.focusRingType = .none
+        if #available(macOS 14.0, *) {
+            popup.contentTintColor = regularTextColor
+        }
+        let label = NSTextField(labelWithString: text)
+        label.font = .systemFont(ofSize: 13)
+        label.textColor = regularTextColor
+        label.lineBreakMode = .byTruncatingTail
+        label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        label.setContentHuggingPriority(.init(1), for: .horizontal)
+        return NSStackView(views: [label, popup])
+    }
+
+    @objc private func languageChanged() {
+        guard let id = languagePopup.selectedItem?.representedObject as? String,
+              let choice = AppLanguage.Choice(rawValue: id), choice != AppLanguage.choice else { return }
+        updateAppearance(of: languagePopup)
+        AppLanguage.choice = choice
     }
 
     private func loadPreferences() {
@@ -353,13 +374,17 @@ final class SettingsContentViewController: NSViewController {
     }
 
     private func updateBrowserPopupAppearance() {
+        updateAppearance(of: browserPopup)
+    }
+
+    private func updateAppearance(of popup: NSPopUpButton) {
         let attributes: [NSAttributedString.Key: Any] = [
             .foregroundColor: regularTextColor,
             .font: NSFont.systemFont(ofSize: 13)
         ]
 
-        if let title = browserPopup.titleOfSelectedItem {
-            browserPopup.attributedTitle = NSAttributedString(string: title, attributes: attributes)
+        if let title = popup.titleOfSelectedItem {
+            popup.attributedTitle = NSAttributedString(string: title, attributes: attributes)
         }
     }
 

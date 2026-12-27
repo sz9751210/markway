@@ -116,8 +116,31 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
 
     /// Views take their colors when they are made, so switching between light and dark makes them anew.
     private func applyAppearance() {
-        guard let window, let old = mainViewController, Palette.isDark != Self.isDarkAppearance else { return }
+        guard Palette.isDark != Self.isDarkAppearance else { return }
         Palette.isDark = Self.isDarkAppearance
+        rebuildMainView()
+    }
+
+    /// Texts are also set when views are made, so another language needs everything anew.
+    @objc private func handleLanguageChanged() {
+        // Later, because the menu that was used belongs to a view that is about to go.
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            setupMenus()
+            alwaysOnTopMenuItem?.state = UserDefaults.standard.bool(forKey: UserDefaultsKeys.alwaysOnTopEnabled) ? .on : .off
+            searchPanel?.close()
+            searchPanel = nil
+            capturePanel?.close()
+            capturePanel = nil
+            cleanup?.close()
+            cleanup = nil
+            mainViewController?.model.languageChanged()
+            rebuildMainView()
+        }
+    }
+
+    private func rebuildMainView() {
+        guard let window, let old = mainViewController else { return }
         let frame = window.frame
         let controller = MainViewController(model: old.model)
         controller.updater = updater
@@ -334,7 +357,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         mainMenu.addItem(windowMenuItem)
         let windowMenu = NSMenu(title: tr("視窗", "Window"))
         windowMenuItem.submenu = windowMenu
-        NSApplication.shared.windowsMenu = windowMenu
         let showWindowItem = NSMenuItem(title: tr("顯示 Markway", "Show Markway"), action: #selector(showMainWindow), keyEquivalent: "")
         showWindowItem.target = self
         windowMenu.addItem(showWindowItem)
@@ -384,6 +406,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
         helpMenu.addItem(withTitle: tr("使用教學…", "Tutorial…"), action: #selector(showTutorial), keyEquivalent: "")
 
         NSApplication.shared.mainMenu = mainMenu
+        // Last, because macOS adds the open windows to the end of the menu at once.
+        NSApplication.shared.windowsMenu = windowMenu
     }
 
     private func applyAlwaysOnTopFromDefaults() {
@@ -640,6 +664,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegat
     }
 
     private func observeBrowserChanges() {
+        NotificationCenter.default.addObserver(self, selector: #selector(handleLanguageChanged), name: .languageChanged, object: nil)
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(handleBrowserChanged),

@@ -503,6 +503,11 @@ final class AppModel {
         if saveCount != savesBefore { history.add(change) }
     }
 
+    /// The shared section is the only one the app names itself.
+    func languageChanged() {
+        state.shared.name = Workspace.emptyShared.name
+    }
+
     func undo() {
         guard let step = history.undo(current: state) else { return }
         for (id, content) in step.deletedNotes { try? noteStorage.write(id: id, content: content) }
@@ -518,6 +523,7 @@ final class AppModel {
     private func go(to past: AppState) {
         let staysInSettings = state.isSettingsSelected
         state = UndoHistory.restoring(past, over: state)
+        state.shared.name = Workspace.emptyShared.name
         state.isSettingsSelected = staysInSettings
         let selected = selectableWorkspaces.first { $0.id == past.selectedWorkspaceId } ?? state.workspaces.first
         state.selectedWorkspaceId = staysInSettings ? nil : selected?.id

@@ -35,7 +35,7 @@ In Markway, each **workspace** has its own browser and profile. Click a bookmark
 - **Undo**: `⌘Z` brings back deleted, moved or renamed bookmarks
 - **Direct import**: reads bookmarks from Chromium browsers without changing them
 - **Export and backup**: HTML for any browser, or a full backup to move to another Mac
-- **English and Traditional Chinese**: follows your system language
+- **English and Traditional Chinese**: follows your system language, or choose one in Settings
 - **Your data stays on your Mac**: one JSON file, no account, no tracking
 
 <table>
@@ -187,7 +187,7 @@ No. Import only reads them. Later changes on either side are not synced.
 No. It only decides how the bookmarks you open from Markway are opened.
 
 **How do I change the language?**
-Markway follows your system language. To choose another one just for Markway, go to System Settings → General → Language & Region → Applications, then reopen Markway.
+Markway follows your system language. To choose another one, open Settings → Language. It changes right away.
 
 ## Contributing
 

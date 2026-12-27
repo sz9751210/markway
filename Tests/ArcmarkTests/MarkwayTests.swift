@@ -492,6 +492,44 @@ final class MarkwayTests: XCTestCase {
         XCTAssertEqual(plural(0, "link"), "0 links")
     }
 
+    @MainActor
+    func testChoosingALanguage() {
+        let (model, _) = makeModel()
+        defer {
+            AppLanguage.choice = .chinese
+            XCTAssertEqual(tr("中", "en"), "中")
+            // Leaves the tests' own preferences as they were.
+            CFPreferencesSetAppValue("AppleLanguages" as CFString, nil, kCFPreferencesCurrentApplication)
+        }
+        XCTAssertEqual(AppLanguage.choice, .system)
+        AppLanguage.choice = .english
+        XCTAssertEqual(AppLanguage.choice, .english)
+        XCTAssertEqual(tr("中", "en"), "en")
+        model.languageChanged()
+        XCTAssertEqual(model.state.shared.name, "Shared")
+        XCTAssertEqual(DataStore.defaultWorkspaceName, "Inbox")
+        XCTAssertFalse(SchedulePresets.all.isEmpty)
+
+        func texts(_ view: NSView) -> [String] {
+            ((view as? NSTextField).map { [$0.stringValue] } ?? []) + view.subviews.flatMap(texts)
+        }
+        func popup(_ view: NSView) -> NSPopUpButton? {
+            if let popup = view as? NSPopUpButton, popup.itemTitles.contains("繁體中文") { return popup }
+            return view.subviews.lazy.compactMap(popup).first
+        }
+        let settings = SettingsContentViewController()
+        XCTAssertTrue(texts(settings.view).contains("Interface language"))
+        guard let languages = popup(settings.view) else { return XCTFail("no language menu") }
+        XCTAssertEqual(languages.itemTitles, ["Same as System", "繁體中文", "English"])
+        XCTAssertEqual(languages.titleOfSelectedItem, "English")
+        languages.selectItem(at: 1)
+        _ = languages.target?.perform(languages.action, with: languages)
+        XCTAssertEqual(AppLanguage.choice, .chinese)
+        XCTAssertTrue(texts(SettingsContentViewController().view).contains("介面語言"))
+        AppLanguage.choice = .system
+        XCTAssertEqual(AppLanguage.choice, .system)
+    }
+
     func testSharedNameFollowsTheLanguage() throws {
         let (model, _) = makeModel()
         var state = model.state

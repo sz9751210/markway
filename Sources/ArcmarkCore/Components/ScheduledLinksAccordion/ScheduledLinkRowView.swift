@@ -157,27 +157,27 @@ final class ScheduledLinkRowView: BaseControl {
         return image
     }
 
-    private static let relativeFormatter: RelativeDateTimeFormatter = {
+    private static var relativeFormatter: RelativeDateTimeFormatter {
         let formatter = RelativeDateTimeFormatter()
         formatter.locale = AppLanguage.locale
         formatter.unitsStyle = .abbreviated
         return formatter
-    }()
+    }
 
-    private static let absoluteFormatter: DateFormatter = {
+    private static var absoluteFormatter: DateFormatter {
         let formatter = DateFormatter()
         formatter.locale = AppLanguage.locale
         formatter.dateStyle = .medium
         formatter.timeStyle = .none
         return formatter
-    }()
+    }
 
-    private static let dayTimeFormatter: DateFormatter = {
+    private static var dayTimeFormatter: DateFormatter {
         let formatter = DateFormatter()
         formatter.locale = AppLanguage.locale
         formatter.dateFormat = AppLanguage.isChinese ? "EEE ah:mm" : "EEE h:mm a"
         return formatter
-    }()
+    }
 
     static func formattedFireDate(_ date: Date, now: Date = Date()) -> String {
         let interval = date.timeIntervalSince(now)
